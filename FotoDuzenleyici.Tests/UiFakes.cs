@@ -37,6 +37,10 @@ sealed class FakeShell : IShell
     public void OpenClassic(ClassicStart? start) { Classic++; Starts.Add(start); }
     public List<string> Files { get; } = new();
     public void OpenFile(string path) => Files.Add(path);
+    public List<string> Urls { get; } = new();
+    public void OpenUrl(string url) => Urls.Add(url);
+    public List<string> Revealed { get; } = new();
+    public void RevealFile(string path) => Revealed.Add(path);
 }
 
 sealed class MemorySettings : ISettingsStore

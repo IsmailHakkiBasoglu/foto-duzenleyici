@@ -25,6 +25,10 @@ public interface IShell
     void OpenFolder(string path);
     /// <summary>Dosyayı Windows'un varsayılan uygulamasında açar; dosyaya dokunmaz.</summary>
     void OpenFile(string path);
+    /// <summary>Adresi varsayılan tarayıcıda açar; uygulamanın kendisi ağ isteği yapmaz.</summary>
+    void OpenUrl(string url);
+    /// <summary>Gezgin'de dosyanın klasörünü dosya seçili açar.</summary>
+    void RevealFile(string path);
     /// <summary><paramref name="start"/>: yeni akışta seçili klasörler ve seçenekler; null → boş açılır.</summary>
     void OpenClassic(ClassicStart? start);
 }

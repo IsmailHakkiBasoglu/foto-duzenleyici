@@ -63,6 +63,18 @@ sealed class WpfServices : IFolderPicker, IFilePicker, IDialogs, IShell
         catch (Exception ex) { Info("Dosya açılamadı", ex.Message); }
     }
 
+    public void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { Info("Tarayıcı açılamadı", ex.Message); }
+    }
+
+    public void RevealFile(string path)
+    {
+        if (File.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        else OpenFolder(Path.GetDirectoryName(path) ?? path);
+    }
+
     public void OpenFolder(string path)
     {
         if (Directory.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
