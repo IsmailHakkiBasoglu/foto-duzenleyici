@@ -60,60 +60,58 @@ public sealed partial class MonthViewModel : ILeaveGuard
         return -1;
     }
 
+    /// <summary>Ayıkla açıkken görüntüleyici (o ayın karoları üzerinde); kapalıyken null.</summary>
+    [ObservableProperty] private ViewerViewModel? viewer;
+
+    /// <summary>Test kancası: görüntüleyicinin bilgi okuyucusu.</summary>
+    internal Func<string, MediaDetails>? ReadInfoForTest { get; set; }
+
     [RelayCommand]
     void StartTriage(MonthPhoto? from)
     {
         if (Photos.Count == 0 || IsReview) return;
-        Current = from is not null && IndexOf(from) >= 0 ? from : Photos[0];
+        var start = from is not null && IndexOf(from) >= 0 ? from : Photos[0];
+        var v = new ViewerViewModel(_s, _settings, Photos, start, Marks, Root, ReadInfoForTest);
+        v.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ViewerViewModel.Current) && ReferenceEquals(Viewer, v) && v.Current is not null)
+                Current = v.Current;
+        };
+        v.CloseRequested += () => { if (ReferenceEquals(Viewer, v)) CloseTriage(); };
+        Viewer = v;
+        Current = v.Current;
         IsTriage = true;
     }
 
     [RelayCommand]
-    void Next() => Move(+1);
+    void Next() => Viewer?.NextCommand.Execute(null);
 
     [RelayCommand]
-    void Previous() => Move(-1);
-
-    void Move(int step)
-    {
-        if (Current is null) return;
-        int i = IndexOf(Current) + step;
-        if (i >= 0 && i < Photos.Count) Current = Photos[i];
-    }
+    void Previous() => Viewer?.PreviousCommand.Execute(null);
 
     /// <summary>Delete: işareti koyar ya da kaldırır, sonrakine geçer.</summary>
     [RelayCommand]
-    void MarkAndNext()
-    {
-        if (Current is null || IsDiscarding) return;
-        Current.Marked = !Current.Marked;
-        Next();
-    }
+    void MarkAndNext() => Viewer?.MarkAndNextCommand.Execute(null);
 
     /// <summary>Sola sürükleme: atılsın, sonrakine geç.</summary>
     [RelayCommand]
-    void DiscardAndNext()
-    {
-        if (Current is null || IsDiscarding) return;
-        Current.Marked = true;
-        Next();
-    }
+    void DiscardAndNext() => Viewer?.DiscardAndNextCommand.Execute(null);
 
     /// <summary>Sağa sürükleme: kalsın, sonrakine geç.</summary>
     [RelayCommand]
-    void KeepAndNext()
-    {
-        if (Current is null || IsDiscarding) return;
-        Current.Marked = false;
-        Next();
-    }
+    void KeepAndNext() => Viewer?.KeepAndNextCommand.Execute(null);
 
     /// <summary>"RAW'ı tut": bu fotoğraf atılırsa RAW eşi yerinde kalır. Parametresiz: Ayıkla'da açık olan.</summary>
     [RelayCommand]
     void ToggleKeepRaw(MonthPhoto? p) => Marks.ToggleKeepRaw(p ?? Current);
 
+    /// <summary>Ay görünümüne dönülür; işaretler kalır, Gözden geçir açılmaz.</summary>
     [RelayCommand]
-    void CloseTriage() => IsTriage = false;
+    void CloseTriage()
+    {
+        IsTriage = false;
+        Viewer = null;
+    }
 
     // ── Gözden geçir (yönlendirme) ───────────────────────────────
 
@@ -147,7 +145,8 @@ public sealed partial class MonthViewModel : ILeaveGuard
 
         if (keepCurrent is not null && !remaining.Contains(keepCurrent))
             Current = remaining.Count == 0 ? null : remaining[Math.Min(Math.Max(currentIndex, 0), remaining.Count - 1)];
-        if (remaining.Count == 0) IsTriage = false;
+        Viewer?.ReplaceItems(remaining, Current);
+        if (remaining.Count == 0) CloseTriage();
     }
 
     /// <summary>Pencere kapanırken: okuma durur, atma sıradaki dosyadan önce durur (o anki dosya yarıda kalmaz).</summary>

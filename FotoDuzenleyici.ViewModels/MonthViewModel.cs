@@ -179,6 +179,7 @@ public sealed partial class MonthViewModel : ObservableObject
 
     void SetPhotos(IReadOnlyList<MonthPhoto> photos)
     {
+        BurstLinks.Assign(photos);
         Photos = photos;
         Days = BuildDays(photos);
         foreach (var d in Days) foreach (var p in d.Photos) p.DayHeader = d.Header;

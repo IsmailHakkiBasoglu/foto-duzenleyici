@@ -47,6 +47,18 @@ public sealed partial class MonthPhoto : ObservableObject, IThumbTarget
     /// <summary>Izgaradaki gün başlığı (ViewModel kurar).</summary>
     public string DayHeader { get; internal set; } = "";
 
+    /// <summary>Seri çekim: serinin bütün kareleri (kendisi dahil, zamana göre); seri değilse boş.</summary>
+    public IReadOnlyList<MonthPhoto> Burst { get; set; } = Array.Empty<MonthPhoto>();
+    public bool InBurst => Burst.Count > 0;
+
+    /// <summary>Galeride yığın başı ise serinin kare sayısı (karoda "×12"); değilse 0.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStack), nameof(StackText))]
+    private int stackCount;
+
+    public bool IsStack => StackCount > 0;
+    public string StackText => $"×{StackCount:N0}";
+
     /// <summary>Atılırsa boşalacak yer: dosya + tutulmayan RAW'lar.</summary>
     public long DiscardSize => File.Size + (KeepRaw ? 0 : Raws.Sum(r => r.Size));
 
@@ -58,4 +70,24 @@ public sealed partial class MonthPhoto : ObservableObject, IThumbTarget
     public string TakenText => Taken.ToString("d MMMM yyyy · HH:mm", CultureInfo.CurrentCulture);
     /// <summary>Gözden geçir karosu: "15 Ağu".</summary>
     public string ShortDay => Taken.ToString("d MMM", CultureInfo.CurrentCulture);
+}
+
+/// <summary>Karoların seri bağları: <see cref="Bursts.Group"/> ile her karenin <see cref="MonthPhoto.Burst"/>'ü atanır.</summary>
+public static class BurstLinks
+{
+    public static void Assign(IReadOnlyList<MonthPhoto> photos)
+    {
+        var byFile = new Dictionary<MediaFile, MonthPhoto>(ReferenceEqualityComparer.Instance);
+        foreach (var p in photos)
+        {
+            byFile[p.File] = p;
+            p.Burst = Array.Empty<MonthPhoto>();
+            p.StackCount = 0;
+        }
+        foreach (var g in Bursts.Group(photos.Select(p => p.File).ToList()))
+        {
+            var frames = g.Select(f => byFile[f]).ToList();
+            foreach (var p in frames) p.Burst = frames;
+        }
+    }
 }

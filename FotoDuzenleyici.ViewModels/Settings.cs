@@ -23,6 +23,10 @@ public sealed class AppSettings
     public string MonthView { get; set; } = "Grid";
     /// <summary>Zaman çizelgesi: "Gallery" (sürekli galeri) ya da "Table".</summary>
     public string TimelineView { get; set; } = "Gallery";
+    /// <summary>Görüntüleyicide bilgi paneli açık.</summary>
+    public bool ViewerInfoOpen { get; set; } = true;
+    /// <summary>Galeride seri çekimler tek karoda toplanır.</summary>
+    public bool GalleryStackBursts { get; set; } = true;
     public SourceFolderMode SourceFolder { get; set; } = SourceFolderMode.None;
     public bool RenameWithDate { get; set; }
     public bool AppendSourceToName { get; set; }
