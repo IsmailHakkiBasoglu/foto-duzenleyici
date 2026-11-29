@@ -1,3 +1,4 @@
+using System.Globalization;
 using FotoDuzenleyici.Core;
 using FotoDuzenleyici.ViewModels;
 using Xunit;
@@ -12,6 +13,7 @@ public class GalleryTests : IDisposable
 
     public GalleryTests()
     {
+        CultureInfo.CurrentCulture = new CultureInfo("tr-TR"); // ay adları Türkçe (CI İngilizce Windows'ta çalışır)
         Put(@"2025-12\IMG_20251224_x.jpg");
         Put(@"2026-08\IMG_20260803_a.jpg");
         Put(@"2026-08\IMG_20260803_a.cr2");
