@@ -54,10 +54,19 @@ The timeline opens on the **Gallery**: all months in one long grid, newest first
 the **time bar** on the right edge and drag to jump between years; a label shows which month you're in.
 **Triage ▶** (Ayıkla) on a month header opens that month in the month view below. Files are read once and
 remembered while the app is open; if you changed something in Explorer, press **Rescan** (Yeniden tara).
-**Table** shows the year × month table.
+**Table** shows the year × month table. With **Stack bursts** (Serileri topla) on, burst shots taken seconds apart
+with the same camera show as one tile with a "×12" badge.
+
+Double-click a tile (or press Enter) to open the **viewer**: move with ← →, zoom with the mouse wheel, F11 for full
+screen. **I** opens the info panel: capture date, camera, lens, settings, size, folder; if the photo has GPS, **Open
+in map** (Haritada aç) shows the location in your browser. If there is a RAW pair, Space switches between JPG and
+RAW; on a burst frame ↑ ↓ moves within the burst. Videos play here (for formats Windows can't open: "Open with the
+default app"). **R** / **Shift+R** rotate, **M** mirrors (JPEG only; see Safety below). Delete marks the photo
+"discard"; when you close the viewer the **Review** screen opens, and files go to the Recycle Bin only if you
+confirm there.
 
 Clicking a month opens the **month view**: that month's photos as thumbnails, either as a **Grid** split by
-day or a **Calendar** split by week. **Triage ▶** (Ayıkla) shows the photos one by one, large: move with ← →,
+day or a **Calendar** split by week. **Triage ▶** (Ayıkla) shows the photos one by one in the viewer: move with ← →,
 Delete or dragging the image left marks it "discard", dragging right says "keep". When a JPG is discarded its
 RAW pair goes with it; **Keep RAW** leaves the RAW in place. Marked files are listed on the **Review** screen
 (Gözden geçir), and only when you confirm there are they sent to the Windows **Recycle Bin** (restore them
@@ -70,7 +79,10 @@ The old window is available as **Classic view** in the ⚙ menu at the top right
 
 ## Safety
 
-- File contents are **never changed**: EXIF/GPS/video metadata stays as it is.
+- Organize, Clean and Triage **never change** file contents: EXIF/GPS/video metadata stays as it is.
+- Rotating / mirroring in the viewer changes only the JPEG's orientation tag (2 bytes); capture date, GPS, all other
+  metadata and the file dates are kept. A rotated photo no longer counts as an exact duplicate of its unrotated copy.
+  Every rotation is written to `_Gunluk` and can be undone with **Undo**.
 - Every file is first copied, verified with SHA-256, and its created/modified dates are preserved; only then
   is the original sent to the **Recycle Bin** (no permanent deletion).
 - No existing file at the destination is ever overwritten. On a name clash a date is added.

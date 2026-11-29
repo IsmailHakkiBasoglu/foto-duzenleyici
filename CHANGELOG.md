@@ -10,8 +10,25 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - **Sürekli galeri** (zaman çizelgesinin yeni varsayılan görünümü): seçilen klasördeki bütün aylar tek bir uzun
   ızgarada, yeniden eskiye; ay başlığında dosya sayısı ve **Ayıkla ▶** (o ayın ay görünümünü açar, dönünce galeri
   aynı yerde kalır). Sağ kenarda **zaman çubuğu**: yıl etiketleri ve ay çentikleri; tutup sürükleyince ya da
-  tıklayınca o tarihe atlar, sürüklerken yanda "Ekim 2026" balonu. Çift tık / Enter dosyayı varsayılan uygulamada
-  açar. **Galeri | Tablo** seçimi hatırlanır; tablo ve galeri aynı sayıları gösterir.
+  tıklayınca o tarihe atlar, sürüklerken yanda "Ekim 2026" balonu. **Galeri | Tablo** seçimi hatırlanır; tablo ve
+  galeri aynı sayıları gösterir.
+- **Görüntüleyici:** galeride ya da ay görünümünde çift tık / Enter fotoğrafı uygulamanın içinde büyük açar
+  (Windows Fotoğraflar açılmaz). ← → gezinir, tekerlek yakınlaştırır (yakınken sürükleyerek kaydırılır, çift tık
+  sığdırır), F11 tam ekran. **Bilgi paneli** (I): çekim tarihi, makine, objektif, diyafram · enstantane · ISO ·
+  odak, çözünürlük ve boyut, klasör (tıklayınca Gezgin'de seçili açılır), GPS varsa koordinat ve **Haritada aç**
+  (konumu tarayıcıda OpenStreetMap'te açar; uygulama internete bağlanmaz). RAW eşi varsa Space JPG ↔ RAW önizlemesi.
+  Delete kareyi "atılsın" diye işaretler; galeriden açıldıysa kapatınca **Gözden geçir** gelir (ay ay gruplu,
+  "İşaretleri bırak" da var), onaylanınca Geri Dönüşüm Kutusu'na gider.
+- **Video oynatma:** görüntüleyicide oynat/duraklat (Space), sarma çubuğu, süre, ses. Windows'un açamadığı biçimde
+  "Varsayılan uygulamayla aç".
+- **Seri çekimler:** aynı makineyle en çok 2 saniye arayla çekilmiş en az 3 kare bir seri sayılır. Galeride
+  **Serileri topla** (varsayılan açık) her seriyi tek karoda "×12" rozetiyle gösterir; kapalıyken seri karelerinin
+  köşesinde sarı işaret. Görüntüleyicide altta seri şeridi, ↑ ↓ seri içinde gezer.
+- **Kayıpsız döndürme / aynalama:** görüntüleyicide R (sağa), Shift+R (sola), M (aynala). Yalnız JPEG'de ve yalnız
+  EXIF yön etiketinin 2 baytı değişir; pikseller, çekim tarihi, GPS ve öbür bilgiler, dosya tarihleri olduğu gibi
+  kalır. Yazdıktan sonra dosya doğrulanır. Her döndürme `_Gunluk\Dondur-….jsonl` günlüğüne yazılır; **Geri Al** bu
+  günlüğü seçince yönler geri konur. Yön etiketi olmayan, XMP yön bilgisi taşıyan, salt okunur JPEG'ler ile RAW ve
+  videolar döndürülmez (düğmenin ipucu nedenini yazar).
 - **Videolara küçük resim:** Gezgin'in kullandığı Windows küçük resmi (galeride ve ay görünümünde); codec yoksa
   eskisi gibi 🎬 yer tutucusu.
 
@@ -20,6 +37,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   görünümüne girince yeniden okunmaz. "Yeniden say" düğmesi **Yeniden tara** oldu ve her şeyi baştan okur.
   Düzenle, Temizle ya da Geri Al başlayınca bellekteki bilgi bırakılır, zaman çizelgesine dönünce yeniden okunur.
   Gezgin'de yapılan değişiklikler için Yeniden tara.
+- Galeride çift tık / Enter artık görüntüleyiciyi açar; Windows'un varsayılan uygulaması karonun sağ tık menüsünde
+  ("Varsayılan uygulamayla aç").
+- Ay görünümündeki **Ayıkla** görüntüleyiciyi kullanır: sürükleyerek atılsın / kalsın, Delete, RAW'ı tut aynen
+  çalışır; bilgi paneli, yakınlaştırma, seri şeridi ve döndürme de gelir.
+- **Yedekle** döndürülen fotoğrafları yeniden kopyalar (döndürme dosya tarihini değiştirmediği için döndürme
+  günlüklerine bakar); Onar'da bu dosyalar "arşivde döndürüldü" diye ayrı yazılır.
 
 ## [0.7.0] - 2026-11-19
 

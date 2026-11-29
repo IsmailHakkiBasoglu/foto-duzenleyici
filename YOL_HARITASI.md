@@ -40,11 +40,12 @@ Durum işaretleri: ✅ bitti · 🔄 sürüyor · ⬜ planlandı
   hızlı işaretleme (Delete, sürükleme, RAW'ı tut), **Gözden geçir** ve Geri Dönüşüm Kutusu'na atma (alamadığı
   dosyalar `_Ayiklananlar`'a). Tasarım: `docs/superpowers/specs/2026-11-18-ay-gorunumu-ayikla-design.md`
   (0.7.0)
-- ⬜ **Fotoğraflar uygulaması yerine:** tam ekran görüntüleyici, yakınlaştırma, video oynatma, döndürme,
+- 🔄 **Fotoğraflar uygulaması yerine:** tam ekran görüntüleyici, yakınlaştırma, video oynatma, döndürme,
   klasörler arasında gezinme; Gezgin'e gitmeden taşıma / yeniden adlandırma. Kullanıcı hedefi (2026-11-18);
   ay görünümündeki Ayıkla ekranı ilk parçası. 🔄 1. parça: sürekli galeri, zaman çubuğu, oturum kataloğu,
-  video küçük resimleri (tasarım `docs/superpowers/specs/2026-11-20-surekli-galeri-design.md`). 2. parça:
-  görüntüleyici (bilgi paneli, video oynatma, yığınlar, kayıpsız döndürme).
+  video küçük resimleri (tasarım `docs/superpowers/specs/2026-11-20-surekli-galeri-design.md`). ✅ 2. parça
+  (sürüm yok): görüntüleyici, bilgi paneli + Haritada aç, video oynatma, seri çekim yığınları, JPEG yön etiketiyle kayıpsız döndürme / aynalama + Geri Al (tasarım
+  `docs/superpowers/specs/2026-11-29-goruntuleyici-design.md`).
 - 🔄 Koyu tema, modern görünüm (WPF-UI / Fluent): 1. parça kabuk + Düzenle akışı (0.2.0); 2. parça
   inceleme ekranları (Yinelenenler, Benzerler, Kusurlu, 0.3.0); Temizle ekranı (0.4.0); Yedekle ekranı (0.5.0)
 

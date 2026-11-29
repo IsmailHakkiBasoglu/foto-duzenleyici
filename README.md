@@ -51,10 +51,18 @@ Zaman çizelgesi açılınca **Galeri** görünür: bütün aylar tek bir uzun �
 başlıklarıyla. Sağ kenardaki **zaman çubuğunu** tutup sürükleyerek yıllar arasında atlarsın; yanda hangi ayda
 olduğun yazar. Ay başlığındaki **Ayıkla ▶** o ayı aşağıdaki ay görünümünde açar. Dosyalar bir kez okunur ve
 uygulama açık kaldıkça hatırlanır; Gezgin'de değişiklik yaptıysan **Yeniden tara**'ya bas. **Tablo** seçeneği
-yıl × ay tablosunu gösterir.
+yıl × ay tablosunu gösterir. **Serileri topla** açıkken aynı makineyle saniyeler içinde çekilmiş seri kareler tek
+karoda "×12" gibi görünür.
+
+Galeride bir karoya çift tıklayınca (ya da Enter) **görüntüleyici** açılır: ← → ile gezinirsin, tekerlekle
+yakınlaştırırsın, F11 tam ekran. **I** bilgi panelini açar: çekim tarihi, makine, objektif, ayarlar, boyut, klasör;
+GPS varsa **Haritada aç** konumu tarayıcıda gösterir. RAW eşi varsa Space JPG ile RAW arasında geçer; seri karesinde
+↑ ↓ serinin içinde gezer. Videolar burada oynar (Windows'un açamadığı biçimde "Varsayılan uygulamayla aç"). **R** /
+**Shift+R** döndürür, **M** aynalar (yalnız JPEG; aşağıdaki Güvenlik maddesine bak). Delete kareyi "atılsın" diye
+işaretler; kapatınca **Gözden geçir** gelir ve ancak orada onaylarsan Geri Dönüşüm Kutusu'na gider.
 
 Dolu bir aya tıklayınca **ay görünümü** açılır: o ayın fotoğrafları küçük resimlerle, günlere bölünmüş
-**Izgara** ya da haftalara bölünmüş **Takvim** olarak. **Ayıkla ▶** fotoğrafları tek tek büyük gösterir:
+**Izgara** ya da haftalara bölünmüş **Takvim** olarak. **Ayıkla ▶** fotoğrafları görüntüleyicide tek tek gösterir:
 ← → ile gezinirsin, Delete ya da resmi sola sürüklemek "atılsın" diye işaretler, sağa sürüklemek "kalsın" der.
 JPG atılırsa RAW eşi de onunla gider; istersen **RAW'ı tut** ile RAW yerinde kalır. İşaretlediklerin
 **Gözden geçir** ekranında listelenir ve ancak orada onaylarsan Windows'un **Geri Dönüşüm Kutusu**'na gider
@@ -68,7 +76,10 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 
 ## Güvenlik
 
-- Dosyaların içeriği **hiç değiştirilmez**: EXIF/GPS/video metadatası olduğu gibi kalır.
+- Düzenle, Temizle ve Ayıkla dosyaların içeriğini **hiç değiştirmez**: EXIF/GPS/video metadatası olduğu gibi kalır.
+- Görüntüleyicide döndürme / aynalama yalnız JPEG'in yön etiketini (2 bayt) değiştirir; çekim tarihi, GPS ve öbür
+  bilgiler, dosya tarihleri korunur. Döndürülen fotoğraf, döndürülmemiş kopyasıyla artık birebir aynı sayılmaz. Her
+  döndürme `_Gunluk`'a yazılır, **Geri Al** ile geri alınır.
 - Her dosya önce kopyalanır, SHA-256 ile doğrulanır, oluşturma/değiştirme tarihleri korunur; ancak sonra eskisi
   **Geri Dönüşüm Kutusu'na** alınır (kalıcı silme yok).
 - Hedefte var olan hiçbir dosyanın üzerine yazılmaz. İsim çakışmasında tarih eklenir.
