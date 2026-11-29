@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using FotoDuzenleyici.ViewModels;
 
 namespace FotoDuzenleyici.App.Shell;
@@ -16,19 +15,14 @@ public sealed record MonthHeaderRow(string Header, DateOnly? Day);
 public sealed record MonthTileRow(IReadOnlyList<MonthPhoto> Photos);
 
 /// <summary>
-/// Ay görünümü: Izgara, Takvim, Ayıkla ve Gözden geçir. Mantık <see cref="MonthViewModel"/>'de; burada yalnız
-/// görünüm işleri: ızgarayı genişliğe göre sıralara bölmek (yalnız görünen sıralar kurulur), tuşlar, sürükleme,
-/// büyük resmin yüklenmesi.
+/// Ay görünümü: Izgara, Takvim, Ayıkla (görüntüleyici) ve Gözden geçir. Mantık <see cref="MonthViewModel"/>'de;
+/// burada yalnız görünüm işleri: ızgarayı genişliğe göre sıralara bölmek (yalnız görünen sıralar kurulur), tuşlar.
 /// </summary>
 public partial class MonthView : UserControl
 {
     public const double TileWidth = 132;
     public const double TileHeight = 100;
     const double TileStride = TileWidth + 4;
-    /// <summary>Sürükleme, resmin bu oranından uzun olursa karar sayılır.</summary>
-    const double DragThreshold = 0.25;
-
-    readonly LargeImage _large = new();
     MonthViewModel? _vm;
     int _columns;
     List<object> _rows = new();
@@ -58,10 +52,8 @@ public partial class MonthView : UserControl
         if (_vm is not null) _vm.PropertyChanged -= Vm_PropertyChanged;
         _vm = vm;
         _selected = null;
-        _large.Clear();
         if (vm is not null) vm.PropertyChanged += Vm_PropertyChanged;
         BuildRows();
-        ShowCurrent();
     }
 
     void Vm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -75,15 +67,13 @@ public partial class MonthView : UserControl
             case nameof(MonthViewModel.ScrollTarget):
                 Dispatcher.BeginInvoke(ScrollToTarget, System.Windows.Threading.DispatcherPriority.Loaded);
                 break;
-            case nameof(MonthViewModel.Current):
-                ShowCurrent();
-                if (_vm!.Current is { } c) Strip.ScrollIntoView(c);
-                break;
             case nameof(MonthViewModel.IsTriage):
-                ResetCard();
-                if (_vm!.IsTriage) { ShowCurrent(); if (_vm.Current is { } cur) Strip.ScrollIntoView(cur); }
-                else if (_vm.Current is { } last) { Select(last); ScrollToPhoto(last); }
-                Focus();
+                if (_vm!.IsTriage) Dispatcher.BeginInvoke(() => ViewerHost.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+                else
+                {
+                    if (_vm.Current is { } last) { Select(last); ScrollToPhoto(last); }
+                    Focus();
+                }
                 break;
             case nameof(MonthViewModel.IsReview):
                 Focus();
@@ -208,102 +198,11 @@ public partial class MonthView : UserControl
         }
         if (_vm.IsTriage)
         {
-            switch (e.Key)
-            {
-                case Key.Left: _vm.PreviousCommand.Execute(null); break;
-                case Key.Right: _vm.NextCommand.Execute(null); break;
-                case Key.Delete: _vm.MarkAndNextCommand.Execute(null); break;
-                case Key.Escape: _vm.CloseTriageCommand.Execute(null); break;
-                default: return;
-            }
-            e.Handled = true;
+            if (ViewerHost.HandleKey(e)) e.Handled = true;
             return;
         }
         if (e.Key == Key.Delete && _selected is not null) { _vm.ToggleMarkCommand.Execute(_selected); e.Handled = true; }
         else if (e.Key == Key.Enter && _selected is not null) { _vm.StartTriageCommand.Execute(_selected); e.Handled = true; }
         else if (e.Key == Key.Escape) { _vm.BackCommand.Execute(null); e.Handled = true; }
-    }
-
-    // ── Ayıkla: büyük resim ve sürükleme ─────────────────────────
-
-    int StageWidth()
-    {
-        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        return (int)(Math.Max(Stage.ActualWidth, 800) * dpi);
-    }
-
-    async void ShowCurrent()
-    {
-        if (_vm is not { IsTriage: true, Current: { } c }) return;
-        var shown = c;
-        Big.Source = c.Thumb; // önce küçük resim: anında bir şey görünsün
-        BigMissing.Visibility = Visibility.Collapsed;
-        int w = StageWidth();
-        var img = await _large.Get(c.File, w);
-        if (!ReferenceEquals(_vm?.Current, shown)) return;
-        Big.Source = img ?? c.Thumb;
-        BigMissing.Visibility = img is null && c.Thumb is null && !c.IsVideo ? Visibility.Visible : Visibility.Collapsed;
-        if (_vm.Next1 is { } next) _ = _large.Get(next.File, w); // sıradakini önceden çöz
-    }
-
-    Point? _dragStart;
-
-    void Stage_MouseDown(object sender, MouseButtonEventArgs e)
-    {
-        if (_vm?.Current is null) return;
-        Focus();
-        _dragStart = e.GetPosition(Stage);
-        Stage.CaptureMouse();
-        e.Handled = true;
-    }
-
-    void Stage_MouseMove(object sender, MouseEventArgs e)
-    {
-        if (_dragStart is not { } start) return;
-        double dx = e.GetPosition(Stage).X - start.X;
-        CardMove.X = dx;
-        CardRotate.Angle = dx / Math.Max(Stage.ActualWidth, 1) * 8;
-        double t = Math.Min(1, Math.Abs(dx) / Math.Max(Stage.ActualWidth * DragThreshold, 1));
-        HintLeft.Opacity = dx < 0 ? t : 0;
-        HintRight.Opacity = dx > 0 ? t : 0;
-    }
-
-    void Stage_MouseUp(object sender, MouseButtonEventArgs e)
-    {
-        if (_dragStart is not { } start || _vm is null) return;
-        double dx = e.GetPosition(Stage).X - start.X;
-        _dragStart = null;
-        Stage.ReleaseMouseCapture();
-        if (Math.Abs(dx) >= Stage.ActualWidth * DragThreshold)
-        {
-            ResetCard();
-            if (dx < 0) _vm.DiscardAndNextCommand.Execute(null);
-            else _vm.KeepAndNextCommand.Execute(null);
-        }
-        else SnapBack();
-    }
-
-    void Stage_LostMouseCapture(object sender, MouseEventArgs e)
-    {
-        if (_dragStart is null) return;
-        _dragStart = null;
-        SnapBack();
-    }
-
-    void SnapBack()
-    {
-        var d = new Duration(TimeSpan.FromMilliseconds(160));
-        CardMove.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, d) { FillBehavior = FillBehavior.Stop });
-        CardRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, d) { FillBehavior = FillBehavior.Stop });
-        CardMove.X = 0; CardRotate.Angle = 0;
-        HintLeft.Opacity = 0; HintRight.Opacity = 0;
-    }
-
-    void ResetCard()
-    {
-        CardMove.BeginAnimation(TranslateTransform.XProperty, null);
-        CardRotate.BeginAnimation(RotateTransform.AngleProperty, null);
-        CardMove.X = 0; CardRotate.Angle = 0;
-        HintLeft.Opacity = 0; HintRight.Opacity = 0;
     }
 }

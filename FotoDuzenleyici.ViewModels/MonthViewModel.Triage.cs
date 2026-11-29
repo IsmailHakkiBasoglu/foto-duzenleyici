@@ -17,7 +17,7 @@ public sealed partial class MonthViewModel : ILeaveGuard
 
     MarkSession CreateMarks()
     {
-        var m = new MarkSession(_s, Root, _logDir, () => Photos);
+        var m = new MarkSession(_s, Root, _logDir, () => Photos) { ReviewTitle = $"Atılacaklar — {Title}" };
         m.PropertyChanged += Marks_PropertyChanged;
         m.DiscardFinished += OnDiscardFinished;
         return m;

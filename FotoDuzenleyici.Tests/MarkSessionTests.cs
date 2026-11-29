@@ -117,6 +117,28 @@ public class MarkSessionTests : IDisposable
     }
 
     [Fact]
+    public void ReviewGroups_ByMonth_HeaderOnlyWhenMany()
+    {
+        var a = Photo("a.jpg");
+        var b = Photo("b.jpg");
+        var c = new MonthPhoto(new MediaFile { Path = Path.Combine(_root, "c.jpg"), Size = 1, Kind = FileKind.Photo, Taken = new DateTime(2026, 7, 3) },
+            Array.Empty<MediaFile>(), false);
+        File.WriteAllBytes(c.File.Path, new byte[1]);
+        var s = Session([a, b, c]);
+        a.Marked = true;
+        s.OpenReviewCommand.Execute(null);
+        var one = Assert.Single(s.ReviewGroups);
+        Assert.False(one.ShowHeader);
+
+        c.Marked = true;
+        s.CancelReviewCommand.Execute(null);
+        s.OpenReviewCommand.Execute(null);
+        Assert.Equal(new[] { "Ağustos 2026", "Temmuz 2026" }, s.ReviewGroups.Select(g => g.Header));
+        Assert.All(s.ReviewGroups, g => Assert.True(g.ShowHeader));
+        Assert.Equal("Atılacaklar", s.ReviewTitle);
+    }
+
+    [Fact]
     public void LeaveQuestion_WhenMarked()
     {
         var a = Photo("a.jpg");

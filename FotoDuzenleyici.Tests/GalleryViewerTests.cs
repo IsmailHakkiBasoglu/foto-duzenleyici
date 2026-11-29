@@ -71,6 +71,8 @@ public class GalleryViewerTests : IDisposable
         Assert.Equal(15, flat.Photos.Count);
         Assert.Equal(12, flat.Photos.Count(p => p.InBurst));
         Assert.DoesNotContain(flat.Photos, p => p.IsStack);
+        Assert.Equal(12, flat.Photos.Count(p => p.ShowBurstDot));
+        Assert.DoesNotContain(stacked.Photos, p => p.ShowBurstDot);
         Assert.Equal(15, flat.Files);
     }
 

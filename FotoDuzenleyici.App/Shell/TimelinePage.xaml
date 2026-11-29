@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="FotoDuzenleyici.App.Shell.TimelinePage"
+<UserControl x:Class="FotoDuzenleyici.App.Shell.TimelinePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -51,6 +51,10 @@
                            Command="{Binding RecountCommand}" VerticalAlignment="Center"
                            Visibility="{Binding HasFolder, Converter={StaticResource BoolVis}}" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ToggleButton Content="Serileri topla" Padding="10,4" Margin="0,0,14,0" Focusable="False"
+                                  ToolTip="Seri çekimler galeride tek karo olarak görünsün (×12)"
+                                  IsChecked="{Binding StackBursts}"
+                                  Visibility="{Binding View, Converter={StaticResource EqVis}, ConverterParameter=Gallery}" />
                     <RadioButton GroupName="TlView" Content="Galeri" MinWidth="0" Margin="0,0,10,0"
                                  IsChecked="{Binding View, Converter={StaticResource EnumBool}, ConverterParameter=Gallery}" />
                     <RadioButton GroupName="TlView" Content="Tablo" MinWidth="0"
@@ -134,7 +138,7 @@
                     <DataTemplate><TextBlock Style="{StaticResource Small}" Text="{Binding}" TextWrapping="Wrap" Margin="0,1" /></DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        <local:GalleryView Margin="8,12,0,0" DataContext="{Binding Gallery}"
+        <local:GalleryView x:Name="GalleryHost" Margin="8,12,0,0" DataContext="{Binding Gallery}"
  />
         </DockPanel>
 
@@ -215,5 +219,10 @@
         </StackPanel>
         </ScrollViewer>
     </Grid>
-    </Grid>
+        <!-- Galeriden açılan görüntüleyici ve onun Gözden geçir ekranı: sayfanın üstünü kaplar -->
+    <local:ViewerView x:Name="ViewerHost" DataContext="{Binding Viewer}" BackText="← Galeri (Esc)"
+                      Visibility="{Binding DataContext.Viewer, ElementName=Root, Converter={StaticResource HasVis}}" />
+    <local:DiscardReviewView DataContext="{Binding GalleryMarks}"
+                             Visibility="{Binding DataContext.IsGalleryReview, ElementName=Root, Converter={StaticResource BoolVis}}" />
+</Grid>
 </UserControl>

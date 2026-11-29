@@ -65,6 +65,24 @@ public class ThumbnailLoaderTests
     }
 
     [Fact]
+    public void Forget_RemovesFromCache_NextRequestDecodesAgain()
+    {
+        var d = new FakeDecoder();
+        var loader = new ThumbnailLoader(d.Decode);
+        var a = Row("a.jpg");
+        loader.Request(a);
+        WaitFor(() => a.Thumb is not null);
+
+        loader.Forget(a.File);
+        Assert.Equal(0, loader.CachedCount);
+
+        var again = new SimilarRow { Group = 1, Kind = SimilarKind.Burst, File = a.File };
+        loader.Request(again);
+        WaitFor(() => again.Thumb is not null);
+        Assert.Equal(2, d.CountOf("a.jpg"));
+    }
+
+    [Fact]
     public void NeverMoreThanParallelismAtOnce()
     {
         var d = new FakeDecoder();

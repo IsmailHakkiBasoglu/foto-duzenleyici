@@ -32,4 +32,14 @@ sealed class LargeImage
     }
 
     public void Clear() { _cache.Clear(); _order.Clear(); }
+
+    /// <summary>Dosyanın bütün genişliklerdeki sonuçları düşer (döndürülünce).</summary>
+    public void Forget(string path)
+    {
+        foreach (var key in _order.Where(k => string.Equals(k.Path, path, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            _cache.Remove(key);
+            _order.Remove(key);
+        }
+    }
 }

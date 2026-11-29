@@ -32,6 +32,15 @@ static class ThumbTracker
         if (row is not null) Loader.Request(row);
     }
 
+    /// <summary>Dosya döndürüldü: eski küçük resim düşer, yenisi istenir.</summary>
+    public static void Refresh(IThumbTarget row)
+    {
+        Loader.Forget(row.File);
+        row.Thumb = null;
+        row.ThumbFailed = false;
+        Loader.Request(row);
+    }
+
     /// <summary>Yeniden taramada: önbellek ve bekleyen istekler bırakılır.</summary>
     public static void Clear() => _loader?.Clear();
 

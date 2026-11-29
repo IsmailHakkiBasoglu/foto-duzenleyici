@@ -122,7 +122,24 @@ public partial class GalleryView : UserControl
     static MonthPhoto? PhotoOf(object sender) =>
         ((sender as MenuItem)?.Parent as ContextMenu)?.PlacementTarget is FrameworkElement { DataContext: MonthPhoto p } ? p : null;
 
-    void OpenMenu_Click(object sender, RoutedEventArgs e) => _vm?.OpenFileCommand.Execute(PhotoOf(sender));
+    void ViewMenu_Click(object sender, RoutedEventArgs e) => _vm?.OpenFileCommand.Execute(PhotoOf(sender));
+    void OpenMenu_Click(object sender, RoutedEventArgs e) => _vm?.OpenDefaultCommand.Execute(PhotoOf(sender));
+
+    /// <summary>Görüntüleyiciden dönünce: son bakılan kare (ya da onun yığını) seçilir ve görünür yapılır.</summary>
+    public void Reveal(MonthPhoto? p)
+    {
+        if (p is null || _layout is null) return;
+        for (int i = 0; i < _layout.Rows.Count; i++)
+        {
+            if (_layout.Rows[i] is not GalleryTileRow row) continue;
+            var tile = row.Photos.FirstOrDefault(t => ReferenceEquals(t, p) || (t.IsStack && t.Burst.Contains(p)));
+            if (tile is null) continue;
+            Select(tile);
+            List.ScrollIntoView(_layout.Rows[i]);
+            Dispatcher.BeginInvoke(() => Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+    }
 
     void MonthMenu_Click(object sender, RoutedEventArgs e)
     {

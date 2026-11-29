@@ -85,6 +85,15 @@ public sealed class ThumbnailLoader
         }
     }
 
+    /// <summary>Dosyanın küçük resmi önbellekten düşer (döndürülünce); sonraki istek yeniden çözer.</summary>
+    public void Forget(MediaFile f)
+    {
+        lock (_sync)
+        {
+            if (_cache.Remove(f, out var node)) _lru.Remove(node);
+        }
+    }
+
     /// <summary>Bekleyen bütün istekleri düşürür (yeniden taramada). Çözülmekte olanın sonucu kimseye gitmez.</summary>
     public void Clear()
     {

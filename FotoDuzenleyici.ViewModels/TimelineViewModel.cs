@@ -100,7 +100,7 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
     {
         var logDir = Path.Combine(Path.GetDirectoryName(_s.CacheFiles.Reviews)!, "Ayikla");
         var m = new MarkSession(_s, root, logDir, () => Gallery?.AllPhotos ?? (IReadOnlyList<MonthPhoto>)Array.Empty<MonthPhoto>(),
-            "Zaman çizelgesi");
+            "Zaman çizelgesi") { ReviewTitle = "Atılacaklar — galeriden" };
         m.Refresh();
         m.PropertyChanged += (_, e) =>
         {

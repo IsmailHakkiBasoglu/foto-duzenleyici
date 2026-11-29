@@ -56,12 +56,23 @@
                             </Border.Style>
                             <Border.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Varsayılan uygulamada aç" InputGestureText="Enter" Click="OpenMenu_Click" />
+                                    <MenuItem Header="Görüntüleyicide aç" InputGestureText="Enter" Click="ViewMenu_Click" />
+                                    <MenuItem Header="Varsayılan uygulamayla aç" Click="OpenMenu_Click" />
                                     <MenuItem Header="Bu ayı ay görünümünde aç" Click="MonthMenu_Click" />
                                 </ContextMenu>
                             </Border.ContextMenu>
                             <Grid>
+                                <!-- Yığın: arkada üst üste kart gölgesi -->
+                                <Border CornerRadius="4" Margin="5,-3,-3,5" Background="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                        Visibility="{Binding IsStack, Converter={StaticResource BoolVis}}" />
                                 <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Thumb}" />
+                                <Border Background="#CC000000" CornerRadius="8" Padding="6,0" Margin="4" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Visibility="{Binding IsStack, Converter={StaticResource BoolVis}}" ToolTip="Seri çekim">
+                                    <TextBlock Text="{Binding StackText}" FontSize="11" FontWeight="Bold" Foreground="White" />
+                                </Border>
+                                <Border Width="8" Height="8" CornerRadius="2" Margin="5" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Background="#FFD43B" ToolTip="Seri çekim karesi"
+                                        Visibility="{Binding ShowBurstDot, Converter={StaticResource BoolVis}}" />
                                 <Border Background="#99000000" CornerRadius="3" Padding="4,0" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Top"
                                         Visibility="{Binding HasRaw, Converter={StaticResource BoolVis}}">
                                     <TextBlock Text="+RAW" FontSize="9" FontWeight="Bold" Foreground="White" />

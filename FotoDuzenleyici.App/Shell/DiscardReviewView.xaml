@@ -1,0 +1,127 @@
+<UserControl x:Class="FotoDuzenleyici.App.Shell.DiscardReviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:FotoDuzenleyici.ViewModels;assembly=FotoDuzenleyici.ViewModels"
+             x:Name="Root" Background="{DynamicResource ApplicationBackgroundBrush}">
+    <UserControl.Resources>
+        <!-- Düz düğme: yalnız içerik, üstüne gelince hafif çerçeve -->
+        <Style x:Key="Plain" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="Thumb">
+            <Grid>
+                <Border CornerRadius="4" ClipToBounds="True" Loaded="Thumb_Loaded"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <Image Source="{Binding Thumb}" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Text="🎬" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="{Binding IsVideo, Converter={StaticResource BoolVis}}" Opacity="0.8" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="Line" DataType="{x:Type vm:ReviewLine}">
+            <StackPanel Width="140" Margin="4">
+                <Button Style="{StaticResource Plain}" Height="100" ToolTip="Listeden çıkar"
+                        Command="{Binding DataContext.UnmarkCommand, ElementName=Root}" CommandParameter="{Binding Photo}">
+                    <Grid>
+                        <ContentPresenter Content="{Binding Photo}" ContentTemplate="{StaticResource Thumb}" />
+                        <Border Background="#99000000" CornerRadius="3" Padding="4,1" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                            <TextBlock Text="{Binding Photo.ShortDay}" FontSize="10" Foreground="White" />
+                        </Border>
+                        <Border Background="{DynamicResource SystemFillColorCautionBrush}" CornerRadius="3" Padding="4,1" Margin="4"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Visibility="{Binding ToRejects, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="_Ayiklananlar" FontSize="10" FontWeight="SemiBold" Foreground="Black" />
+                        </Border>
+                    </Grid>
+                </Button>
+                <DockPanel Margin="0,3,0,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Plain}" ToolTip="RAW eşi gitsin ↔ yerinde kalsın"
+                            Command="{Binding DataContext.ToggleKeepRawCommand, ElementName=Root}" CommandParameter="{Binding Photo}"
+                            Visibility="{Binding Photo.HasRaw, Converter={StaticResource BoolVis}}">
+                        <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="3" Padding="5,1">
+                            <TextBlock Text="{Binding Photo.RawLabel}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Border>
+                    </Button>
+                    <TextBlock Text="{Binding Photo.Name}" Style="{StaticResource Small}" VerticalAlignment="Center" TextWrapping="NoWrap" ToolTip="{Binding Photo.Name}" />
+                </DockPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- Gözden geçir: ay görünümünden ve galeriden aynı ekran (DataContext: MarkSession) -->
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+            <ui:Button DockPanel.Dock="Left" Content="← Geri" Appearance="Transparent" Command="{Binding CancelReviewCommand}" Margin="0,0,12,0"
+                       IsEnabled="{Binding IsDiscarding, Converter={StaticResource Not}}" Focusable="False" />
+            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" VerticalAlignment="Center"
+                       Text="Bir resme tıkla: listeden çıkar" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource H2}" Margin="0" Text="{Binding ReviewTitle}" />
+                <TextBlock Text="{Binding ReviewTotal}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </StackPanel>
+        </DockPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12">
+            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Dosyalar Windows'un Geri Dönüşüm Kutusu'na gider; oradan 'Geri yükle' ile dönebilirsin. Disk yeri, Geri Dönüşüm Kutusu'nu boşaltınca açılır." />
+            <Border Style="{StaticResource Warn}" Margin="0,0,0,8" Visibility="{Binding HasRejectRoute, Converter={StaticResource BoolVis}}">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           Text="&quot;_Ayiklananlar&quot; etiketli dosyalar Geri Dönüşüm Kutusu'na gidemiyor (bu sürücüde kutu yok, kutu kapalı ya da dosya kutudan büyük). Silinmezler; zaman çizelgesi klasöründeki _Ayiklananlar klasörüne taşınırlar." />
+            </Border>
+            <StackPanel Visibility="{Binding IsDiscarding, Converter={StaticResource BoolVis}}" Margin="0,0,0,8">
+                <ProgressBar Height="4" IsIndeterminate="True" />
+                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0" Text="{Binding DiscardProgress}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Content="İşaretleri bırak" Command="{Binding DropMarksCommand}" Margin="0,0,8,0" Focusable="False"
+                           ToolTip="Hiçbir dosya atılmaz, işaretler kalkar"
+                           IsEnabled="{Binding IsDiscarding, Converter={StaticResource Not}}" />
+                <ui:Button Content="Vazgeç" Command="{Binding CancelReviewCommand}" Margin="0,0,8,0" Focusable="False"
+                           IsEnabled="{Binding IsDiscarding, Converter={StaticResource Not}}" />
+                <!-- Metin TextBlock'ta: düğme içeriğindeki "_" erişim tuşu sayılıp kaybolmasın (_Ayiklananlar) -->
+                <ui:Button Appearance="Danger" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DiscardCommand}" Focusable="False"
+                           IsEnabled="{Binding IsDiscarding, Converter={StaticResource Not}}">
+                    <TextBlock Text="{Binding DiscardButtonText}" />
+                </ui:Button>
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="12,0">
+            <ItemsControl ItemsSource="{Binding ReviewGroups}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ReviewGroup}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" Margin="4,10,0,2"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                       Visibility="{Binding ShowHeader, Converter={StaticResource BoolVis}}" />
+                            <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource Line}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -48,7 +48,7 @@ public sealed partial class ViewerViewModel : ObservableObject
     /// <summary>Gösterilen kare.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Position), nameof(HasBurst), nameof(BurstPosition), nameof(Next1), nameof(IsVideo),
-        nameof(HasRaw), nameof(DisplayFile), nameof(Folder))]
+        nameof(HasRaw), nameof(RawName), nameof(DisplayFile), nameof(Folder))]
     private MonthPhoto? current;
 
     /// <summary>"3 / 1.284".</summary>
@@ -64,6 +64,8 @@ public sealed partial class ViewerViewModel : ObservableObject
 
     public bool IsVideo => Current?.IsVideo == true;
     public bool HasRaw => Current?.HasRaw == true;
+    /// <summary>RAW eşinin adı (bilgi panelinde); eş yoksa null.</summary>
+    public string? RawName => Current is { HasRaw: true } c ? c.Raws[0].FileName : null;
     public string? Folder => Current is { } c ? Path.GetDirectoryName(c.File.Path) : null;
 
     static MonthPhoto FirstFrame(MonthPhoto item) => item.IsStack ? item.Burst[0] : item;

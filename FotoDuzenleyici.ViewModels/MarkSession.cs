@@ -10,6 +10,9 @@ public sealed record ReviewLine(MonthPhoto Photo, DiscardRoute Route, bool RawTo
     public bool ToRejects => Route == DiscardRoute.MoveToRejects || RawToRejects;
 }
 
+/// <summary>Gözden geçir'de bir ayın karoları; başlık yalnız birden çok ay varken görünür.</summary>
+public sealed record ReviewGroup(string Header, IReadOnlyList<ReviewLine> Lines, bool ShowHeader);
+
 /// <summary>
 /// "Atılsın" işaretleri, Gözden geçir ve atma. Ay görünümü (o ayın karoları) ve galeriden açılan görüntüleyici
 /// (bütün arşivin karoları, galeride gizli seri kareleri dahil) aynı sınıfı kullanır. Atma yalnız Gözden geçir'deki
@@ -104,6 +107,10 @@ public sealed partial class MarkSession : ObservableObject
 
     [ObservableProperty] private bool isReview;
     public IReadOnlyList<ReviewLine> ReviewLines { get; private set; } = Array.Empty<ReviewLine>();
+    /// <summary>Karolar çekim ayına göre (yeniden eskiye).</summary>
+    public IReadOnlyList<ReviewGroup> ReviewGroups { get; private set; } = Array.Empty<ReviewGroup>();
+    /// <summary>Gözden geçir başlığı ("Atılacaklar — Ağustos 2026").</summary>
+    public string ReviewTitle { get; set; } = "Atılacaklar";
 
     /// <summary>"6 dosya · 48 MB": işaretli fotoğraflar + tutulmayan RAW'lar.</summary>
     public string ReviewTotal
@@ -152,7 +159,12 @@ public sealed partial class MarkSession : ObservableObject
         ReviewLines = marked.Select(p => new ReviewLine(p,
             route.TryGetValue(p.File, out var r) ? r : DiscardRoute.MoveToRejects,
             !p.KeepRaw && p.Raws.Any(x => route.TryGetValue(x, out var rr) && rr == DiscardRoute.MoveToRejects))).ToList();
+        var fmt = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat;
+        var groups = ReviewLines.GroupBy(l => (l.Photo.Taken.Year, l.Photo.Taken.Month))
+            .OrderByDescending(g => g.Key).ToList();
+        ReviewGroups = groups.Select(g => new ReviewGroup($"{fmt.GetMonthName(g.Key.Month)} {g.Key.Year}", g.ToList(), groups.Count > 1)).ToList();
         OnPropertyChanged(nameof(ReviewLines));
+        OnPropertyChanged(nameof(ReviewGroups));
         OnPropertyChanged(nameof(ReviewTotal));
         OnPropertyChanged(nameof(HasRejectRoute));
         OnPropertyChanged(nameof(DiscardButtonText));

@@ -57,6 +57,8 @@ public sealed partial class MonthPhoto : ObservableObject, IThumbTarget
     private int stackCount;
 
     public bool IsStack => StackCount > 0;
+    /// <summary>Seriler toplu değilken galeride seri karesinin köşesindeki işaret.</summary>
+    public bool ShowBurstDot => InBurst && !IsStack;
     public string StackText => $"×{StackCount:N0}";
 
     /// <summary>Atılırsa boşalacak yer: dosya + tutulmayan RAW'lar.</summary>
