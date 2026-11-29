@@ -17,7 +17,9 @@ static class TestMedia
     /// </summary>
     public static byte[] Jpeg(string make, DateTime taken, string? model = null, string? subSec = null,
         int? width = null, int? height = null, string? serial = null, int salt = 0,
-        int? orientation = null, bool bigEndian = false, string? xmp = null)
+        int? orientation = null, bool bigEndian = false, string? xmp = null,
+        string? lens = null, (int n, int d)? fNumber = null, (int n, int d)? exposure = null, int? iso = null,
+        (int n, int d)? focal = null, (double lat, double lon)? gps = null)
     {
         var e = new Endian(bigEndian);
         var ifd0 = new List<(ushort tag, ushort type, byte[] value)> { (0x010F, Ascii, Str(make)) };
@@ -28,14 +30,39 @@ static class TestMedia
         if (width is { } w) exif.Add((0xA002, Long, e.U32(w)));
         if (height is { } h) exif.Add((0xA003, Long, e.U32(h)));
         if (serial is not null) exif.Add((0xA431, Ascii, Str(serial)));
+        if (exposure is { } ex) exif.Add((0x829A, Rational, e.Rat(ex)));
+        if (fNumber is { } fn) exif.Add((0x829D, Rational, e.Rat(fn)));
+        if (iso is { } i) exif.Add((0x8827, Short, e.U16(i)));
+        if (focal is { } fl) exif.Add((0x920A, Rational, e.Rat(fl)));
+        if (lens is not null) exif.Add((0xA434, Ascii, Str(lens)));
+        exif.Sort((a, b) => a.tag.CompareTo(b.tag));
+        List<(ushort tag, ushort type, byte[] value)>? gpsIfd = null;
+        if (gps is { } g)
+        {
+            static (int n, int d)[] Dms(double v)
+            {
+                v = Math.Abs(v);
+                int deg = (int)v; double m = (v - deg) * 60; int min = (int)m;
+                return [(deg, 1), (min, 1), ((int)Math.Round((m - min) * 60 * 10000), 10000)];
+            }
+            gpsIfd = new()
+            {
+                (0x0001, Ascii, Str(g.lat < 0 ? "S" : "N")), (0x0002, Rational, e.Rat(Dms(g.lat))),
+                (0x0003, Ascii, Str(g.lon < 0 ? "W" : "E")), (0x0004, Rational, e.Rat(Dms(g.lon))),
+            };
+        }
 
-        // TIFF: başlık, IFD0 (+ Exif IFD işaretçisi), Exif IFD; uzun değerler her IFD'nin ardında.
-        int exifOff = 8 + IfdSize(ifd0.Count + 1) + DataSize(ifd0);
+        // TIFF: başlık, IFD0 (+ Exif / GPS IFD işaretçileri), Exif IFD, GPS IFD; uzun değerler her IFD'nin ardında.
+        int pointers = gpsIfd is null ? 1 : 2;
+        int exifOff = 8 + IfdSize(ifd0.Count + pointers) + DataSize(ifd0);
+        int gpsOff = exifOff + IfdSize(exif.Count) + DataSize(exif);
         ifd0.Add((0x8769, Long, e.U32(exifOff)));
+        if (gpsIfd is not null) ifd0.Add((0x8825, Long, e.U32(gpsOff)));
         var tiff = new MemoryStream();
         tiff.Write(bigEndian ? "MM"u8 : "II"u8); tiff.Write(e.U16(42)); tiff.Write(e.U32(8));
         WriteIfd(tiff, ifd0, 8, e);
         WriteIfd(tiff, exif, exifOff, e);
+        if (gpsIfd is not null) WriteIfd(tiff, gpsIfd, gpsOff, e);
 
         var app1 = Encoding.ASCII.GetBytes("Exif\0\0").Concat(tiff.ToArray()).ToArray();
         using var ms = new MemoryStream();
@@ -103,7 +130,7 @@ static class TestMedia
     }
 
     /// <summary>Film başlığına (mvhd) UTC oluşturma tarihi yazılmış MP4, kameraların yaptığı gibi.</summary>
-    public static byte[] Mp4(DateTime utc)
+    public static byte[] Mp4(DateTime utc, int durationMs = 0)
     {
         var secs = (uint)(utc - new DateTime(1904, 1, 1)).TotalSeconds;
         var mvhd = new byte[108];
@@ -113,6 +140,7 @@ static class TestMedia
         BinaryPrimitives.WriteUInt32BigEndian(m[12..], secs);   // oluşturma
         BinaryPrimitives.WriteUInt32BigEndian(m[16..], secs);   // değiştirme
         BinaryPrimitives.WriteUInt32BigEndian(m[20..], 1000);   // zaman ölçeği
+        BinaryPrimitives.WriteUInt32BigEndian(m[24..], (uint)durationMs); // süre
         BinaryPrimitives.WriteUInt32BigEndian(m[28..], 0x00010000); // hız 1.0
         BinaryPrimitives.WriteUInt16BigEndian(m[32..], 0x0100);     // ses 1.0
         BinaryPrimitives.WriteUInt32BigEndian(m[44..], 0x00010000); // birim matris
