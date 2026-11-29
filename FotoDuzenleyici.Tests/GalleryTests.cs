@@ -105,11 +105,17 @@ public class GalleryTests : IDisposable
     }
 
     [Fact]
-    public void OpenFile_CallsShell()
+    public void OpenFile_RequestsViewer_OpenDefaultCallsShell()
     {
         var g = Gal();
         var p = g.Months[0].Photos[0];
+        MonthPhoto? requested = null;
+        g.ViewerRequested += x => requested = x;
         g.OpenFileCommand.Execute(p);
+        Assert.Same(p, requested);
+        Assert.Empty(_f.Shell.Files);
+
+        g.OpenDefaultCommand.Execute(p);
         Assert.Equal(p.File.Path, Assert.Single(_f.Shell.Files));
     }
 

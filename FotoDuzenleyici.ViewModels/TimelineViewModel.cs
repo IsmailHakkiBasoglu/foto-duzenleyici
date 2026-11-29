@@ -27,6 +27,7 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
         _settings = settings;
         Catalogs = catalogs ?? new CatalogStore();
         view = Enum.TryParse<TimelineViewKind>(settings.TimelineView, out var v) ? v : TimelineViewKind.Gallery;
+        stackBursts = settings.GalleryStackBursts;
         folder = new[] { startFolder, settings.LastTimelineFolder, settings.Recent.FirstOrDefault()?.Archive }
             .FirstOrDefault(f => !string.IsNullOrWhiteSpace(f) && Directory.Exists(f));
         if (folder is not null)
@@ -52,9 +53,71 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
     void RebuildGallery()
     {
         if (Catalog is null) { Gallery = null; return; }
-        var g = GalleryViewModel.Build(Catalog, Filter, _s);
+        var g = GalleryViewModel.Build(Catalog, Filter, _s, StackBursts);
         g.MonthRequested += OpenMonth;
+        g.ViewerRequested += OpenViewer;
         Gallery = g;
+    }
+
+    /// <summary>Galeride seri çekimler tek karoda ("Serileri topla").</summary>
+    [ObservableProperty] private bool stackBursts;
+
+    partial void OnStackBurstsChanged(bool value)
+    {
+        _settings.GalleryStackBursts = value;
+        _s.Settings.TrySave(_settings);
+        RebuildGallery();
+    }
+
+    // ── Galeriden görüntüleyici ──────────────────────────────────
+
+    /// <summary>Galeriden açılan görüntüleyici; kapalıyken null.</summary>
+    [ObservableProperty] private ViewerViewModel? viewer;
+
+    /// <summary>Galeri görüntüleyicisinin işaret oturumu (Gözden geçir ekranı buna bağlanır).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGalleryReview))]
+    private MarkSession? galleryMarks;
+
+    public bool IsGalleryReview => GalleryMarks?.IsReview == true;
+
+    /// <summary>Görüntüleyicide en son gösterilen kare: galeri onu seçip görünür yapar.</summary>
+    [ObservableProperty] private MonthPhoto? lastViewed;
+
+    /// <summary>Test kancası: görüntüleyicinin bilgi okuyucusu.</summary>
+    internal Func<string, MediaDetails>? ReadInfoForTest { get; set; }
+
+    void OpenViewer(MonthPhoto p)
+    {
+        if (Gallery is not { } g || Result is not { } r || Viewer is not null) return;
+        if (GalleryMarks is not { HasMarked: true }) GalleryMarks = NewGalleryMarks(r.Root);
+        var v = new ViewerViewModel(_s, _settings, g.VisiblePhotos, p, GalleryMarks!, r.Root, ReadInfoForTest);
+        v.CloseRequested += () => { if (ReferenceEquals(Viewer, v)) CloseViewer(); };
+        Viewer = v;
+    }
+
+    MarkSession NewGalleryMarks(string root)
+    {
+        var logDir = Path.Combine(Path.GetDirectoryName(_s.CacheFiles.Reviews)!, "Ayikla");
+        var m = new MarkSession(_s, root, logDir, () => Gallery?.AllPhotos ?? (IReadOnlyList<MonthPhoto>)Array.Empty<MonthPhoto>(),
+            "Zaman çizelgesi");
+        m.Refresh();
+        m.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MarkSession.IsReview) && ReferenceEquals(GalleryMarks, m)) OnPropertyChanged(nameof(IsGalleryReview));
+        };
+        m.ReviewCancelled += () => { if (ReferenceEquals(GalleryMarks, m) && LastViewed is { } last) OpenViewer(last); };
+        m.DiscardFinished += res => PatchFiles(res.Done.Select(d => (d.File, d.Route == DiscardRoute.MoveToRejects)).ToList(), null);
+        return m;
+    }
+
+    /// <summary>Görüntüleyici kapandı: işaretli varsa Gözden geçir açılır.</summary>
+    void CloseViewer()
+    {
+        if (Viewer is not { } v) return;
+        LastViewed = v.Current;
+        Viewer = null;
+        if (GalleryMarks is { HasMarked: true } m) m.OpenReviewCommand.Execute(null);
     }
 
     /// <summary>Test kancası: katalog ve ay görünümü okuyucusu; null → <see cref="Scanner.ReadFile"/>.</summary>
@@ -179,7 +242,8 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
     Task? _countTask;
 
     /// <summary>Ay görünümünde atma sürüyorsa o iş (pencere bekler), yoksa sayım (beklenmez).</summary>
-    public Task? RunningTask => Month is { IsDiscarding: true } m ? m.DiscardTask : _countTask;
+    public Task? RunningTask => Month is { IsDiscarding: true } m ? m.DiscardTask
+        : GalleryMarks is { IsDiscarding: true } g ? g.DiscardTask : _countTask;
 
     /// <summary>Önceki sayımı iptal edip baştan sayar. Klasör yoksa hiçbir şey yapmaz.</summary>
     public Task CountAsync()
@@ -193,6 +257,8 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
         Result = null;
         Table = null;
         CloseMonth();
+        Viewer = null;
+        if (GalleryMarks is { IsDiscarding: false }) GalleryMarks = null;
         Done = 0;
         Total = 0;
         if (Catalogs.Get(f, m) is { } cached)
@@ -317,13 +383,19 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
     {
         // Her çıkış yolunda bir kez (Geri, Ana ekran, pencere kapanışı): atılanlar oturum kataloğunda kalmasın.
         if (!_patched.Add(m)) return;
-        if (Result is not { } r || m.Discarded.Count == 0) return;
+        PatchFiles(m.Discarded, m);
+    }
+
+    /// <summary>Atılanları katalogdan (yoksa tablodan) düşer. <paramref name="m"/>: katalogsuz düşmede ayın yeri.</summary>
+    void PatchFiles(IReadOnlyList<(MediaFile File, bool Moved)> discarded, MonthViewModel? m)
+    {
+        if (Result is not { } r || discarded.Count == 0) return;
         // Bu sayfa katalogsuz (hızlı tablo) çalışıyorsa depodaki başka yöntemin kataloğu eskidi.
         if (Catalog is null) Catalogs.Invalidate();
         if (Catalog is { } cat)
         {
-            cat.Remove(m.Discarded.Select(d => d.File.Path));
-            int moved = m.Discarded.Count(d => d.Moved);
+            cat.Remove(discarded.Select(d => d.File.Path));
+            int moved = discarded.Count(d => d.Moved);
             if (moved > 0) cat.Special[CleanSession.RejectsFolder] = cat.Special.GetValueOrDefault(CleanSession.RejectsFolder) + moved;
             Result = cat.ToResult();
             Rebuild();
@@ -332,7 +404,8 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
             CatalogChanged?.Invoke();
             return;
         }
-        foreach (var (file, moved) in m.Discarded)
+        if (m is null) return;
+        foreach (var (file, moved) in discarded)
         {
             var dir = Path.GetDirectoryName(Path.GetFullPath(file.Path)) ?? "";
             int i = r.Entries.FindIndex(e => e.Year == m.Year && e.Month == m.MonthNumber && e.Kind == file.Kind
@@ -351,10 +424,11 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
             || (method == TimelineMethod.FolderNames && fileDir.StartsWith(f + "\\", StringComparison.OrdinalIgnoreCase));
     }
 
-    public string? LeaveQuestion => Month?.LeaveQuestion;
+    public string? LeaveQuestion => Month?.LeaveQuestion ?? GalleryMarks?.LeaveQuestion;
 
-    bool ILongRunningPage.IsLocked => Month is { IsDiscarding: true };
-    bool ILongRunningPage.MustConfirmClose => Month is { IsDiscarding: true };
+    bool Discarding => Month is { IsDiscarding: true } || GalleryMarks is { IsDiscarding: true };
+    bool ILongRunningPage.IsLocked => Discarding;
+    bool ILongRunningPage.MustConfirmClose => Discarding;
     string ILongRunningPage.CloseQuestion => "Dosyalar atılıyor. Durdurulup pencere kapatılsın mı? Sıradaki dosyalar yerinde kalır.";
 
     readonly HashSet<MonthViewModel> _patched = new();
@@ -363,6 +437,7 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
     {
         if (IsCounting) Stop();
         Month?.RequestStop();
+        GalleryMarks?.RequestStop();
         // Ana ekrana ya da başka sayfaya çıkılırken de atılanlar katalogdan düşülür.
         if (Month is { } m) Patch(m);
     }
