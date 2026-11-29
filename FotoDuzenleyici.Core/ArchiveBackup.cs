@@ -203,7 +203,9 @@ public sealed class ArchiveBackup
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool SkipTop(string top) => IsReserved(top) ||
             (!opt.IncludeDuplicates && top.Equals(opt.DuplicatesFolderName, StringComparison.OrdinalIgnoreCase));
-        foreach (var src in Walk(arc, SkipTop, errors))
+        var files = Walk(arc, SkipTop, errors).ToList();
+        var rotated = RotatedFiles(files.Where(IsRotationJournal));
+        foreach (var src in files)
         {
             if (ct.IsCancellationRequested) { s.Cancelled = true; return s; }
             var rel = Path.GetRelativePath(arc, src);
@@ -215,7 +217,9 @@ public sealed class ArchiveBackup
             seen.Add(rel);
             if (s.Manifest.TryGet(rel, out var e))
             {
-                if (e.Size == fi.Length && e.Modified == fi.LastWriteTimeUtc) { s.Unchanged++; continue; }
+                // Görüntüleyicide döndürme dosya tarihini korur: günlükte yedekten sonra döndürülmüş görünüyorsa değişmiştir.
+                bool rotatedSince = rotated.TryGetValue(Norm(src), out var when) && when > e.BackedUp;
+                if (e.Size == fi.Length && e.Modified == fi.LastWriteTimeUtc && !rotatedSince) { s.Unchanged++; continue; }
                 s.Work.Add((rel, src, fi.Length, true));
             }
             else s.Work.Add((rel, src, fi.Length, false));
@@ -295,6 +299,7 @@ public sealed class ArchiveBackup
         { res.Errors.Add(ex.Message); return res; }
 
         var list = problems.Problems;
+        Dictionary<string, DateTime>? rotated = null;
         long total = list.Sum(p => p.Entry.Size), done = 0;
         for (int i = 0; i < list.Count; i++)
         {
@@ -304,7 +309,10 @@ public sealed class ArchiveBackup
             try
             {
                 if (!File.Exists(src)) res.NotRepaired.Add($"{e.Path}: arşivde artık yok");
-                else if (HashFile(src) != e.Sha256) res.NotRepaired.Add($"{e.Path}: arşivdeki dosya yedeklendikten sonra değişmiş");
+                else if (HashFile(src) != e.Sha256)
+                    res.NotRepaired.Add((rotated ??= RotatedIn(arc)).ContainsKey(Norm(src))
+                        ? $"{e.Path}: arşivde döndürüldü; yeniden yedeklemek için Yedekle'yi çalıştır"
+                        : $"{e.Path}: arşivdeki dosya yedeklendikten sonra değişmiş");
                 else
                 {
                     var aside = Path.Combine(bak, CorruptFolder, Stamp(), e.Path);
@@ -423,6 +431,37 @@ public sealed class ArchiveBackup
     /// (junction/symlink) ile gizli+sistem klasörleri (System Volume Information, $RECYCLE.BIN) gezilmez.
     /// <paramref name="skipTop"/> kökün hemen altındaki klasör adları için çağrılır.
     /// </summary>
+    static bool IsRotationJournal(string path) =>
+        Path.GetFileName(path).StartsWith(RotationJournal.Prefix, StringComparison.OrdinalIgnoreCase) &&
+        path.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Path.GetFileName(Path.GetDirectoryName(path)), "_Gunluk", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Döndürme günlüklerindeki dosyalar → en son döndürülme zamanı (UTC). Okunamayan günlük atlanır.</summary>
+    static Dictionary<string, DateTime> RotatedFiles(IEnumerable<string> journals)
+    {
+        var map = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        foreach (var j in journals)
+        {
+            IReadOnlyList<RotationEntry> entries;
+            try { entries = RotationJournal.Read(j); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            foreach (var e in entries)
+            {
+                string key;
+                try { key = Norm(e.Path); } catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { continue; }
+                var t = e.Time.Kind == DateTimeKind.Local ? e.Time.ToUniversalTime() : e.Time;
+                if (!map.TryGetValue(key, out var old) || t > old) map[key] = t;
+            }
+        }
+        return map;
+    }
+
+    static Dictionary<string, DateTime> RotatedIn(string arc)
+    {
+        try { return RotatedFiles(Directory.EnumerateFiles(arc, RotationJournal.Prefix + "*.jsonl", SearchOption.AllDirectories).Where(IsRotationJournal).ToList()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new(StringComparer.OrdinalIgnoreCase); }
+    }
+
     static IEnumerable<string> Walk(string root, Func<string, bool> skipTop, List<string> errors)
     {
         var stack = new Stack<string>();
