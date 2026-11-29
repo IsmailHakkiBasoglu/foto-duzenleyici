@@ -40,6 +40,11 @@ public static class OrientationWriter
 {
     const int HeadBytes = 256 * 1024;
 
+    /// <summary>Test kancası: doğrulamanın yerine geçer (tutmayan doğrulamayı denemek için). İş parçacığına özel:
+    /// paralel çalışan testlerin yazmalarını etkilemez.</summary>
+    internal static Func<byte[], byte[], long, bool>? VerifyForTest { get => _verifyForTest; set => _verifyForTest = value; }
+    [ThreadStatic] static Func<byte[], byte[], long, bool>? _verifyForTest;
+
     public static OrientationCheck Check(string path)
     {
         var ext = Path.GetExtension(path);
@@ -74,7 +79,7 @@ public static class OrientationWriter
         {
             created = File.GetCreationTimeUtc(path);
             written = File.GetLastWriteTimeUtc(path);
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            using var fs = OpenExclusive(path);
             original = new byte[fs.Length];
             fs.ReadExactly(original);
             c = Parse(original);
@@ -98,21 +103,52 @@ public static class OrientationWriter
             File.SetCreationTimeUtc(path, created);
             File.SetLastWriteTimeUtc(path, written);
             var after = File.ReadAllBytes(path);
-            if (Verified(original, after, c.Offset)) return null;
+            if ((VerifyForTest ?? Verified)(original, after, c.Offset)) return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _ = ex; }
 
+        // Geri alma: önce yalnız o 2 bayt yerine konur (dosya hiç kesilmez). Fark daha genişse asıl hâl yanına
+        // yazılıp File.Replace ile değiştirilir; yarıda kalırsa asıl dosya yerinde kalır.
         try
         {
-            File.WriteAllBytes(path, original);
+            using (var fs = OpenExclusive(path))
+            {
+                fs.Position = c.Offset;
+                fs.Write(original, (int)c.Offset, 2);
+                fs.Flush(true);
+            }
             File.SetCreationTimeUtc(path, created);
             File.SetLastWriteTimeUtc(path, written);
+            if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(original))
+            {
+                var tmp = path + ".fd-geri";
+                File.WriteAllBytes(tmp, original);
+                File.Replace(tmp, path, null);
+                File.SetCreationTimeUtc(path, created);
+                File.SetLastWriteTimeUtc(path, written);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return "Doğrulama tutmadı ve dosya geri yazılamadı: " + ex.Message;
         }
         return "Doğrulama tutmadı; dosya eski hâline döndürüldü";
+    }
+
+    /// <summary>
+    /// Dosyayı tek başına açar. Küçük resim / önizleme gibi kısa okumalar dosyayı tutuyorsa (paylaşım ihlali) birkaç kez
+    /// kısa aralıkla yeniden dener: art arda döndürmede ikinci basış "dosya kullanımda" demesin.
+    /// </summary>
+    static FileStream OpenExclusive(string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try { return new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException ex) when (attempt < 8 && (ex.HResult & 0xFFFF) is 32 or 33)
+            {
+                Thread.Sleep(60);
+            }
+        }
     }
 
     static bool Verified(byte[] before, byte[] after, long offset)

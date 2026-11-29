@@ -65,6 +65,21 @@ public class BackupRotationTests : IDisposable
     }
 
     [Fact]
+    public void Backup_UndoAfterBackup_Recopied()
+    {
+        var p = Photo();
+        Rotate(p, DateTime.UtcNow.AddMinutes(-1));
+        new ArchiveBackup().Run(_arc, _bak, new BackupOptions());
+        Assert.Equal(6, OrientationWriter.Check(Path.Combine(_bak, Rel(p))).Current);
+
+        var journal = RotationJournal.FindJournals(Path.Combine(_arc, "_Gunluk")).Single();
+        Assert.Equal(1, RotationJournal.Undo(journal).Undone);
+
+        new ArchiveBackup().Run(_arc, _bak, new BackupOptions());
+        Assert.Equal(1, OrientationWriter.Check(Path.Combine(_bak, Rel(p))).Current);
+    }
+
+    [Fact]
     public void Repair_RotatedFile_Message()
     {
         var p = Photo();

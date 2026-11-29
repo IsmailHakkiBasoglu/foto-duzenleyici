@@ -138,6 +138,26 @@
                     <DataTemplate><TextBlock Style="{StaticResource Small}" Text="{Binding}" TextWrapping="Wrap" Margin="0,1" /></DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- Galeriden atmanın sonucu (atılamayan varsa sarı; atılamayanlar işaretli kalır) -->
+            <Border DockPanel.Dock="Top" MaxWidth="900" Margin="20,8,20,0" Padding="10,6" CornerRadius="6"
+                    Visibility="{Binding GalleryMarks.ResultMessage, Converter={StaticResource HasVis}, FallbackValue=Collapsed}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding GalleryMarks.HasFailures}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="✕" Appearance="Transparent" Padding="6,2" Focusable="False"
+                               Command="{Binding GalleryMarks.DismissResultCommand}" ToolTip="Kapat" />
+                    <TextBlock Text="{Binding GalleryMarks.ResultMessage}" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </DockPanel>
+            </Border>
         <local:GalleryView x:Name="GalleryHost" Margin="8,12,0,0" DataContext="{Binding Gallery}"
  />
         </DockPanel>

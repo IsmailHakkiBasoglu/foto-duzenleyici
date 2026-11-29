@@ -19,7 +19,12 @@ public static partial class MediaInfo
     public static MediaDetails Read(string path)
     {
         IReadOnlyList<MetadataExtractor.Directory> dirs;
-        try { dirs = ImageMetadataReader.ReadMetadata(path); }
+        // Paylaşıma açık okunur: arka planda okurken dosya atılabilsin / döndürülebilsin.
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            dirs = ImageMetadataReader.ReadMetadata(fs);
+        }
         catch (Exception) { return MediaDetails.Empty; }
 
         string? lens = null;

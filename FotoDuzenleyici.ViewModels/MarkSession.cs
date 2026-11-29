@@ -201,6 +201,14 @@ public sealed partial class MarkSession : ObservableObject
     [ObservableProperty] private bool hasFailures;
     [ObservableProperty] private string discardProgress = "";
 
+    /// <summary>Sonuç iletisini kapatır.</summary>
+    [RelayCommand]
+    void DismissResult()
+    {
+        ResultMessage = null;
+        HasFailures = false;
+    }
+
     /// <summary>Sürmekte olan atma işlemi (pencere kapanışı bekler).</summary>
     public Task? DiscardTask { get; private set; }
 

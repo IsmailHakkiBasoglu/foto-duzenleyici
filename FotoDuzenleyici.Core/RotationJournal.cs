@@ -58,18 +58,34 @@ public static class RotationJournal
             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public static RotationUndoResult Undo(string journal)
+    /// <summary>
+    /// Satırları sondan başa geri alır. Geri alınanlar aynı klasörde yeni bir döndürme günlüğüne (ters yönde, şimdiki
+    /// zamanla) yazılır: Yedekle dosya tarihi değişmediği hâlde geri almayı görür, yeni günlük de geri alınabilir.
+    /// </summary>
+    public static RotationUndoResult Undo(string journal, DateTime? now = null)
     {
         int undone = 0;
         var skipped = new List<string>();
+        string? reverse = null;
         foreach (var e in Read(journal).Reverse())
         {
             var name = Path.GetFileName(e.Path);
             if (!File.Exists(e.Path)) { skipped.Add($"{name}: artık yok"); continue; }
             var err = OrientationWriter.Write(e.Path, e.To, e.From);
-            if (err is null) undone++;
-            else skipped.Add($"{name}: {err}");
+            if (err is not null) { skipped.Add($"{name}: {err}"); continue; }
+            undone++;
+            reverse ??= FreePath(Path.GetDirectoryName(journal)!, now ?? DateTime.Now);
+            try { Append(reverse, new RotationEntry(e.Path, e.Offset, e.To, e.From, DateTime.UtcNow)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped.Add($"{name}: geri alındı ama günlüğe yazılamadı ({ex.Message})"); }
         }
         return new RotationUndoResult(undone, skipped);
+    }
+
+    /// <summary>Klasörde boş bir "Dondur-yyyyMMdd-HHmmss[-n].jsonl" adı.</summary>
+    static string FreePath(string dir, DateTime now)
+    {
+        var path = Path.Combine(dir, $"{Prefix}{now:yyyyMMdd-HHmmss}.jsonl");
+        for (int i = 2; File.Exists(path); i++) path = Path.Combine(dir, $"{Prefix}{now:yyyyMMdd-HHmmss}-{i}.jsonl");
+        return path;
     }
 }

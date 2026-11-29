@@ -235,6 +235,32 @@ public class GalleryViewerTests : IDisposable
     }
 
     [Fact]
+    public async Task GalleryDiscard_Failure_ShownAndStillMarked()
+    {
+        Burst12Plus3();
+        _f.Bin.SendFunc = p => !p.EndsWith("x1.jpg");
+        var vm = await Timeline();
+        var aug = Aug(vm.Gallery!);
+        vm.Gallery!.OpenFileCommand.Execute(aug.Photos.Single(p => p.Name == "x1.jpg"));
+        vm.Viewer!.MarkAndNextCommand.Execute(null); // x1 (atılamayacak)
+        vm.Viewer.PreviousCommand.Execute(null);
+        vm.Viewer.PreviousCommand.Execute(null);
+        vm.Viewer.MarkAndNextCommand.Execute(null); // x2 (atılacak)
+        vm.Viewer.CloseCommand.Execute(null);
+        var marks = vm.GalleryMarks!;
+        Assert.Equal(2, marks.MarkedCount);
+        await marks.DiscardCommand.ExecuteAsync(null);
+
+        Assert.True(marks.HasFailures);
+        Assert.Contains("atılamadı", marks.ResultMessage);
+        Assert.True(Aug(vm.Gallery!).Photos.Single(p => p.Name == "x1.jpg").Marked);
+        Assert.Equal(1, marks.MarkedCount);
+
+        marks.DismissResultCommand.Execute(null);
+        Assert.Null(marks.ResultMessage);
+    }
+
+    [Fact]
     public async Task GalleryDiscard_StackHeadRemoved_NextFrameHeads()
     {
         for (int i = 0; i < 4; i++) Put($"s{i}.jpg", T0.AddSeconds(i));

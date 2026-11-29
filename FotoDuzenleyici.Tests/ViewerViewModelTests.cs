@@ -254,6 +254,7 @@ public class ViewerViewModelTests : IDisposable
 
         v.RotateRightCommand.Execute(null);
 
+        Assert.True(v.RotateError is null, v.RotateError);
         Assert.Equal(6, f.Orientation);
         Assert.Equal(6, OrientationWriter.Check(f.Path).Current);
         Assert.Equal(1, rotated);

@@ -107,7 +107,15 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
             if (e.PropertyName == nameof(MarkSession.IsReview) && ReferenceEquals(GalleryMarks, m)) OnPropertyChanged(nameof(IsGalleryReview));
         };
         m.ReviewCancelled += () => { if (ReferenceEquals(GalleryMarks, m) && LastViewed is { } last) OpenViewer(last); };
-        m.DiscardFinished += res => PatchFiles(res.Done.Select(d => (d.File, d.Route == DiscardRoute.MoveToRejects)).ToList(), null);
+        m.DiscardFinished += res =>
+        {
+            PatchFiles(res.Done.Select(d => (d.File, d.Route == DiscardRoute.MoveToRejects)).ToList(), null);
+            // Galeri yeniden kurulunca karolar yenilenir: atılamayanlar işaretli kalsın (yeniden denenebilsin).
+            var failed = res.Failed.Select(f => f.Step.File.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (failed.Count > 0 && Gallery is { } g)
+                foreach (var p in g.AllPhotos.Where(p => failed.Contains(p.File.Path))) p.Marked = true;
+            m.Refresh();
+        };
         return m;
     }
 

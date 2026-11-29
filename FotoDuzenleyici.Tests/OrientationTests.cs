@@ -193,6 +193,35 @@ public class OrientationTests : IDisposable
     }
 
     [Fact]
+    public void Write_VerifyFails_RestoresInPlace_NoTruncation()
+    {
+        var p = Jpeg();
+        var before = File.ReadAllBytes(p);
+        var t = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(p, t);
+        OrientationWriter.VerifyForTest = (_, _, _) => false;
+        try
+        {
+            var err = OrientationWriter.Write(p, 1, 6);
+            Assert.Equal("Doğrulama tutmadı; dosya eski hâline döndürüldü", err);
+        }
+        finally { OrientationWriter.VerifyForTest = null; }
+        Assert.Equal(before, File.ReadAllBytes(p));
+        Assert.Equal(t, File.GetLastWriteTimeUtc(p));
+    }
+
+    [Fact]
+    public void Write_ReaderHoldsFileBriefly_RetriesAndSucceeds()
+    {
+        var p = Jpeg();
+        var reader = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var release = Task.Run(async () => { await Task.Delay(150); reader.Dispose(); });
+        Assert.Null(OrientationWriter.Write(p, 1, 6));
+        release.Wait();
+        Assert.Equal(6, OrientationWriter.Check(p).Current);
+    }
+
+    [Fact]
     public void Write_NoTag_Refuses()
     {
         var p = Jpeg(orientation: null);
