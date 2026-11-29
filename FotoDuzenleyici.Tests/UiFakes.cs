@@ -12,7 +12,8 @@ sealed class FakeFolders : IFolderPicker
 sealed class FakeFiles : IFilePicker
 {
     public string? Journal; public string? Csv;
-    public string? OpenJournal(string? initialDir) => Journal;
+    public string? InitialDir;
+    public string? OpenJournal(string? initialDir) { InitialDir = initialDir; return Journal; }
     public string? SaveCsv(string suggestedName) => Csv;
 }
 

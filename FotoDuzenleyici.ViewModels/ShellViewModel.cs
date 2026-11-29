@@ -119,9 +119,11 @@ public sealed partial class ShellViewModel : ObservableObject
     async Task Undo()
     {
         if (Locked || !MayLeave()) return;
-        var initial = _settings.Recent.FirstOrDefault()?.Archive is { } a ? Path.Combine(a, "_Gunluk") : null;
+        var initial = _settings.Recent.FirstOrDefault()?.Archive is { } a ? Path.Combine(a, "_Gunluk")
+            : _settings.LastTimelineFolder is { } t ? Path.Combine(t, "_Gunluk") : null;
         var journal = _s.Files.OpenJournal(initial);
         if (journal is null) return;
+        if (RotationJournal.IsRotationJournal(journal)) { UndoRotations(journal); return; }
         if (!_s.Dialogs.Confirm("Geri Al", ApplyStepViewModel.UndoText(journal)))
             return;
         // Durdurulmuş bir işin kalanları bırakılır: geri alınan iş sonra "yarım" sanılıp Devam et diye önerilmesin.
@@ -132,6 +134,26 @@ public sealed partial class ShellViewModel : ObservableObject
         CurrentPage = f;
         try { await f.StartUndo(journal); }
         catch (Exception ex) { ErrorMessage = ex.Message; }
+    }
+
+    /// <summary>
+    /// Görüntüleyicinin döndürme günlüğü: Düzenle akışına gitmeden yönler geri konur, sonuç iletiyle gösterilir. Katalog
+    /// bırakılır; zaman çizelgesi açıksa yeniden okunur (küçük resimler yeni yönle gelir).
+    /// </summary>
+    void UndoRotations(string journal)
+    {
+        int n;
+        try { n = RotationJournal.Read(journal).Count; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ErrorMessage = ex.Message; return; }
+        if (!_s.Dialogs.Confirm("Geri Al", $"Bu günlükteki {n:N0} döndürme geri alınsın mı?")) return;
+        RotationUndoResult r;
+        try { r = RotationJournal.Undo(journal); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ErrorMessage = ex.Message; return; }
+        var text = $"{r.Undone:N0} fotoğrafın yönü geri alındı";
+        if (r.Skipped.Count > 0) text += "\nAtlananlar: " + string.Join("; ", r.Skipped.Take(5));
+        _s.Dialogs.Info("Geri Al", text);
+        Catalogs.Invalidate();
+        if (CurrentPage is TimelineViewModel tl) tl.RecountCommand.Execute(null);
     }
 
     /// <summary>Uygulama sürerken açılmaz: eski pencere aynı günlüğü "yarım" sanıp ikinci bir işlem başlatabilir.</summary>
