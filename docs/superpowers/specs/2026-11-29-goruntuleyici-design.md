@@ -1,6 +1,6 @@
 # Görüntüleyici — tasarım
 
-Durum: taslak · Tarih: 2026-11-29 · Yol haritası: "Fotoğraflar uygulaması yerine", 2. sürüm
+Durum: onaylandı (2026-11-29) · Tarih: 2026-11-29 · Yol haritası: "Fotoğraflar uygulaması yerine", 2. sürüm
 Önceki parça: [Sürekli galeri](2026-11-20-surekli-galeri-design.md) (1. sürüm, main'de)
 
 ## Amaç ve neden
