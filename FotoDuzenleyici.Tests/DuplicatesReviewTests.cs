@@ -6,7 +6,7 @@ namespace FotoDuzenleyici.Tests;
 public class DuplicatesReviewTests
 {
     readonly Fakes _f = new();
-    static readonly PlanOptions Opt = new() { DestinationRoot = @"D:\Arsiv" };
+    static readonly PlanOptions Opt = new() { DestinationRoot = TestPaths.W(@"D:\Arsiv") };
 
     static MediaFile F(string path, long size, int day) => new()
     {
@@ -15,8 +15,8 @@ public class DuplicatesReviewTests
 
     static List<DuplicateGroupState> Groups()
     {
-        var g1 = new DuplicateGroup { Keeper = F(@"E:\a\IMG_1.jpg", 2 * 1048576, 1), Copies = new() { F(@"E:\b\IMG_1.jpg", 2 * 1048576, 2) } };
-        var g2 = new DuplicateGroup { Keeper = F(@"E:\a\IMG_2.jpg", 1048576, 1), Copies = new() { F(@"E:\c\IMG_2.jpg", 1048576, 3) } };
+        var g1 = new DuplicateGroup { Keeper = F(TestPaths.W(@"E:\a\IMG_1.jpg"), 2 * 1048576, 1), Copies = new() { F(TestPaths.W(@"E:\b\IMG_1.jpg"), 2 * 1048576, 2) } };
+        var g2 = new DuplicateGroup { Keeper = F(TestPaths.W(@"E:\a\IMG_2.jpg"), 1048576, 1), Copies = new() { F(TestPaths.W(@"E:\c\IMG_2.jpg"), 1048576, 3) } };
         return DuplicateGroupState.Build(new[] { g1, g2 }, Opt);
     }
 

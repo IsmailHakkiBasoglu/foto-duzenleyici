@@ -54,7 +54,7 @@ public class StartFolderTests : IDisposable
     [Fact]
     public void OrganizeCard_UsesSelectedFolder_AndLastArchive()
     {
-        _f.Settings.Stored.Recent.Add(new RecentPair(new() { @"X:\eski" }, @"X:\arsiv", DateTime.Now));
+        _f.Settings.Stored.Recent.Add(new RecentPair(new() { TestPaths.W(@"X:\eski") }, TestPaths.W(@"X:\arsiv"), DateTime.Now));
         var shell = new ShellViewModel(_f.Services, _tmp);
 
         Home(shell).OrganizeCardCommand.Execute(null);
@@ -62,13 +62,13 @@ public class StartFolderTests : IDisposable
         var flow = Assert.IsType<OrganizeFlowViewModel>(shell.CurrentPage);
         Assert.Equal(FlowKind.Organize, flow.Kind);
         Assert.Equal(new[] { _tmp }, flow.Folders.Sources.Select(s => s.Path));
-        Assert.Equal(@"X:\arsiv", flow.Folders.Archive);
+        Assert.Equal(TestPaths.W(@"X:\arsiv"), flow.Folders.Archive);
     }
 
     [Fact]
     public void CleanCard_UsesSelectedFolder()
     {
-        _f.Settings.Stored.RecentClean.Add(new RecentPair(new() { @"X:\temiz" }, "", DateTime.Now));
+        _f.Settings.Stored.RecentClean.Add(new RecentPair(new() { TestPaths.W(@"X:\temiz") }, "", DateTime.Now));
         var shell = new ShellViewModel(_f.Services, _tmp);
 
         Home(shell).CleanCardCommand.Execute(null);
@@ -81,26 +81,26 @@ public class StartFolderTests : IDisposable
     [Fact]
     public void Cards_WithoutSelection_UseLast()
     {
-        _f.Settings.Stored.Recent.Add(new RecentPair(new() { @"X:\eski" }, @"X:\arsiv", DateTime.Now));
+        _f.Settings.Stored.Recent.Add(new RecentPair(new() { TestPaths.W(@"X:\eski") }, TestPaths.W(@"X:\arsiv"), DateTime.Now));
         var shell = new ShellViewModel(_f.Services);
 
         Home(shell).OrganizeCardCommand.Execute(null);
 
         var flow = (OrganizeFlowViewModel)shell.CurrentPage;
-        Assert.Equal(new[] { @"X:\eski" }, flow.Folders.Sources.Select(s => s.Path));
+        Assert.Equal(new[] { TestPaths.W(@"X:\eski") }, flow.Folders.Sources.Select(s => s.Path));
     }
 
     [Fact]
     public void RecentOpen_IgnoresSelection()
     {
-        var pair = new RecentPair(new() { @"X:\eski" }, @"X:\arsiv", DateTime.Now);
+        var pair = new RecentPair(new() { TestPaths.W(@"X:\eski") }, TestPaths.W(@"X:\arsiv"), DateTime.Now);
         _f.Settings.Stored.Recent.Add(pair);
         var shell = new ShellViewModel(_f.Services, _tmp);
 
         Home(shell).StartOrganizeCommand.Execute(pair);
 
         var flow = (OrganizeFlowViewModel)shell.CurrentPage;
-        Assert.Equal(new[] { @"X:\eski" }, flow.Folders.Sources.Select(s => s.Path));
+        Assert.Equal(new[] { TestPaths.W(@"X:\eski") }, flow.Folders.Sources.Select(s => s.Path));
     }
 
     [Fact]

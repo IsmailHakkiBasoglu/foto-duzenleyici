@@ -20,7 +20,7 @@ public class SimilarBulkTests : IDisposable
     }
     public void Dispose() { try { Directory.Delete(_tmp, true); } catch { } }
 
-    static MediaFile Photo(string name) => new() { Path = @"C:\f\" + name, Kind = FileKind.Photo };
+    static MediaFile Photo(string name) => new() { Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo };
 
     /// <summary>Grup 0: ★'lı küçültülmüş kopya (a★, b). Grup 1: seri çekim (c en net, d bulanık, e bulanık).</summary>
     SimilarReviewViewModel Vm()

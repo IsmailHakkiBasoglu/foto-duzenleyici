@@ -25,9 +25,9 @@ public class OrganizeFlowReviewScanTests : IDisposable
     /// <summary>Bir küçültülmüş kopya çifti ve tek başına karanlık bir kare.</summary>
     void Samples()
     {
-        Put(@"kaynak\IMG_0001.JPG", TestImages.PatternJpeg(1200, 800, 5, 95));
-        Put(@"kaynak\WhatsApp Image 2024-03-10.jpeg", TestImages.PatternJpeg(400, 267, 5, 60));
-        Put(@"kaynak\gece.jpg", TestImages.DarkPatternJpeg(1600, 1200, 9, 0.08));
+        Put(TestPaths.W(@"kaynak\IMG_0001.JPG"), TestImages.PatternJpeg(1200, 800, 5, 95));
+        Put(TestPaths.W(@"kaynak\WhatsApp Image 2024-03-10.jpeg"), TestImages.PatternJpeg(400, 267, 5, 60));
+        Put(TestPaths.W(@"kaynak\gece.jpg"), TestImages.DarkPatternJpeg(1600, 1200, 9, 0.08));
     }
 
     OrganizeFlowViewModel Flow()

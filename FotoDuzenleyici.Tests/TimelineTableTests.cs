@@ -12,10 +12,10 @@ public class TimelineTableTests : IDisposable
     public TimelineTableTests() => CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
     public void Dispose() => CultureInfo.CurrentCulture = _old;
 
-    static TimelineEntry E(int y, int m, FileKind k = FileKind.Photo, long size = 1, string folder = @"C:\k\A",
-        DateSource src = DateSource.Exif) => new(y, m, k, size, folder, src);
+    static TimelineEntry E(int y, int m, FileKind k = FileKind.Photo, long size = 1, string? folder = null,
+        DateSource src = DateSource.Exif) => new(y, m, k, size, folder ?? TestPaths.W(@"C:\k\A"), src);
 
-    static IEnumerable<TimelineEntry> Many(int n, int y, int m, string folder = @"C:\k\A") =>
+    static IEnumerable<TimelineEntry> Many(int n, int y, int m, string? folder = null) =>
         Enumerable.Range(0, n).Select(_ => E(y, m, folder: folder));
 
     static TimelineCell Cell(TimelineTable t, int y, int m) => t.Rows.Single(r => r.Year == y && !r.IsCollapsed).Months[m - 1];
@@ -93,8 +93,8 @@ public class TimelineTableTests : IDisposable
     [Fact]
     public void Build_Folders_GroupedByFolder_MostFirst()
     {
-        var t = TimelineTable.Build(Many(1, 2022, 1, @"C:\k\B").Concat(Many(3, 2022, 1, @"C:\k\A")), KindFilter.Photo);
-        Assert.Equal(new[] { new FolderCount(@"C:\k\A", 3), new FolderCount(@"C:\k\B", 1) }, Cell(t, 2022, 1).Folders);
+        var t = TimelineTable.Build(Many(1, 2022, 1, TestPaths.W(@"C:\k\B")).Concat(Many(3, 2022, 1, TestPaths.W(@"C:\k\A"))), KindFilter.Photo);
+        Assert.Equal(new[] { new FolderCount(TestPaths.W(@"C:\k\A"), 3), new FolderCount(TestPaths.W(@"C:\k\B"), 1) }, Cell(t, 2022, 1).Folders);
     }
 
     [Fact]
@@ -127,8 +127,8 @@ public class TimelineTableTests : IDisposable
         Assert.Equal("Kasım 2022", Cell(t, 2022, 11).Title);
         Assert.Equal("Kasım 2022 — 2 dosya · 8 B\nFoto 2 · Raw 1 · Video 1", Cell(t, 2022, 11).Tooltip);
 
-        var multi = TimelineTable.Build(Many(3, 2022, 1, @"C:\k\A").Concat(Many(1, 2022, 1, @"C:\k\B"))
-            .Append(E(2022, 1, folder: @"C:\k\C", src: DateSource.FileTime)), KindFilter.Photo);
+        var multi = TimelineTable.Build(Many(3, 2022, 1, TestPaths.W(@"C:\k\A")).Concat(Many(1, 2022, 1, TestPaths.W(@"C:\k\B")))
+            .Append(E(2022, 1, folder: TestPaths.W(@"C:\k\C"), src: DateSource.FileTime)), KindFilter.Photo);
         Assert.Equal("Ocak 2022 — 5 dosya · 5 B\nFoto 5 · Raw 0 · Video 0\nKlasörler: A (3), B (1), C (1)"
             + "\n1 tanesinin tarihi dosya adından / dosya zamanından", Cell(multi, 2022, 1).Tooltip);
     }

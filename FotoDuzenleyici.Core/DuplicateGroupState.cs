@@ -13,8 +13,8 @@ public static class DuplicateKeeper
     public static bool IsOrganized(MediaFile f, PlanOptions opt)
     {
         if (string.IsNullOrWhiteSpace(opt.DestinationRoot)) return false;
-        var dest = Path.GetFullPath(opt.DestinationRoot).TrimEnd('\\') + "\\";
-        var dupDir = dest + opt.DuplicatesFolderName + "\\";
+        var dest = PathUtil.WithTrailingSeparator(opt.DestinationRoot);
+        var dupDir = dest + opt.DuplicatesFolderName + Path.DirectorySeparatorChar;
         var full = Path.GetFullPath(f.Path);
         return full.StartsWith(dest, StringComparison.OrdinalIgnoreCase)
                && !full.StartsWith(dupDir, StringComparison.OrdinalIgnoreCase);
@@ -46,7 +46,7 @@ public static class DuplicateKeeper
         foreach (var folder in folders)
         {
             var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-            var withSep = root.EndsWith('\\') ? root : root + "\\";
+            var withSep = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
             if (full.StartsWith(withSep, StringComparison.OrdinalIgnoreCase)) return true;
         }
         return false;

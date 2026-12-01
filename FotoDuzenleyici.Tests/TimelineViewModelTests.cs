@@ -32,10 +32,10 @@ public class TimelineViewModelTests : IDisposable
     string Organized()
     {
         var a = Dir("arsiv");
-        Put(a, @"2022-11\2022-11-Foto\a.jpg");
-        Put(a, @"2022-11\2022-11-Foto\b.jpg");
-        Put(a, @"2022-11\2022-11-Video\v.mp4");
-        Put(a, @"2023-01\2023-01-Foto\c.jpg");
+        Put(a, TestPaths.W(@"2022-11\2022-11-Foto\a.jpg"));
+        Put(a, TestPaths.W(@"2022-11\2022-11-Foto\b.jpg"));
+        Put(a, TestPaths.W(@"2022-11\2022-11-Video\v.mp4"));
+        Put(a, TestPaths.W(@"2023-01\2023-01-Foto\c.jpg"));
         return a;
     }
 
@@ -43,10 +43,10 @@ public class TimelineViewModelTests : IDisposable
     string Loose()
     {
         var d = Dir("dagnik");
-        Put(d, @"Tatil\IMG_20210704_a.jpg");
-        Put(d, @"Tatil\IMG_20210705_b.jpg");
-        Put(d, @"WhatsApp\IMG_20210706_c.jpg");
-        Put(d, @"Tatil\IMG_20210801_d.jpg");
+        Put(d, TestPaths.W(@"Tatil\IMG_20210704_a.jpg"));
+        Put(d, TestPaths.W(@"Tatil\IMG_20210705_b.jpg"));
+        Put(d, TestPaths.W(@"WhatsApp\IMG_20210706_c.jpg"));
+        Put(d, TestPaths.W(@"Tatil\IMG_20210801_d.jpg"));
         return d;
     }
 
@@ -240,8 +240,8 @@ public class TimelineViewModelTests : IDisposable
     {
         var a = Organized();
         Put(a, "gevsek.jpg");
-        Put(a, @"Tatil\g.jpg");
-        Put(a, @"_Tekrarlar\2022-11\t.jpg");
+        Put(a, TestPaths.W(@"Tatil\g.jpg"));
+        Put(a, TestPaths.W(@"_Tekrarlar\2022-11\t.jpg"));
         var vm = Vm(a);
         await Counted(vm);
         Assert.Contains("2 dosya Yıl-Ay klasörleri dışında", vm.FooterLines);

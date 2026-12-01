@@ -29,11 +29,11 @@ public class CleanFlowTests : IDisposable
 
     void Samples()
     {
-        DupOld = Put(@"klasor\a.pdf", Pdf("ayni"), day: 1);
-        DupNew = Put(@"klasor\alt\a.pdf", Pdf("ayni"), day: 5);
-        Big = Put(@"klasor\IMG_0001.JPG", TestImages.PatternJpeg(1200, 800, 5, 95));
-        Small = Put(@"klasor\WhatsApp Image 2024-03-10.jpeg", TestImages.PatternJpeg(400, 267, 5, 60));
-        Night = Put(@"klasor\gece.jpg", TestImages.DarkPatternJpeg(1600, 1200, 9, 0.08));
+        DupOld = Put(TestPaths.W(@"klasor\a.pdf"), Pdf("ayni"), day: 1);
+        DupNew = Put(TestPaths.W(@"klasor\alt\a.pdf"), Pdf("ayni"), day: 5);
+        Big = Put(TestPaths.W(@"klasor\IMG_0001.JPG"), TestImages.PatternJpeg(1200, 800, 5, 95));
+        Small = Put(TestPaths.W(@"klasor\WhatsApp Image 2024-03-10.jpeg"), TestImages.PatternJpeg(400, 267, 5, 60));
+        Night = Put(TestPaths.W(@"klasor\gece.jpg"), TestImages.DarkPatternJpeg(1600, 1200, 9, 0.08));
     }
 
     OrganizeFlowViewModel Flow(IEnumerable<string> folders, IEnumerable<string>? priority = null)
@@ -71,9 +71,9 @@ public class CleanFlowTests : IDisposable
         Assert.True(c.CanApply);
         Assert.Equal(Path.Combine(D("klasor"), "_Ayiklananlar"), c.Archive);
         Assert.StartsWith(Path.Combine(D("klasor"), "_Ayiklananlar", "_Gunluk", "temizlik-"), c.JournalPath);
-        Assert.Equal(@"→ _Ayiklananlar\Tekrarlar", c.DupTarget);
-        Assert.Equal(@"→ _Ayiklananlar\Benzerler", c.SimilarTarget);
-        Assert.Equal(@"→ _Ayiklananlar\Kusurlu", c.FlawedTarget);
+        Assert.Equal(TestPaths.W(@"→ _Ayiklananlar\Tekrarlar"), c.DupTarget);
+        Assert.Equal(TestPaths.W(@"→ _Ayiklananlar\Benzerler"), c.SimilarTarget);
+        Assert.Equal(TestPaths.W(@"→ _Ayiklananlar\Kusurlu"), c.FlawedTarget);
         Assert.Equal(c.Plan.Items.Sum(i => i.File.Size), c.RejectBytes);
 
         c.ApplyCommand.Execute(null);
@@ -85,7 +85,7 @@ public class CleanFlowTests : IDisposable
         Assert.False(File.Exists(Night));
         Assert.True(File.Exists(DupOld));
         Assert.True(File.Exists(Big));
-        Assert.Equal(Pdf("ayni"), File.ReadAllBytes(Rejects("Tekrarlar", @"alt\a.pdf")));
+        Assert.Equal(Pdf("ayni"), File.ReadAllBytes(Rejects("Tekrarlar", TestPaths.W(@"alt\a.pdf"))));
         Assert.True(File.Exists(Rejects("Benzerler", "WhatsApp Image 2024-03-10.jpeg")));
         Assert.True(File.Exists(Rejects("Kusurlu", "gece.jpg")));
 
@@ -93,16 +93,16 @@ public class CleanFlowTests : IDisposable
         Assert.True(File.Exists(DupNew));
         Assert.True(File.Exists(Small));
         Assert.True(File.Exists(Night));
-        Assert.False(File.Exists(Rejects("Tekrarlar", @"alt\a.pdf")));
+        Assert.False(File.Exists(Rejects("Tekrarlar", TestPaths.W(@"alt\a.pdf"))));
         Assert.False(File.Exists(Rejects("Kusurlu", "gece.jpg")));
     }
 
     [Fact]
     public async Task Clean_PreferredFolderKeeper()
     {
-        var old = Put(@"klasor\a.pdf", Pdf("ayni"), day: 1);
-        var pref = Put(@"klasor\onemli\a.pdf", Pdf("ayni"), day: 5);
-        var vm = Flow(new[] { D("klasor") }, new[] { D(@"klasor\onemli") });
+        var old = Put(TestPaths.W(@"klasor\a.pdf"), Pdf("ayni"), day: 1);
+        var pref = Put(TestPaths.W(@"klasor\onemli\a.pdf"), Pdf("ayni"), day: 5);
+        var vm = Flow(new[] { D("klasor") }, new[] { D(TestPaths.W(@"klasor\onemli")) });
         await vm.ScanCommand.ExecuteAsync(null);
 
         var item = Assert.Single(vm.Review!.Plan.Items);
@@ -114,23 +114,23 @@ public class CleanFlowTests : IDisposable
     [Fact]
     public async Task Clean_NestedFolders_SingleRoot()
     {
-        Put(@"klasor\a.pdf", Pdf("ayni"), day: 1);
-        var copy = Put(@"klasor\alt\a.pdf", Pdf("ayni"), day: 5);
-        var vm = Flow(new[] { D("klasor"), D(@"klasor\alt") });
+        Put(TestPaths.W(@"klasor\a.pdf"), Pdf("ayni"), day: 1);
+        var copy = Put(TestPaths.W(@"klasor\alt\a.pdf"), Pdf("ayni"), day: 5);
+        var vm = Flow(new[] { D("klasor"), D(TestPaths.W(@"klasor\alt")) });
         await vm.ScanCommand.ExecuteAsync(null);
 
         var item = Assert.Single(vm.Review!.Plan.Items);
         Assert.Equal(copy, item.File.Path);
-        Assert.Equal(Rejects("Tekrarlar", @"alt\a.pdf"), item.TargetPath);
+        Assert.Equal(Rejects("Tekrarlar", TestPaths.W(@"alt\a.pdf")), item.TargetPath);
     }
 
     [Fact]
     public async Task Clean_StopThenResume()
     {
-        Put(@"klasor\a.pdf", Pdf("bir"), day: 1);
-        var a2 = Put(@"klasor\x\a.pdf", Pdf("bir"), day: 5);
-        Put(@"klasor\b.pdf", Pdf("iki"), day: 1);
-        var b2 = Put(@"klasor\x\b.pdf", Pdf("iki"), day: 5);
+        Put(TestPaths.W(@"klasor\a.pdf"), Pdf("bir"), day: 1);
+        var a2 = Put(TestPaths.W(@"klasor\x\a.pdf"), Pdf("bir"), day: 5);
+        Put(TestPaths.W(@"klasor\b.pdf"), Pdf("iki"), day: 1);
+        var b2 = Put(TestPaths.W(@"klasor\x\b.pdf"), Pdf("iki"), day: 5);
         _f.Settings.Stored.FindSimilar = false; _f.Settings.Stored.MarkFlawed = false;
         var vm = Flow(new[] { D("klasor") });
         await vm.ScanCommand.ExecuteAsync(null);
@@ -146,8 +146,8 @@ public class CleanFlowTests : IDisposable
         await vm.Apply.ResumeCommand.ExecuteAsync(null);
         Assert.False(File.Exists(a2));
         Assert.False(File.Exists(b2));
-        Assert.True(File.Exists(Rejects("Tekrarlar", @"x\a.pdf")));
-        Assert.True(File.Exists(Rejects("Tekrarlar", @"x\b.pdf")));
+        Assert.True(File.Exists(Rejects("Tekrarlar", TestPaths.W(@"x\a.pdf"))));
+        Assert.True(File.Exists(Rejects("Tekrarlar", TestPaths.W(@"x\b.pdf"))));
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class CleanFlowTests : IDisposable
         clean.GoToConfirmCommand.Execute(null);
         clean.Confirm!.ApplyCommand.Execute(null);
         await clean.ApplyTask!;
-        Assert.True(File.Exists(Rejects("Tekrarlar", @"alt\a.pdf")));
+        Assert.True(File.Exists(Rejects("Tekrarlar", TestPaths.W(@"alt\a.pdf"))));
 
         var org = new OrganizeFlowViewModel(_f.Services, _f.Settings.Stored);
         Directory.CreateDirectory(D("arsiv"));
@@ -189,14 +189,14 @@ public class CleanFlowTests : IDisposable
     [Fact]
     public async Task Clean_RecentRemembered_Separately()
     {
-        Put(@"klasor\a.pdf", Pdf("x"));
-        var vm = Flow(new[] { D("klasor") }, new[] { D(@"klasor\onemli") });
+        Put(TestPaths.W(@"klasor\a.pdf"), Pdf("x"));
+        var vm = Flow(new[] { D("klasor") }, new[] { D(TestPaths.W(@"klasor\onemli")) });
         await vm.ScanCommand.ExecuteAsync(null);
 
         Assert.Empty(_f.Settings.Stored.Recent);
         var rc = Assert.Single(_f.Settings.Stored.RecentClean);
         Assert.Equal(new[] { D("klasor") }, rc.Sources);
-        Assert.Equal(new[] { D(@"klasor\onemli") }, rc.Priority);
+        Assert.Equal(new[] { D(TestPaths.W(@"klasor\onemli")) }, rc.Priority);
         Assert.Equal("Neyi temizleyelim?", vm.Folders.Title);
     }
 
@@ -209,7 +209,7 @@ public class CleanFlowTests : IDisposable
         _f.Folders.Next.Enqueue(D("klasor"));
         vm.Folders.AddSourceCommand.Execute(null);
         Assert.True(vm.Folders.CanScan);
-        _f.Folders.Next.Enqueue(D(@"klasor\onemli"));
+        _f.Folders.Next.Enqueue(D(TestPaths.W(@"klasor\onemli")));
         vm.Folders.AddPriorityCommand.Execute(null);
         Assert.Single(vm.Folders.Priority);
         vm.Folders.RemovePriorityCommand.Execute(vm.Folders.Priority[0]);

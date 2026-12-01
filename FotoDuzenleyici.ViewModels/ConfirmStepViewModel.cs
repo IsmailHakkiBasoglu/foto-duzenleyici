@@ -28,9 +28,8 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
             try { FreeBytes = s.FreeSpace(ExistingAncestor(Archive)); SpaceKnown = true; }
             catch (Exception) { FreeBytes = -1; SpaceKnown = false; }
         }
-        var archiveRoot = Path.GetPathRoot(Path.GetFullPath(Archive)) ?? "";
         OtherDriveSources = MoveOnly ? new List<string>() : job.Sources
-            .Where(p => !string.Equals(Path.GetPathRoot(Path.GetFullPath(p)), archiveRoot, StringComparison.OrdinalIgnoreCase))
+            .Where(p => !Volumes.SameVolume(p, Archive))
             .ToList();
         JournalPath = job.NewJournalPath(now);
         recycleSource = settings.RecycleSource;
@@ -46,9 +45,9 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
     public bool ShowSpace => !MoveOnly;
 
     // Özet satırlarının hedefleri: Düzenle arşivin _Tekrarlar / _Benzerler / _Kusurlu'su, Temizle _Ayiklananlar altı.
-    public string DupTarget => MoveOnly ? @"→ _Ayiklananlar\Tekrarlar" : "→ _Tekrarlar";
-    public string SimilarTarget => MoveOnly ? @"→ _Ayiklananlar\Benzerler" : "→ _Benzerler";
-    public string FlawedTarget => MoveOnly ? @"→ _Ayiklananlar\Kusurlu" : "→ _Kusurlu";
+    public string DupTarget => MoveOnly ? "→ " + Path.Combine("_Ayiklananlar", "Tekrarlar") : "→ _Tekrarlar";
+    public string SimilarTarget => MoveOnly ? "→ " + Path.Combine("_Ayiklananlar", "Benzerler") : "→ _Benzerler";
+    public string FlawedTarget => MoveOnly ? "→ " + Path.Combine("_Ayiklananlar", "Kusurlu") : "→ _Kusurlu";
     /// <summary>Temizle: ayıklananların toplam boyutu (kazanılacak alan).</summary>
     public long RejectBytes => Plan.Items.Where(i => i.Action != PlanAction.AlreadyInPlace).Sum(i => i.File.Size);
     public PlanSummary Summary { get; }

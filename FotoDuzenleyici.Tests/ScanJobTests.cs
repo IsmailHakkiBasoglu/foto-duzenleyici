@@ -25,9 +25,9 @@ public class ScanJobTests : IDisposable
     [Fact]
     public void CleanJob_ScanAndPlan_OnlyRejects()
     {
-        Put(@"klasor\a.pdf", "AYNI", 1);
-        var copy = Put(@"klasor\alt\a.pdf", "AYNI", 5);
-        Put(@"klasor\b.pdf", "FARKLI", 2);
+        Put(TestPaths.W(@"klasor\a.pdf"), "AYNI", 1);
+        var copy = Put(TestPaths.W(@"klasor\alt\a.pdf"), "AYNI", 5);
+        Put(TestPaths.W(@"klasor\b.pdf"), "FARKLI", 2);
         var job = new CleanJob(new CleanSession(new[] { D("klasor") }));
         Assert.Equal(FlowKind.Clean, job.Kind);
 
@@ -46,9 +46,9 @@ public class ScanJobTests : IDisposable
     [Fact]
     public void CleanJob_PreferredFolderKept()
     {
-        var old = Put(@"klasor\a.pdf", "AYNI", 1);
-        var pref = Put(@"klasor\onemli\a.pdf", "AYNI", 5);
-        var job = new CleanJob(new CleanSession(new[] { D("klasor") }, new[] { D(@"klasor\onemli") }));
+        var old = Put(TestPaths.W(@"klasor\a.pdf"), "AYNI", 1);
+        var pref = Put(TestPaths.W(@"klasor\onemli\a.pdf"), "AYNI", 5);
+        var job = new CleanJob(new CleanSession(new[] { D("klasor") }, new[] { D(TestPaths.W(@"klasor\onemli")) }));
         job.Scan(null, null, default);
 
         Assert.True(job.IsPreferred(job.Files.Single(f => f.Path == pref)));
@@ -69,8 +69,8 @@ public class ScanJobTests : IDisposable
     [Fact]
     public void OrganizeJob_MatchesSession()
     {
-        Put(@"kaynak\a.pdf", "AYNI", 1);
-        Put(@"kaynak\alt\a.pdf", "AYNI", 5);
+        Put(TestPaths.W(@"kaynak\a.pdf"), "AYNI", 1);
+        Put(TestPaths.W(@"kaynak\alt\a.pdf"), "AYNI", 5);
         Directory.CreateDirectory(D("arsiv"));
         var opt = new PlanOptions { DestinationRoot = D("arsiv") };
         var session = new OrganizeSession(new[] { D("kaynak") }, opt);

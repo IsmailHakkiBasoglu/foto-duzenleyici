@@ -22,7 +22,7 @@ public class FlawedReviewTests : IDisposable
 
     static MediaFile Photo(string name, int day) => new()
     {
-        Path = @"C:\f\" + name, Kind = FileKind.Photo, Taken = new DateTime(2024, 3, day), DateSource = DateSource.Exif,
+        Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo, Taken = new DateTime(2024, 3, day), DateSource = DateSource.Exif,
     };
 
     static readonly QualityScore Blurry = new(5, 120, 0, false);

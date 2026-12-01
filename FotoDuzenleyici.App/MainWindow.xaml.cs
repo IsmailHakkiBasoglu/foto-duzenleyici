@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text;
@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using FotoDuzenleyici.App.Shell;
 using FotoDuzenleyici.Core;
 using Microsoft.Win32;
 
@@ -83,7 +84,7 @@ public partial class MainWindow : Window
         Resources.MergedDictionaries.Insert(0, new Wpf.Ui.Markup.ThemesDictionary { Theme = Wpf.Ui.Appearance.ApplicationTheme.Light });
         SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
         SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
-        _thumbs = new ThumbnailLoader(ThumbnailLoader.DefaultDecode); // arayüz iş parçacığında: sonuçlar buraya gelir
+        _thumbs = new ThumbnailLoader(ThumbnailLoader.DefaultDecoder(WpfImages.VideoThumb)); // arayüz iş parçacığında: sonuçlar buraya gelir
         _saveTimer.Tick += (_, _) => SaveReviews();
         Closing += (_, _) => { if (_saveTimer.IsEnabled) SaveReviews(); };
         if (_reviews.LoadFailed) StatusText.Text = "Önceki benzer kararları okunamadı; boş başlandı.";
@@ -529,7 +530,7 @@ public partial class MainWindow : Window
             var (img, note) = await Task.Run(() =>
                 PlanPreview.Load(file, pair, f => ImageHasher.Decode(f.Path, f.Orientation, PreviewDecodeWidth)));
             if (seq != _previewSeq) return; // bu arada başka satır seçildi
-            PreviewImage.Source = img;
+            PreviewImage.Source = WpfImages.ToBitmap(img);
             PreviewNote.Text = img is null ? note ?? "" : "";
             if (img is not null && note is not null) PreviewInfo.Text += "\n" + note;
         }

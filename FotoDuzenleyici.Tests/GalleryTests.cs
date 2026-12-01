@@ -14,13 +14,13 @@ public class GalleryTests : IDisposable
     public GalleryTests()
     {
         CultureInfo.CurrentCulture = new CultureInfo("tr-TR"); // ay adları Türkçe (CI İngilizce Windows'ta çalışır)
-        Put(@"2025-12\IMG_20251224_x.jpg");
-        Put(@"2026-08\IMG_20260803_a.jpg");
-        Put(@"2026-08\IMG_20260803_a.cr2");
-        Put(@"2026-08\IMG_20260810_b.jpg");
-        Put(@"2026-08\IMG_20260915_baska.jpg");   // klasör adlarında: başka aydan
-        Put(@"2026-08\VID_20260805_v.mp4");
-        Put(@"2026-09\IMG_20260901_d.jpg");
+        Put(TestPaths.W(@"2025-12\IMG_20251224_x.jpg"));
+        Put(TestPaths.W(@"2026-08\IMG_20260803_a.jpg"));
+        Put(TestPaths.W(@"2026-08\IMG_20260803_a.cr2"));
+        Put(TestPaths.W(@"2026-08\IMG_20260810_b.jpg"));
+        Put(TestPaths.W(@"2026-08\IMG_20260915_baska.jpg"));   // klasör adlarında: başka aydan
+        Put(TestPaths.W(@"2026-08\VID_20260805_v.mp4"));
+        Put(TestPaths.W(@"2026-09\IMG_20260901_d.jpg"));
     }
 
     public void Dispose() { try { Directory.Delete(_root, true); } catch { } }
@@ -78,7 +78,7 @@ public class GalleryTests : IDisposable
     [Fact]
     public void Build_FilterLeavesNothing_IsEmpty()
     {
-        Put(@"2026-10\IMG_20261001_e.jpg");
+        Put(TestPaths.W(@"2026-10\IMG_20261001_e.jpg"));
         var g = GalleryViewModel.Build(CatalogReader.Read(Path.Combine(_root, "2026-10"), TimelineMethod.CaptureDate), KindFilter.Video, _f.Services);
         Assert.True(g.IsEmpty);
         Assert.Empty(g.Months);

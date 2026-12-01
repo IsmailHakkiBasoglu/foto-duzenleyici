@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.VisualBasic.FileIO;
 
 namespace FotoDuzenleyici.Core;
 
@@ -38,18 +37,26 @@ public sealed class ExecuteResult
 public sealed class Executor
 {
     const string TempSuffix = ".kopya_tmp";
+    /// <summary>Uyarı: kopya tamam ama kaynak çöpe gidemedi (satır başarısız sayılmaz).</summary>
+    public const string KeptNote = "Kopyalandı; kaynak çöpe gönderilemediği için yerinde bırakıldı: ";
     readonly string _journalPath;
     readonly Action<string> _recycle;
 
-    /// <param name="recycle">Kaynağı kaldırma adımı; verilmezse Windows Geri Dönüşüm Kutusu (testler başka klasör verir).</param>
+    /// <param name="recycle">Kaynağı kaldırma adımı; verilmezse bu sistemin çöp kutusu (testler başka klasör verir).</param>
     public Executor(string journalPath, Action<string>? recycle = null)
     {
         _journalPath = journalPath;
-        _recycle = recycle ?? RecycleBin;
+        _recycle = recycle ?? RecycleWith(RecycleBins.Current);
     }
 
-    static void RecycleBin(string path) =>
-        FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+    /// <summary>
+    /// Kutuya gönderen kaldırma adımı. Kutu dosyayı almazsa (çıkarılabilir diskte kutu yok, kutu kapalı) istisna:
+    /// kaynak yerinde kalır, satır başarısız olur. Kalıcı silme hiçbir koşulda olmaz.
+    /// </summary>
+    public static Action<string> RecycleWith(IRecycleBin bin) => path =>
+    {
+        if (!bin.Send(path)) throw new IOException("Çöpe gönderilemedi; dosya yerinde: " + path);
+    };
 
     /// <param name="move">true: kopyala-doğrula yerine aynı diskte yeniden adlandırarak taşı (Temizle).</param>
     public ExecuteResult Run(IEnumerable<PlanItem> items, bool recycleSource = true,
@@ -104,6 +111,7 @@ public sealed class Executor
                 jw.WriteLine(JsonSerializer.Serialize(entry));
                 Process(entry);
                 res.Done++;
+                if (entry.Error?.StartsWith(KeptNote, StringComparison.Ordinal) == true) res.Errors.Add($"{p.Source}: {entry.Error}");
             }
             catch (Exception ex)
             {
@@ -156,7 +164,15 @@ public sealed class Executor
         e.State = "Copied";
         if (!e.KeepSource)
         {
-            _recycle(e.Source);
+            try { _recycle(e.Source); }
+            catch (Exception ex)
+            {
+                // Kopya doğrulandı, iş yapıldı; kaynak çöpe gidemedi (ör. kutusu olmayan SD kart): yerinde bırakılır.
+                // KeepSource günlüğe yazılır, devamda yeniden denenmez. Geri Al bu satırda kaynağa dokunmaz.
+                e.KeepSource = true;
+                e.Error = KeptNote + ex.Message;
+                return;
+            }
             e.State = "Recycled";
         }
     }
@@ -174,8 +190,8 @@ public sealed class Executor
         }
         if (File.Exists(e.Target)) throw new IOException("Hedef zaten var, üzerine yazılmaz");
         if (!File.Exists(e.Source)) throw new FileNotFoundException("Kaynak yok");
-        if (!string.Equals(Path.GetPathRoot(Path.GetFullPath(e.Source)), Path.GetPathRoot(Path.GetFullPath(e.Target)),
-                StringComparison.OrdinalIgnoreCase))
+        // Unix'te File.Move diskler arasında sessizce kopyalayıp siler; doğrulamasız kopya olmasın.
+        if (!Volumes.SameVolume(e.Source, e.Target))
             throw new IOException("Farklı disk; taşıma yapılmaz");
         Directory.CreateDirectory(Path.GetDirectoryName(e.Target)!);
         File.Move(e.Source, e.Target, overwrite: false);
@@ -189,7 +205,7 @@ public sealed class Executor
     public static ExecuteResult Undo(string journalPath, IProgress<(int done, int total, string current)>? progress = null,
         CancellationToken ct = default, Action<string>? recycle = null)
     {
-        recycle ??= RecycleBin;
+        recycle ??= RecycleWith(RecycleBins.Current);
         if (!File.Exists(journalPath)) return new ExecuteResult(); // tam geri alınmış temizliğin günlüğü silinmiştir
         var all = FinalStates(journalPath);
         // Taşıma bitmiş ama "Moved" satırı yazılamadan süreç durmuşsa (Planned/Started, kaynak yok, hedef var) o da geri alınır.

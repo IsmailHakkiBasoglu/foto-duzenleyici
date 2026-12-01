@@ -71,13 +71,13 @@ public class BackupPreviewTests : IDisposable
     [Fact]
     public void Preview_MatchesRun()
     {
-        var changed = Arc(@"a\degisen.jpg", "eski");
-        Arc(@"a\ayni.jpg", "ayni");
-        var gone = Arc(@"a\silinen.jpg", "silinen");
+        var changed = Arc(TestPaths.W(@"a\degisen.jpg"), "eski");
+        Arc(TestPaths.W(@"a\ayni.jpg"), "ayni");
+        var gone = Arc(TestPaths.W(@"a\silinen.jpg"), "silinen");
         new ArchiveBackup().Run(_arc, _bak, Opt);
         File.WriteAllText(changed, "yepyeni icerik");
         File.Delete(gone);
-        Arc(@"b\yeni.jpg", "yeni dosya");
+        Arc(TestPaths.W(@"b\yeni.jpg"), "yeni dosya");
 
         var p = new ArchiveBackup().Preview(_arc, _bak, Opt);
         var r = new ArchiveBackup().Run(_arc, _bak, Opt);
@@ -158,7 +158,7 @@ public class BackupPreviewTests : IDisposable
     public void Preview_SkipsDuplicatesByDefault()
     {
         Arc("a.jpg", "aaaa");
-        Arc(@"_Tekrarlar\a.jpg", "aaaa");
+        Arc(TestPaths.W(@"_Tekrarlar\a.jpg"), "aaaa");
 
         Assert.Equal(1, new ArchiveBackup().Preview(_arc, _bak, Opt).New);
         Assert.Equal(2, new ArchiveBackup().Preview(_arc, _bak, new BackupOptions { IncludeDuplicates = true }).New);

@@ -15,7 +15,7 @@ public class SimilarFinderTests
     static MediaFile Photo(string name, bool exif = true, DateTime? taken = null, string model = "EOS 250D",
         int w = 6000, int h = 4000, DateTime? modified = null) => new()
     {
-        Path = @"C:\f\" + name, Kind = FileKind.Photo, Size = 1000,
+        Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo, Size = 1000,
         Taken = taken ?? T0, DateSource = exif ? DateSource.Exif : DateSource.FileTime,
         Make = exif ? "Canon" : null, Model = exif ? model : null,
         Width = w, Height = h, Modified = modified ?? T0,

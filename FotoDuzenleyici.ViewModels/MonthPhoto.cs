@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace FotoDuzenleyici.ViewModels;
@@ -33,7 +32,7 @@ public sealed partial class MonthPhoto : ObservableObject, IThumbTarget
     [NotifyPropertyChangedFor(nameof(DiscardSize), nameof(RawLabel))]
     private bool keepRaw;
 
-    [ObservableProperty] private ImageSource? thumb;
+    [ObservableProperty] private DecodedImage? thumb;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NoPreview))]
     private bool thumbFailed;

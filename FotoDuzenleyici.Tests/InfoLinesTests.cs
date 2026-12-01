@@ -13,7 +13,7 @@ public class InfoLinesTests
     static MediaFile File(string make = "FUJIFILM", string model = "X-T5", int orientation = 1,
         DateSource src = DateSource.Exif, FileKind kind = FileKind.Photo) => new()
     {
-        Path = @"D:\Arşiv\2026-08\2026-08-Foto\DSCF4471.JPG",
+        Path = TestPaths.W(@"D:\Arşiv\2026-08\2026-08-Foto\DSCF4471.JPG"),
         Size = (long)(14.2 * 1048576),
         Kind = kind,
         Taken = new DateTime(2026, 8, 14, 17, 32, 8),

@@ -63,7 +63,7 @@ public sealed class AppSettings
     static string Key(IEnumerable<string> sources, string archive) =>
         string.Join("|", sources.Select(Norm).OrderBy(s => s, StringComparer.Ordinal)) + ">" + Norm(archive);
 
-    static string Norm(string p) => p.Trim().TrimEnd('\\', '/').ToUpperInvariant();
+    static string Norm(string p) => p.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).ToUpperInvariant();
 }
 
 /// <summary>Ayarlar bir JSON dosyasında; kayıt atomiktir (.tmp üzerinden).</summary>

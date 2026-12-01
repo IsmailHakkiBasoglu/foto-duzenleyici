@@ -13,10 +13,10 @@ public class TimelineCatalogTests : IDisposable
 
     public TimelineCatalogTests()
     {
-        Put(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg", 100);
-        Put(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg", 200);
-        Put(@"2026-08\2026-08-Foto\IMG_20260805_c.jpg", 300);
-        Put(@"2026-09\2026-09-Foto\IMG_20260901_d.jpg", 400);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg"), 100);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg"), 200);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260805_c.jpg"), 300);
+        Put(TestPaths.W(@"2026-09\2026-09-Foto\IMG_20260901_d.jpg"), 400);
     }
 
     public void Dispose() { try { Directory.Delete(_root, true); } catch { } }
@@ -98,7 +98,7 @@ public class TimelineCatalogTests : IDisposable
         var store = new CatalogStore();
         var vm = New(TimelineViewKind.Gallery, store);
         await vm.CountAsync();
-        Put(@"2026-09\2026-09-Foto\IMG_20260902_e.jpg", 50);
+        Put(TestPaths.W(@"2026-09\2026-09-Foto\IMG_20260902_e.jpg"), 50);
 
         vm.RecountCommand.Execute(null);
         await vm.RunningTask!;

@@ -39,9 +39,9 @@ public class ExecutorMoveTests : IDisposable
     [Fact]
     public void Move_RenamesFile_KeepsContentAndTimes_StateMoved()
     {
-        var src = Make(@"a\x.pdf", "ICERIK");
-        var r = new Executor(_journal).Run(new[] { Item(src, @"_Ayiklananlar\Tekrarlar\a\x.pdf") }, move: true);
-        var dst = Path.Combine(_tmp, @"_Ayiklananlar\Tekrarlar\a\x.pdf");
+        var src = Make(TestPaths.W(@"a\x.pdf"), "ICERIK");
+        var r = new Executor(_journal).Run(new[] { Item(src, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf")) }, move: true);
+        var dst = Path.Combine(_tmp, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf"));
         Assert.Equal(1, r.Done);
         Assert.False(File.Exists(src));
         Assert.Equal("ICERIK", File.ReadAllText(dst));
@@ -52,9 +52,9 @@ public class ExecutorMoveTests : IDisposable
     [Fact]
     public void Move_TargetExists_NotOverwritten_Failed()
     {
-        var src = Make(@"a\x.pdf", "YENI");
-        var dst = Make(@"_Ayiklananlar\Tekrarlar\a\x.pdf", "ESKI");
-        var r = new Executor(_journal).Run(new[] { Item(src, @"_Ayiklananlar\Tekrarlar\a\x.pdf") }, move: true);
+        var src = Make(TestPaths.W(@"a\x.pdf"), "YENI");
+        var dst = Make(TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf"), "ESKI");
+        var r = new Executor(_journal).Run(new[] { Item(src, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf")) }, move: true);
         Assert.Equal(1, r.Failed);
         Assert.Equal("YENI", File.ReadAllText(src));
         Assert.Equal("ESKI", File.ReadAllText(dst));
@@ -63,8 +63,8 @@ public class ExecutorMoveTests : IDisposable
     [Fact]
     public void Move_Resume_SourceGoneTargetThere_CountsMoved()
     {
-        var src = Path.Combine(_tmp, @"a\x.pdf");
-        var dst = Make(@"_Ayiklananlar\Tekrarlar\a\x.pdf", "TASINMIS");
+        var src = Path.Combine(_tmp, TestPaths.W(@"a\x.pdf"));
+        var dst = Make(TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf"), "TASINMIS");
         Directory.CreateDirectory(Path.GetDirectoryName(_journal)!);
         File.WriteAllText(_journal, JsonSerializer.Serialize(new JournalEntry
             { Source = src, Target = dst, Action = "Duplicate", State = "Planned", Move = true }) + "\n");
@@ -78,27 +78,27 @@ public class ExecutorMoveTests : IDisposable
     [Fact]
     public void Undo_Moved_MovesBack()
     {
-        var src = Make(@"a\x.pdf", "ICERIK");
-        new Executor(_journal).Run(new[] { Item(src, @"_Ayiklananlar\Tekrarlar\a\x.pdf") }, move: true);
+        var src = Make(TestPaths.W(@"a\x.pdf"), "ICERIK");
+        new Executor(_journal).Run(new[] { Item(src, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf")) }, move: true);
         var u = Executor.Undo(_journal, recycle: _ => throw new InvalidOperationException("taşımada Geri Dönüşüm Kutusu kullanılmaz"));
         Assert.Equal(1, u.Done);
         Assert.Equal("ICERIK", File.ReadAllText(src));
-        Assert.False(File.Exists(Path.Combine(_tmp, @"_Ayiklananlar\Tekrarlar\a\x.pdf")));
+        Assert.False(File.Exists(Path.Combine(_tmp, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf"))));
     }
 
     [Fact]
     public void Undo_Moved_SourcePathOccupied_Skipped()
     {
-        var src = Make(@"a\x.pdf", "ICERIK");
-        new Executor(_journal).Run(new[] { Item(src, @"_Ayiklananlar\Tekrarlar\a\x.pdf") }, move: true);
+        var src = Make(TestPaths.W(@"a\x.pdf"), "ICERIK");
+        new Executor(_journal).Run(new[] { Item(src, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf")) }, move: true);
         File.WriteAllText(src, "SONRADAN GELEN");
         var u = Executor.Undo(_journal);
         Assert.Equal(1, u.Skipped);
         Assert.Equal("SONRADAN GELEN", File.ReadAllText(src));
-        Assert.True(File.Exists(Path.Combine(_tmp, @"_Ayiklananlar\Tekrarlar\a\x.pdf")));
+        Assert.True(File.Exists(Path.Combine(_tmp, TestPaths.W(@"_Ayiklananlar\Tekrarlar\a\x.pdf"))));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Move_LockedSource_FailsThatFile_OthersContinue()
     {
         var a = Make(@"a.pdf", "A");
@@ -107,11 +107,11 @@ public class ExecutorMoveTests : IDisposable
         using (new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.None))
             r = new Executor(_journal).Run(new[]
             {
-                Item(a, @"_Ayiklananlar\Kusurlu\a.pdf"), Item(b, @"_Ayiklananlar\Kusurlu\b.pdf"),
+                Item(a, TestPaths.W(@"_Ayiklananlar\Kusurlu\a.pdf")), Item(b, TestPaths.W(@"_Ayiklananlar\Kusurlu\b.pdf")),
             }, move: true);
         Assert.Equal(1, r.Failed);
         Assert.Equal(1, r.Done);
         Assert.True(File.Exists(a));
-        Assert.True(File.Exists(Path.Combine(_tmp, @"_Ayiklananlar\Kusurlu\b.pdf")));
+        Assert.True(File.Exists(Path.Combine(_tmp, TestPaths.W(@"_Ayiklananlar\Kusurlu\b.pdf"))));
     }
 }

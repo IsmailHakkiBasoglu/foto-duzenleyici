@@ -22,7 +22,7 @@ public static class QualityScan
     {
         // Yalnızca fotoğraflar: RAW'ın eşi olan JPG zaten ölçülür; birebir kopyalar _Tekrarlar'a gider.
         var copies = dupGroups.SelectMany(g => g.Copies).ToHashSet();
-        var ignore = ignoreFolders.Select(f => Path.GetFullPath(f).TrimEnd('\\') + "\\").ToList();
+        var ignore = ignoreFolders.Select(f => PathUtil.WithTrailingSeparator(f)).ToList();
         var todo = files.Where(f => f.Kind == FileKind.Photo && !copies.Contains(f)
                                     && !ignore.Any(i => Path.GetFullPath(f.Path).StartsWith(i, StringComparison.OrdinalIgnoreCase)))
             .ToList();

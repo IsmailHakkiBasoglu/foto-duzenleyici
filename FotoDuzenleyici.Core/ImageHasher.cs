@@ -1,6 +1,4 @@
 using System.Numerics;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace FotoDuzenleyici.Core;
 
@@ -11,7 +9,7 @@ namespace FotoDuzenleyici.Core;
 public readonly record struct ImagePrint(ulong Hash, byte[] Thumb);
 
 /// <summary>
-/// Algısal iz (dHash): fotoğraf Windows'un görüntü bileşeniyle (WIC) küçük boyutta çözülür, EXIF yönü uygulanır,
+/// Algısal iz (dHash): fotoğraf <see cref="ImageDecoder"/> ile küçük boyutta çözülür, EXIF yönü uygulanır,
 /// gri tonda 9×8'e küçültülür; her satırda komşu farkının işareti 64 bit verir. Küçültme ve yeniden sıkıştırma
 /// izi pek değiştirmez, farklı görüntüler çok farklı iz verir. Dosyaya yazmaz.
 /// </summary>
@@ -23,8 +21,8 @@ public static class ImageHasher
 
     /// <summary>Fotoğrafı en fazla <paramref name="decodePixelWidth"/> genişlikte çözer ve EXIF yönünü uygular.
     /// Dosya yoksa ya da çözülemezse null.</summary>
-    public static BitmapSource? Decode(string path, int orientation, int decodePixelWidth) =>
-        TryDecode(path, orientation, decodePixelWidth, out _);
+    public static DecodedImage? Decode(string path, int orientation, int decodePixelWidth) =>
+        ImageDecoder.Decode(path, orientation, decodePixelWidth, out _);
 
     public static ulong? DHash(string path, int orientation, out string? error) => Print(path, orientation, out error)?.Hash;
 
@@ -38,14 +36,12 @@ public static class ImageHasher
 
     public static ImagePrint? Print(string path, int orientation, out string? error)
     {
-        var src = TryDecode(path, orientation, HashDecodeWidth, out error);
+        var src = ImageDecoder.Decode(path, orientation, HashDecodeWidth, out error);
         if (src is null) return null;
         try
         {
-            var gray = new FormatConvertedBitmap(src, PixelFormats.Gray8, null, 0);
-            int w = gray.PixelWidth, h = gray.PixelHeight, stride = (w + 3) & ~3;
-            var buf = new byte[stride * h];
-            gray.CopyPixels(buf, stride, 0);
+            int w = src.Width, h = src.Height, stride = w;
+            var buf = src.ToGray();
 
             var g = Grid(buf, stride, w, h, 9, 8);
             var t = Grid(buf, stride, w, h, 16, 16);
@@ -90,40 +86,4 @@ public static class ImageHasher
     }
 
     public static int Distance(ulong a, ulong b) => BitOperations.PopCount(a ^ b);
-
-    internal static BitmapSource? TryDecode(string path, int orientation, int decodePixelWidth, out string? error)
-    {
-        error = null;
-        try
-        {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            var bi = new BitmapImage();
-            bi.BeginInit();
-            bi.StreamSource = fs;
-            bi.DecodePixelWidth = decodePixelWidth;
-            bi.CacheOption = BitmapCacheOption.OnLoad;
-            bi.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            bi.EndInit();
-            bi.Freeze();
-            return Orient(bi, orientation);
-        }
-        catch (Exception ex) { error = ex.Message; return null; }
-    }
-
-    /// <summary>EXIF yönü (1–8): fotoğrafın ekranda nasıl görünmesi gerektiği.</summary>
-    static BitmapSource Orient(BitmapSource src, int orientation)
-    {
-        var (mirror, angle) = orientation switch
-        {
-            2 => (true, 0), 3 => (false, 180), 4 => (true, 180), 5 => (true, 270),
-            6 => (false, 90), 7 => (true, 90), 8 => (false, 270), _ => (false, 0),
-        };
-        if (!mirror && angle == 0) return src;
-        var t = new TransformGroup();
-        if (mirror) t.Children.Add(new ScaleTransform(-1, 1));
-        if (angle != 0) t.Children.Add(new RotateTransform(angle));
-        var tb = new TransformedBitmap(src, t);
-        tb.Freeze();
-        return tb;
-    }
 }

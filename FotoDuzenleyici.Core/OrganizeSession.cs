@@ -35,7 +35,7 @@ public sealed class OrganizeSession
         static string Norm(string p) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
         static bool Inside(string child, string parent) =>
             child.Equals(parent, StringComparison.OrdinalIgnoreCase) ||
-            child.StartsWith(parent.EndsWith('\\') ? parent : parent + "\\", StringComparison.OrdinalIgnoreCase);
+            PathUtil.IsUnder(child, parent);
 
         var all = sources.Where(s => !string.IsNullOrWhiteSpace(s)).Select(Norm).ToList();
         if (!string.IsNullOrWhiteSpace(archive)) all.Add(Norm(archive));

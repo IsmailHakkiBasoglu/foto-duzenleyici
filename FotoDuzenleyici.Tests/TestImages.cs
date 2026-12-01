@@ -1,11 +1,10 @@
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using SkiaSharp;
 
 namespace FotoDuzenleyici.Tests;
 
 /// <summary>
-/// Benzerlik testleri için gerçek piksel verisi olan görüntüler (WPF ile). Desen kesirli koordinatlarla
-/// tanımlıdır; aynı seed farklı çözünürlükte aynı görüntüyü verir (küçültülmüş kopya gibi).
+/// Benzerlik testleri için gerçek piksel verisi olan görüntüler (SkiaSharp ile; Windows ve Mac'te aynı bayt).
+/// Desen kesirli koordinatlarla tanımlıdır; aynı seed farklı çözünürlükte aynı görüntüyü verir (küçültülmüş kopya gibi).
 /// </summary>
 static class TestImages
 {
@@ -17,30 +16,15 @@ static class TestImages
         var px = Pattern(width, height, seed);
         int w = width, h = height;
         if (rotate90) (px, w, h) = (RotateCw(px, width, height), height, width);
-        var src = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr24, null, px, w * 3);
-
-        BitmapMetadata? meta = null;
-        if (orientation is { } o)
-        {
-            meta = new BitmapMetadata("jpg");
-            meta.SetQuery("/app1/ifd/{ushort=274}", o);
-        }
-        var enc = new JpegBitmapEncoder { QualityLevel = quality };
-        enc.Frames.Add(BitmapFrame.Create(src, null, meta, null));
-        using var ms = new MemoryStream();
-        enc.Save(ms);
-        return ms.ToArray();
+        var jpeg = EncodeJpeg(px, w, h, quality);
+        return orientation is { } o ? WithOrientation(jpeg, o) : jpeg;
     }
 
     public static byte[] SolidJpeg(byte r, byte g, byte b)
     {
         var px = new byte[64 * 64 * 3];
         for (int i = 0; i < px.Length; i += 3) { px[i] = b; px[i + 1] = g; px[i + 2] = r; }
-        var enc = new JpegBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(64, 64, 96, 96, PixelFormats.Bgr24, null, px, 64 * 3)));
-        using var ms = new MemoryStream();
-        enc.Save(ms);
-        return ms.ToArray();
+        return EncodeJpeg(px, 64, 64);
     }
 
     /// <summary>Soldan sağa yumuşak gri gradyan (gökyüzü gibi), 600×400.</summary>
@@ -55,30 +39,21 @@ static class TestImages
             int i = (y * w + x) * 3;
             px[i] = px[i + 1] = px[i + 2] = v;
         }
-        var enc = new JpegBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr24, null, px, w * 3)));
-        using var ms = new MemoryStream();
-        enc.Save(ms);
-        return ms.ToArray();
+        return EncodeJpeg(px, w, h);
     }
 
     /// <summary>8×8 dama deseni PNG; istenirse yarısı saydam.</summary>
     public static byte[] TinyPng(bool transparent)
     {
-        var px = new byte[8 * 8 * 4];
+        using var bmp = new SKBitmap(new SKImageInfo(8, 8, SKColorType.Bgra8888, SKAlphaType.Unpremul));
         for (int y = 0; y < 8; y++)
         for (int x = 0; x < 8; x++)
         {
-            int i = (y * 8 + x) * 4;
             byte v = (byte)((x + y) % 2 == 0 ? 240 : 20);
-            px[i] = px[i + 1] = px[i + 2] = v;
-            px[i + 3] = (byte)(transparent && x < 4 ? 0 : 255);
+            bmp.SetPixel(x, y, new SKColor(v, v, v, (byte)(transparent && x < 4 ? 0 : 255)));
         }
-        var enc = new PngBitmapEncoder();
-        enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(8, 8, 96, 96, PixelFormats.Bgra32, null, px, 8 * 4)));
-        using var ms = new MemoryStream();
-        enc.Save(ms);
-        return ms.ToArray();
+        using var data = bmp.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 
     /// <summary>Desenin <paramref name="radius"/> yarıçaplı kutu bulanıklığıyla (iki geçiş) yumuşatılmışı.</summary>
@@ -97,13 +72,44 @@ static class TestImages
         return EncodeJpeg(px, w, h);
     }
 
-    static byte[] EncodeJpeg(byte[] px, int w, int h)
+    /// <summary>Desen, BGR24 (gerçek fotoğraf yerine geçen ham pikseller).</summary>
+    public static SKBitmap PatternBitmap(int w, int h, int seed) => ToBitmap(Pattern(w, h, seed), w, h);
+
+    static SKBitmap ToBitmap(byte[] bgr, int w, int h)
     {
-        var enc = new JpegBitmapEncoder { QualityLevel = 90 };
-        enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr24, null, px, w * 3)));
-        using var ms = new MemoryStream();
-        enc.Save(ms);
-        return ms.ToArray();
+        var bmp = new SKBitmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Opaque));
+        var dst = new byte[w * h * 4];
+        for (int i = 0, j = 0; i < bgr.Length; i += 3, j += 4)
+        { dst[j] = bgr[i]; dst[j + 1] = bgr[i + 1]; dst[j + 2] = bgr[i + 2]; dst[j + 3] = 255; }
+        System.Runtime.InteropServices.Marshal.Copy(dst, 0, bmp.GetPixels(), dst.Length);
+        return bmp;
+    }
+
+    static byte[] EncodeJpeg(byte[] bgr, int w, int h, int quality = 90)
+    {
+        using var bmp = ToBitmap(bgr, w, h);
+        using var data = bmp.Encode(SKEncodedImageFormat.Jpeg, quality);
+        return data.ToArray();
+    }
+
+    /// <summary>
+    /// JPEG'e yalnız EXIF yön etiketi (274) taşıyan en küçük APP1 bölümünü ekler (SOI'den hemen sonra).
+    /// TIFF başlığı büyük-endian ("MM"), tek IFD girdisi.
+    /// </summary>
+    public static byte[] WithOrientation(byte[] jpeg, ushort orientation)
+    {
+        byte[] tiff =
+        {
+            (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8,   // başlık, IFD0 8'de
+            0, 1,                                      // 1 girdi
+            0x01, 0x12, 0, 3, 0, 0, 0, 1,              // etiket 274, SHORT, 1 adet
+            (byte)(orientation >> 8), (byte)orientation, 0, 0,
+            0, 0, 0, 0,                                // sonraki IFD yok
+        };
+        var exif = new byte[] { (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0 }.Concat(tiff).ToArray();
+        int len = exif.Length + 2;
+        var app1 = new byte[] { 0xFF, 0xE1, (byte)(len >> 8), (byte)len }.Concat(exif).ToArray();
+        return jpeg.Take(2).Concat(app1).Concat(jpeg.Skip(2)).ToArray();
     }
 
     /// <summary>[x0, x1) sütunlarında yatay + dikey kutu bulanıklığı, iki kez.</summary>

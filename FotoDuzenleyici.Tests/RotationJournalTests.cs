@@ -34,16 +34,16 @@ public class RotationJournalTests : IDisposable
 
     [Fact]
     public void NewPath_Format() =>
-        Assert.Equal(@"C:\a\_Gunluk\Dondur-20261130-090507.jsonl", RotationJournal.NewPath(@"C:\a", new DateTime(2026, 11, 30, 9, 5, 7)));
+        Assert.Equal(TestPaths.W(@"C:\a\_Gunluk\Dondur-20261130-090507.jsonl"), RotationJournal.NewPath(TestPaths.W(@"C:\a"), new DateTime(2026, 11, 30, 9, 5, 7)));
 
     [Fact]
     public void AppendRead_RoundTrip()
     {
-        RotationJournal.Append(Journal, new RotationEntry(@"C:\a.jpg", 30, 1, 6, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
-        RotationJournal.Append(Journal, new RotationEntry(@"C:\b.jpg", 40, 6, 3, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)));
+        RotationJournal.Append(Journal, new RotationEntry(TestPaths.W(@"C:\a.jpg"), 30, 1, 6, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
+        RotationJournal.Append(Journal, new RotationEntry(TestPaths.W(@"C:\b.jpg"), 40, 6, 3, new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc)));
         var l = RotationJournal.Read(Journal);
         Assert.Equal(2, l.Count);
-        Assert.Equal(@"C:\a.jpg", l[0].Path);
+        Assert.Equal(TestPaths.W(@"C:\a.jpg"), l[0].Path);
         Assert.Equal(30, l[0].Offset);
         Assert.Equal(6, l[0].To);
         Assert.Equal(3, l[1].To);
@@ -56,7 +56,7 @@ public class RotationJournalTests : IDisposable
     [Fact]
     public void IsRotationJournal_TrueForOurs_FalseForExecutorJournal()
     {
-        RotationJournal.Append(Journal, new RotationEntry(@"C:\a.jpg", 30, 1, 6, DateTime.UtcNow));
+        RotationJournal.Append(Journal, new RotationEntry(TestPaths.W(@"C:\a.jpg"), 30, 1, 6, DateTime.UtcNow));
         Assert.True(RotationJournal.IsRotationJournal(Journal));
 
         var other = Path.Combine(_dir, "_Gunluk", "2026-11-30_090000.jsonl");
@@ -71,7 +71,7 @@ public class RotationJournalTests : IDisposable
     [Fact]
     public void FindJournals_OnlyRotationJournals()
     {
-        RotationJournal.Append(Journal, new RotationEntry(@"C:\a.jpg", 30, 1, 6, DateTime.UtcNow));
+        RotationJournal.Append(Journal, new RotationEntry(TestPaths.W(@"C:\a.jpg"), 30, 1, 6, DateTime.UtcNow));
         File.WriteAllText(Path.Combine(_dir, "_Gunluk", "2026-11-30_090000.jsonl"), "{}\n");
         Assert.Equal([Journal], RotationJournal.FindJournals(Path.Combine(_dir, "_Gunluk")));
         Assert.Empty(RotationJournal.FindJournals(Path.Combine(_dir, "yok")));

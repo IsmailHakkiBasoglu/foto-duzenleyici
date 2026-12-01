@@ -92,8 +92,12 @@ The old window is available as **Classic view** in the ⚙ menu at the top right
 
 ## Building from source
 
-Requires the .NET 10 SDK. `dotnet build` also works on macOS; the app and the tests run only on Windows for now
+Requires the .NET 10 SDK. `dotnet test` runs on Windows and macOS; the app's user interface is Windows-only for now
 (the Windows + macOS migration is in progress, see [YOL_HARITASI.md](YOL_HARITASI.md)).
+
+**Samples from your own cameras:** put one file from each camera and phone (RAW, HEIC, JPG …) into `testdata/formats/`
+(ignored by git). The tests check that each one decodes, and that a file whose name contains `dikey` ("portrait",
+e.g. `iphone-dikey.heic`) comes out upright. Without the folder this test is skipped.
 
 ```powershell
 dotnet test
@@ -118,5 +122,8 @@ uninstalls the installed Foto Düzenleyici).
 - [CHANGELOG.md](CHANGELOG.md) – changes per release
 
 Metadata reading: [MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet) (Apache-2.0).
+Image decoding: [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT); [libheif](https://github.com/strukturag/libheif)
+(LGPL-3.0) and [LibRaw](https://www.libraw.org/) (LGPL-2.1 / CDDL-1.0) inside [Magick.NET](https://github.com/dlemstra/Magick.NET) /
+ImageMagick (Apache-2.0).
 
 This project was developed with the help of Claude (Anthropic).

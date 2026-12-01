@@ -45,8 +45,8 @@ public class ApplyStepTests : IDisposable
     [Fact]
     public async Task Run_MovesFiles_ReportsResult()
     {
-        var a = Make(@"k\a.pdf", "A");
-        var b = Make(@"k\b.pdf", "B");
+        var a = Make(TestPaths.W(@"k\a.pdf"), "A");
+        var b = Make(TestPaths.W(@"k\b.pdf"), "B");
         var dest = Path.Combine(_tmp, "arsiv", "2024-03");
         var vm = new ApplyStepViewModel(_f.Services, Path.Combine(_tmp, "arsiv"));
 
@@ -68,7 +68,7 @@ public class ApplyStepTests : IDisposable
     [Fact]
     public async Task Cancel_BeforeStart_Stopped_JournalHasPending()
     {
-        var a = Make(@"k\a.pdf", "A");
+        var a = Make(TestPaths.W(@"k\a.pdf"), "A");
         var vm = new ApplyStepViewModel(_f.Services, Path.Combine(_tmp, "arsiv"));
         vm.CancelBeforeStartForTest = true;
 
@@ -83,7 +83,7 @@ public class ApplyStepTests : IDisposable
     [Fact]
     public async Task Undo_Confirmed_RestoresFiles()
     {
-        var a = Make(@"k\a.pdf", "A");
+        var a = Make(TestPaths.W(@"k\a.pdf"), "A");
         var dest = Path.Combine(_tmp, "arsiv", "2024-03");
         var vm = new ApplyStepViewModel(_f.Services, Path.Combine(_tmp, "arsiv"));
         await vm.RunAsync(new[] { Item(a, dest) }, Journal, recycle: true);
@@ -99,7 +99,7 @@ public class ApplyStepTests : IDisposable
     [Fact]
     public async Task Undo_Declined_DoesNothing()
     {
-        var a = Make(@"k\a.pdf", "A");
+        var a = Make(TestPaths.W(@"k\a.pdf"), "A");
         var dest = Path.Combine(_tmp, "arsiv", "2024-03");
         var vm = new ApplyStepViewModel(_f.Services, Path.Combine(_tmp, "arsiv"));
         await vm.RunAsync(new[] { Item(a, dest) }, Journal, recycle: true);
@@ -114,8 +114,8 @@ public class ApplyStepTests : IDisposable
     [Fact]
     public void OpenArchive_UsesShell()
     {
-        var vm = new ApplyStepViewModel(_f.Services, @"D:\Arsiv");
+        var vm = new ApplyStepViewModel(_f.Services, TestPaths.W(@"D:\Arsiv"));
         vm.OpenArchiveCommand.Execute(null);
-        Assert.Equal(new[] { @"D:\Arsiv" }, _f.Shell.Opened);
+        Assert.Equal(new[] { TestPaths.W(@"D:\Arsiv") }, _f.Shell.Opened);
     }
 }

@@ -87,7 +87,7 @@ public class ViewerViewModelTests : IDisposable
     [Fact]
     public void Position_Text()
     {
-        var p = Enumerable.Range(0, 1284).Select(_ => new MonthPhoto(new MediaFile { Path = $@"C:\x\{Guid.NewGuid():N}.png", Kind = FileKind.Photo }, Array.Empty<MediaFile>(), false)).ToList();
+        var p = Enumerable.Range(0, 1284).Select(_ => new MonthPhoto(new MediaFile { Path = TestPaths.W($@"C:\x\{Guid.NewGuid():N}.png"), Kind = FileKind.Photo }, Array.Empty<MediaFile>(), false)).ToList();
         var v = Viewer(p, p[2]);
         Assert.Equal("3 / 1.284", v.Position);
         Assert.Same(p[3], v.Next1);

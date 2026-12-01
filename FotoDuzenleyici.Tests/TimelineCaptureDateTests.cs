@@ -22,7 +22,7 @@ public class TimelineCaptureDateTests : IDisposable
     [Fact]
     public void ByCaptureDate_UsesExifDate_AndContainingFolder()
     {
-        Put(@"Tatil\a.jpg", TestMedia.Jpeg("Canon", new DateTime(2021, 7, 4, 10, 0, 0)));
+        Put(TestPaths.W(@"Tatil\a.jpg"), TestMedia.Jpeg("Canon", new DateTime(2021, 7, 4, 10, 0, 0)));
 
         var r = Timeline.ByCaptureDate(_root);
 
@@ -52,9 +52,9 @@ public class TimelineCaptureDateTests : IDisposable
     [Fact]
     public void ByCaptureDate_SkipsSpecialFolders_ReportsRootLevelOnes()
     {
-        Put(@"_Tekrarlar\b.jpg");
-        Put(@"_Ayiklananlar\c.jpg");
-        Put(@"Tatil\_Kusurlu\d.jpg");
+        Put(TestPaths.W(@"_Tekrarlar\b.jpg"));
+        Put(TestPaths.W(@"_Ayiklananlar\c.jpg"));
+        Put(TestPaths.W(@"Tatil\_Kusurlu\d.jpg"));
 
         var r = Timeline.ByCaptureDate(_root);
 
@@ -73,7 +73,7 @@ public class TimelineCaptureDateTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, "_Tekrarlar"));
         File.WriteAllBytes(Path.Combine(root, "_Tekrarlar", "b.jpg"), new byte[] { 1 });
 
-        var r = Timeline.ByCaptureDate(root + "\\");
+        var r = Timeline.ByCaptureDate(root + Path.DirectorySeparatorChar);
 
         Assert.Single(r.Entries);
         Assert.Equal(1, r.Special["_Tekrarlar"]);

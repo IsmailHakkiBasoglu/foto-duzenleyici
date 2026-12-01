@@ -40,18 +40,16 @@ public sealed class Scanner
 
         foreach (var f in files)
         {
-            if (_opt.ExcludedFiles.Contains(f)) continue;
+            if (_opt.ExcludedFiles.Contains(f) || PathUtil.IsJunkFile(f)) continue;
             if (_opt.IncludedKinds.Contains(FileClassifier.Classify(f))) yield return f;
         }
         foreach (var s in subs)
         {
-            // Bağlantı noktaları (junction, symlink, bağlı birim) izlenmez: aynı fiziksel dosya iki yoldan
-            // sayılıp kendi kopyası sanılmasın. Gizli+sistem klasörler ($RECYCLE.BIN, System Volume Information) atlanır.
+            // Bağlantı noktaları, Windows'un gizli+sistem ve Mac'in nokta klasörleri izlenmez (PathUtil.SkipDirectory).
             FileAttributes a;
             try { a = File.GetAttributes(s); }
             catch (Exception ex) { lock (Errors) Errors.Add($"{s}: {ex.Message}"); continue; }
-            if (a.HasFlag(FileAttributes.ReparsePoint)) continue;
-            if (a.HasFlag(FileAttributes.Hidden) && a.HasFlag(FileAttributes.System)) continue;
+            if (PathUtil.SkipDirectory(s, a)) continue;
             foreach (var f in Walk(s, excluded))
                 yield return f;
         }
@@ -59,7 +57,7 @@ public sealed class Scanner
 
     /// <summary>Tam yol, sonda ayıraç yok; ama sürücü kökü <c>E:\</c> olarak kalır (<c>E:</c> göreli yoldur).</summary>
     internal static string Normalize(string p) =>
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(p.Replace('/', '\\')));
+        PathUtil.Normalize(p);
 
     public List<MediaFile> Scan(IProgress<(int done, int total)>? progress = null, CancellationToken ct = default)
     {

@@ -41,7 +41,7 @@ public class CleanShellTests : IDisposable
     public void Home_LastClean_Prefills()
     {
         Directory.CreateDirectory(D("klasor"));
-        _f.Settings.Stored.AddRecentClean(new[] { D("klasor") }, new[] { D(@"klasor\onemli") }, DateTime.Now);
+        _f.Settings.Stored.AddRecentClean(new[] { D("klasor") }, new[] { D(TestPaths.W(@"klasor\onemli")) }, DateTime.Now);
         _f.Settings.Stored.AddRecent(new[] { D("baska") }, D("arsiv"), DateTime.Now);
         var shell = new ShellViewModel(_f.Services);
         var home = (HomeViewModel)shell.CurrentPage;
@@ -52,7 +52,7 @@ public class CleanShellTests : IDisposable
 
         var flow = (OrganizeFlowViewModel)shell.CurrentPage;
         Assert.Equal(new[] { D("klasor") }, flow.Folders.ExistingSources);
-        Assert.Equal(D(@"klasor\onemli"), Assert.Single(flow.Folders.Priority).Path);
+        Assert.Equal(D(TestPaths.W(@"klasor\onemli")), Assert.Single(flow.Folders.Priority).Path);
     }
 
     [Fact]
@@ -72,8 +72,8 @@ public class CleanShellTests : IDisposable
     [Fact]
     public async Task Shell_Undo_CleanJournal()
     {
-        Put(@"klasor\a.pdf", "ayni", 1);
-        var copy = Put(@"klasor\alt\a.pdf", "ayni", 5);
+        Put(TestPaths.W(@"klasor\a.pdf"), "ayni", 1);
+        var copy = Put(TestPaths.W(@"klasor\alt\a.pdf"), "ayni", 5);
         _f.Settings.Stored.FindSimilar = false; _f.Settings.Stored.MarkFlawed = false;
         _f.Settings.Stored.AddRecentClean(new[] { D("klasor") }, Array.Empty<string>(), DateTime.Now);
         var shell = new ShellViewModel(_f.Services);

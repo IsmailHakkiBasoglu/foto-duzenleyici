@@ -14,7 +14,7 @@ public sealed class HashCache
     readonly ConcurrentDictionary<string, ImagePrint> _map = new();
 
     public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoDuzenleyici", "benzerlik-onbellek.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoDuzenleyici", "benzerlik-onbellek-2.json"); // 2: SkiaSharp / Magick.NET çözücüsü (1: WIC)
 
     /// <summary>Önbelleği yükler; dosya yoksa ya da bozuksa boş başlar.</summary>
     public HashCache(string path)

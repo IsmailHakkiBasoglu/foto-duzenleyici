@@ -114,7 +114,7 @@ public sealed class CleanSession
     string? RootOf(string path)
     {
         var full = Path.GetFullPath(path);
-        return Roots.Where(r => full.StartsWith(r.EndsWith('\\') ? r : r + "\\", StringComparison.OrdinalIgnoreCase))
+        return Roots.Where(r => PathUtil.IsUnder(full, r))
             .OrderByDescending(r => r.Length).FirstOrDefault();
     }
 

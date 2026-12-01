@@ -14,7 +14,7 @@ public class BurstsTests
     static MediaFile F(int sec, string model = "X-T5", string? serial = null, string? subSec = null,
         FileKind kind = FileKind.Photo, DateSource src = DateSource.Exif) => new()
     {
-        Path = $@"C:\a\{++_n:D4}.jpg",
+        Path = TestPaths.W($@"C:\a\{++_n:D4}.jpg"),
         Kind = kind,
         Taken = new DateTime(2026, 8, 14, 10, 0, 0).AddSeconds(sec),
         DateSource = src,

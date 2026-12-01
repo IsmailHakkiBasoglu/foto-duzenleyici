@@ -12,7 +12,7 @@ public class FlawedListTests : IDisposable
 
     static MediaFile Photo(string name, int day) => new()
     {
-        Path = @"C:\f\" + name, Kind = FileKind.Photo, Taken = new DateTime(2024, 3, day, 9, 0, 0), DateSource = DateSource.Exif,
+        Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo, Taken = new DateTime(2024, 3, day, 9, 0, 0), DateSource = DateSource.Exif,
     };
 
     static readonly QualityScore Sharp = new(400, 120, 0, false);

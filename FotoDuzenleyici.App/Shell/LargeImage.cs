@@ -1,4 +1,4 @@
-using System.Windows.Media.Imaging;
+﻿using System.Windows.Media.Imaging;
 using FotoDuzenleyici.Core;
 
 namespace FotoDuzenleyici.App.Shell;
@@ -24,7 +24,7 @@ sealed class LargeImage
         }
         t = f.Kind == FileKind.Video
             ? Task.FromResult<BitmapSource?>(null)
-            : Task.Run(() => { try { return ImageHasher.Decode(f.Path, f.Orientation, width); } catch (Exception) { return null; } });
+            : Task.Run(() => { try { return WpfImages.ToBitmap(ImageHasher.Decode(f.Path, f.Orientation, width)); } catch (Exception) { return null; } });
         _cache[key] = t;
         _order.AddFirst(key);
         while (_order.Count > Keep) { _cache.Remove(_order.Last!.Value); _order.RemoveLast(); }

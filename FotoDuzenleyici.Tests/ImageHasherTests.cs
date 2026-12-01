@@ -43,9 +43,10 @@ public class ImageHasherTests : IDisposable
     [Fact]
     public void DHashCollision_IsSeparatedByThumbnail()
     {
-        // Gerçek çakışma: iki alakasız desen, izleri 4 bit farklı. Küçük resim farkı ayırmalı.
-        var a = Put("a.jpg", TestImages.PatternJpeg(1200, 900, 5004, 85));
-        var b = Put("b.jpg", TestImages.PatternJpeg(1200, 900, 5259, 85));
+        // Gerçek çakışma: iki alakasız desen, izleri 3 bit farklı. Küçük resim farkı ayırmalı.
+        // (Tohumlar SkiaSharp çözücüsüyle 5000–9000 arasında aranarak bulundu; WIC'teki çift 5004 / 5259 idi.)
+        var a = Put("a.jpg", TestImages.PatternJpeg(1200, 900, 5003, 85));
+        var b = Put("b.jpg", TestImages.PatternJpeg(1200, 900, 7920, 85));
         var pa = ImageHasher.Print(a, 1, out _)!.Value;
         var pb = ImageHasher.Print(b, 1, out _)!.Value;
         Assert.InRange(ImageHasher.Distance(pa.Hash, pb.Hash), 0, 4);

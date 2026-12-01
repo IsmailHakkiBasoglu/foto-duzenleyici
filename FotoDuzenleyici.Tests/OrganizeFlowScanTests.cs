@@ -31,9 +31,9 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task Scan_BuildsPlan_GoesToReview()
     {
-        Make(@"kaynak\a.pdf", "AYNI");
-        Make(@"kaynak\alt\a.pdf", "AYNI");
-        Make(@"kaynak\b.pdf", "FARKLI");
+        Make(TestPaths.W(@"kaynak\a.pdf"), "AYNI");
+        Make(TestPaths.W(@"kaynak\alt\a.pdf"), "AYNI");
+        Make(TestPaths.W(@"kaynak\b.pdf"), "FARKLI");
         var vm = Flow(new[] { "kaynak" }, "arsiv");
 
         await vm.ScanCommand.ExecuteAsync(null);
@@ -50,9 +50,9 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task Scan_ArchiveAlsoSource_NoDoubleCount()
     {
-        Make(@"arsiv\gelen\a.pdf", "A");
-        Make(@"arsiv\gelen\b.pdf", "B");
-        var vm = Flow(new[] { @"arsiv\gelen", "arsiv" }, "arsiv");
+        Make(TestPaths.W(@"arsiv\gelen\a.pdf"), "A");
+        Make(TestPaths.W(@"arsiv\gelen\b.pdf"), "B");
+        var vm = Flow(new[] { TestPaths.W(@"arsiv\gelen"), "arsiv" }, "arsiv");
 
         await vm.ScanCommand.ExecuteAsync(null);
 
@@ -63,7 +63,7 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task Scan_Cancelled_StaysOnFolders()
     {
-        Make(@"kaynak\a.pdf", "A");
+        Make(TestPaths.W(@"kaynak\a.pdf"), "A");
         var vm = Flow(new[] { "kaynak" }, "arsiv");
         vm.CancelBeforeStartForTest = true;
 
@@ -78,9 +78,9 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task Review_FilterAndSearch()
     {
-        Make(@"kaynak\a.pdf", "AYNI");
-        Make(@"kaynak\alt\a.pdf", "AYNI");
-        Make(@"kaynak\bbb.pdf", "FARKLI");
+        Make(TestPaths.W(@"kaynak\a.pdf"), "AYNI");
+        Make(TestPaths.W(@"kaynak\alt\a.pdf"), "AYNI");
+        Make(TestPaths.W(@"kaynak\bbb.pdf"), "FARKLI");
         var vm = Flow(new[] { "kaynak" }, "arsiv");
         await vm.ScanCommand.ExecuteAsync(null);
         var r = vm.Review!;
@@ -98,7 +98,7 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task Back_FromReview_ToFolders()
     {
-        Make(@"kaynak\a.pdf", "A");
+        Make(TestPaths.W(@"kaynak\a.pdf"), "A");
         var vm = Flow(new[] { "kaynak" }, "arsiv");
         await vm.ScanCommand.ExecuteAsync(null);
         Assert.Equal(FlowStep.Review, vm.Step);
@@ -111,7 +111,7 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task GoToConfirm_ThenBack_ToReview()
     {
-        Make(@"kaynak\a.pdf", "A");
+        Make(TestPaths.W(@"kaynak\a.pdf"), "A");
         var vm = Flow(new[] { "kaynak" }, "arsiv");
         await vm.ScanCommand.ExecuteAsync(null);
 
@@ -127,7 +127,7 @@ public class OrganizeFlowScanTests : IDisposable
     [Fact]
     public async Task Review_SaveCsv_WritesToPickedPath()
     {
-        Make(@"kaynak\a.pdf", "A");
+        Make(TestPaths.W(@"kaynak\a.pdf"), "A");
         var vm = Flow(new[] { "kaynak" }, "arsiv");
         await vm.ScanCommand.ExecuteAsync(null);
         _f.Files.Csv = Path.Combine(_tmp, "plan.csv");

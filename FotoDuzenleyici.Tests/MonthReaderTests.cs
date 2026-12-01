@@ -32,8 +32,8 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void FolderNames_ReadsRecursively_KeepsOtherMonthFiles()
     {
-        Put(@"2026-08\2026-08-Foto\a.jpg", new DateTime(2026, 8, 3));
-        Put(@"2026-08\2026-08-Foto\x\b.jpg", new DateTime(2026, 7, 30));
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\a.jpg"), new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\x\b.jpg"), new DateTime(2026, 7, 30));
 
         var r = MonthReader.Read(TimelineMethod.FolderNames, 2026, 8, new[] { Dir("2026-08") }, read: Read);
 
@@ -44,8 +44,8 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void FolderNames_SkipsSpecialSubfolders()
     {
-        Put(@"2026-08\a.jpg", new DateTime(2026, 8, 3));
-        Put(@"2026-08\_Tekrarlar\c.jpg", new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\a.jpg"), new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\_Tekrarlar\c.jpg"), new DateTime(2026, 8, 3));
 
         var r = MonthReader.Read(TimelineMethod.FolderNames, 2026, 8, new[] { Dir("2026-08") }, read: Read);
 
@@ -55,9 +55,9 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void CaptureDate_DirectFilesOnly_FiltersMonth()
     {
-        Put(@"Tatil\a.jpg", new DateTime(2026, 8, 3));
-        Put(@"Tatil\b.jpg", new DateTime(2026, 9, 1));
-        Put(@"Tatil\sub\c.jpg", new DateTime(2026, 8, 4));
+        Put(TestPaths.W(@"Tatil\a.jpg"), new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"Tatil\b.jpg"), new DateTime(2026, 9, 1));
+        Put(TestPaths.W(@"Tatil\sub\c.jpg"), new DateTime(2026, 8, 4));
 
         var r = MonthReader.Read(TimelineMethod.CaptureDate, 2026, 8, new[] { Dir("Tatil") }, read: Read);
 
@@ -67,7 +67,7 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void DuplicateFolders_ReadOnce()
     {
-        Put(@"Tatil\a.jpg", new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"Tatil\a.jpg"), new DateTime(2026, 8, 3));
 
         var r = MonthReader.Read(TimelineMethod.CaptureDate, 2026, 8, new[] { Dir("Tatil"), Dir("Tatil") + "\\" }, read: Read);
 
@@ -77,8 +77,8 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void ReadError_GoesToErrors_OthersContinue()
     {
-        Put(@"2026-08\bozuk.jpg", new DateTime(2026, 8, 3));
-        Put(@"2026-08\iyi.jpg", new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\bozuk.jpg"), new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\iyi.jpg"), new DateTime(2026, 8, 3));
 
         var r = MonthReader.Read(TimelineMethod.FolderNames, 2026, 8, new[] { Dir("2026-08") },
             read: p => p.EndsWith("bozuk.jpg") ? throw new IOException("kilitli") : Read(p));
@@ -90,7 +90,7 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void Cancel_ClearsFiles_SetsCancelled()
     {
-        Put(@"2026-08\a.jpg", new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\a.jpg"), new DateTime(2026, 8, 3));
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
@@ -103,8 +103,8 @@ public class MonthReaderTests : IDisposable
     [Fact]
     public void Progress_ReachesTotal()
     {
-        Put(@"2026-08\a.jpg", new DateTime(2026, 8, 3));
-        Put(@"2026-08\b.jpg", new DateTime(2026, 8, 4));
+        Put(TestPaths.W(@"2026-08\a.jpg"), new DateTime(2026, 8, 3));
+        Put(TestPaths.W(@"2026-08\b.jpg"), new DateTime(2026, 8, 4));
         var seen = new List<(int, int)>();
 
         MonthReader.Read(TimelineMethod.FolderNames, 2026, 8, new[] { Dir("2026-08") },

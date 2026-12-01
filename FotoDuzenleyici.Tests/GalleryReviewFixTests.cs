@@ -12,9 +12,9 @@ public class GalleryReviewFixTests : IDisposable
 
     public GalleryReviewFixTests()
     {
-        Put(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg", 100);
-        Put(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg", 200);
-        Put(@"2026-09\2026-09-Foto\IMG_20260901_d.jpg", 400);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg"), 100);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg"), 200);
+        Put(TestPaths.W(@"2026-09\2026-09-Foto\IMG_20260901_d.jpg"), 400);
     }
 
     public void Dispose() { try { Directory.Delete(_root, true); } catch { } }

@@ -30,11 +30,11 @@ public class OrganizeSessionTests : IDisposable
     [Fact]
     public void ScanRoots_AddsArchive_AndDropsNestedOnes()
     {
-        Assert.Equal(new[] { @"E:\DCIM", @"D:\Arsiv" }, OrganizeSession.ScanRoots(new[] { @"E:\DCIM" }, @"D:\Arsiv"));
-        Assert.Equal(new[] { @"D:\A", @"E:\B" },
-            OrganizeSession.ScanRoots(new[] { @"D:\A", @"D:\A\alt\", @"E:\B" }, @"D:\A\_DUZENLI"));
-        Assert.Equal(new[] { @"D:\Arsiv" }, OrganizeSession.ScanRoots(new[] { @"D:\Arsiv\gelen" }, @"D:\Arsiv"));
-        Assert.Equal(new[] { @"D:\Arsiv2", @"D:\Arsiv" }, OrganizeSession.ScanRoots(new[] { @"D:\Arsiv2" }, @"D:\Arsiv"));
+        Assert.Equal(new[] { TestPaths.W(@"E:\DCIM"), TestPaths.W(@"D:\Arsiv") }, OrganizeSession.ScanRoots(new[] { TestPaths.W(@"E:\DCIM") }, TestPaths.W(@"D:\Arsiv")));
+        Assert.Equal(new[] { TestPaths.W(@"D:\A"), TestPaths.W(@"E:\B") },
+            OrganizeSession.ScanRoots(new[] { TestPaths.W(@"D:\A"), TestPaths.W(@"D:\A\alt\"), TestPaths.W(@"E:\B") }, TestPaths.W(@"D:\A\_DUZENLI")));
+        Assert.Equal(new[] { TestPaths.W(@"D:\Arsiv") }, OrganizeSession.ScanRoots(new[] { TestPaths.W(@"D:\Arsiv\gelen") }, TestPaths.W(@"D:\Arsiv")));
+        Assert.Equal(new[] { TestPaths.W(@"D:\Arsiv2"), TestPaths.W(@"D:\Arsiv") }, OrganizeSession.ScanRoots(new[] { TestPaths.W(@"D:\Arsiv2") }, TestPaths.W(@"D:\Arsiv")));
     }
 
     [Fact]
@@ -42,8 +42,8 @@ public class OrganizeSessionTests : IDisposable
     {
         var t = new DateTime(2024, 5, 6, 7, 8, 9);
         // Önceki oturumda arşive girmiş dosya (yerinde, düzenli adıyla).
-        var placed = Make(@"arsiv\2024-05\2024-05-Pdf\rapor.pdf", "AYNI", t);
-        Make(@"gelen\telefon\rapor-kopya.pdf", "AYNI", t);
+        var placed = Make(TestPaths.W(@"arsiv\2024-05\2024-05-Pdf\rapor.pdf"), "AYNI", t);
+        Make(TestPaths.W(@"gelen\telefon\rapor-kopya.pdf"), "AYNI", t);
 
         var s = Session(new[] { "gelen" }, "arsiv");
         s.Scan();
@@ -60,7 +60,7 @@ public class OrganizeSessionTests : IDisposable
     [Fact]
     public void ArchiveNotCreatedYet_ScanWorks_WithoutErrors()
     {
-        Make(@"gelen\a.pdf", "A", new DateTime(2024, 1, 2));
+        Make(TestPaths.W(@"gelen\a.pdf"), "A", new DateTime(2024, 1, 2));
         var s = Session(new[] { "gelen" }, "yok_arsiv");
         s.Scan();
         Assert.Single(s.Files);
@@ -71,9 +71,9 @@ public class OrganizeSessionTests : IDisposable
     public void ArchiveInsideSource_FilesNotScannedTwice()
     {
         var t = new DateTime(2024, 1, 2);
-        Make(@"kok\a.pdf", "A", t);
-        Make(@"kok\_DUZENLI\2024-01\2024-01-Pdf\b.pdf", "B", t);
-        var s = Session(new[] { "kok" }, @"kok\_DUZENLI");
+        Make(TestPaths.W(@"kok\a.pdf"), "A", t);
+        Make(TestPaths.W(@"kok\_DUZENLI\2024-01\2024-01-Pdf\b.pdf"), "B", t);
+        var s = Session(new[] { "kok" }, TestPaths.W(@"kok\_DUZENLI"));
         s.Scan();
         Assert.Equal(2, s.Files.Count);
         Assert.Empty(s.Duplicates);
@@ -83,9 +83,9 @@ public class OrganizeSessionTests : IDisposable
     public void FilesDroppedIntoArchiveByHand_GetSameNaming_WithoutDoubleDate()
     {
         var t = new DateTime(2024, 5, 6, 7, 8, 9);
-        Make(@"arsiv\2024-05-06 notlar.pdf", "N", t);
-        Make(@"arsiv\belge.pdf", "B", t);
-        Make(@"gelen\x.pdf", "X", t);
+        Make(TestPaths.W(@"arsiv\2024-05-06 notlar.pdf"), "N", t);
+        Make(TestPaths.W(@"arsiv\belge.pdf"), "B", t);
+        Make(TestPaths.W(@"gelen\x.pdf"), "X", t);
 
         var s = Session(new[] { "gelen" }, "arsiv", renameWithDate: true);
         s.Scan();

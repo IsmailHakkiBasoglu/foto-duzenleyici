@@ -12,7 +12,7 @@ namespace FotoDuzenleyici.App.Shell;
 static class ThumbTracker
 {
     static ThumbnailLoader? _loader;
-    static ThumbnailLoader Loader => _loader ??= new ThumbnailLoader(ThumbnailLoader.DefaultDecode);
+    static ThumbnailLoader Loader => _loader ??= new ThumbnailLoader(ThumbnailLoader.DefaultDecoder(WpfImages.VideoThumb));
 
     /// <summary>Kartın Loaded olayından çağrılır; kartın DataContext'i bir <see cref="IThumbTarget"/> olmalı.</summary>
     public static void Attach(FrameworkElement card)

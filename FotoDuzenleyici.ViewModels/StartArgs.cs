@@ -13,7 +13,7 @@ public static class StartArgs
         {
             if (raw.StartsWith("--", StringComparison.Ordinal)) continue;
             var p = raw.Trim().TrimEnd('"');
-            if (p.Length == 2 && p[1] == ':') p += "\\";
+            if (OperatingSystem.IsWindows() && p.Length == 2 && p[1] == ':') p += "\\";
             if (p.Length > 0 && isDirectory(p)) return p;
         }
         return null;

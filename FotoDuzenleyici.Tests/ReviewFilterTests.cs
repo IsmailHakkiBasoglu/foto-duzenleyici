@@ -12,8 +12,8 @@ public class ReviewFilterTests : IDisposable
 
     static PlanItem Item(PlanAction a, long size = 10) => new()
     {
-        File = new MediaFile { Path = @"C:\k\" + Guid.NewGuid().ToString("N") + ".jpg", Size = size, Kind = FileKind.Photo },
-        Action = a, TargetDir = @"D:\Arsiv\x", TargetName = "x.jpg",
+        File = new MediaFile { Path = TestPaths.W(@"C:\k\") + Guid.NewGuid().ToString("N") + ".jpg", Size = size, Kind = FileKind.Photo },
+        Action = a, TargetDir = TestPaths.W(@"D:\Arsiv\x"), TargetName = "x.jpg",
     };
 
     [Fact]
@@ -38,7 +38,7 @@ public class ReviewFilterTests : IDisposable
         plan.Items.Add(Item(PlanAction.Similar));
         plan.Items.Add(Item(PlanAction.Similar));
         plan.Items.Add(Item(PlanAction.Flawed));
-        var s = PlanSummary.From(plan, new PlanOptions { DestinationRoot = @"D:\Arsiv" });
+        var s = PlanSummary.From(plan, new PlanOptions { DestinationRoot = TestPaths.W(@"D:\Arsiv") });
         Assert.Equal(2, s.SimilarCount);
         Assert.Equal(1, s.FlawedCount);
         Assert.Equal(4, s.ApplyCount);

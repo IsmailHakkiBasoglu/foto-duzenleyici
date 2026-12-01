@@ -1,4 +1,4 @@
-<UserControl x:Class="FotoDuzenleyici.App.Shell.ViewerView"
+﻿<UserControl x:Class="FotoDuzenleyici.App.Shell.ViewerView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -18,7 +18,7 @@
 
         <DataTemplate x:Key="Thumb">
             <Border CornerRadius="3" ClipToBounds="True" Loaded="Thumb_Loaded" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                <Image Source="{Binding Thumb}" Stretch="UniformToFill" />
+                <Image Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
             </Border>
         </DataTemplate>
     </UserControl.Resources>

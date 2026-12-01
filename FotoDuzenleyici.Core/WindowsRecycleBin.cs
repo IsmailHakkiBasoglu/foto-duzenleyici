@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 using Microsoft.Win32;
 
@@ -10,6 +11,7 @@ namespace FotoDuzenleyici.Core;
 /// koyacağını, yoksa kalıcı mı sileceğini bildirir; kutuya gitmeyecekse işlem reddedilir ve dosya yerinde kalır
 /// ("atılamadı"). Hiçbir Windows iletişim kutusu açılmaz; kalıcı silme hiçbir koşulda olmaz.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class WindowsRecycleBin : IRecycleBin
 {
     public static WindowsRecycleBin Instance { get; } = new();
