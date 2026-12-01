@@ -35,7 +35,7 @@ Uygulama hem Windows'ta hem Mac'te (Apple Silicon) çalışacak; aynı arşiv ik
 Geçiş boyunca Windows sürümü her adımda kullanılabilir kalır; WPF'e yeni özellik eklenmez.
 Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
 
-- ⬜ .NET 10 ve iki sistemli CI (Windows + macOS)
+- ✅ .NET 10 ve iki sistemli CI (Windows + macOS) (Aşama 0)
 - ⬜ Windows'tan bağımsız çekirdek: SkiaSharp, HEIC / TIFF ve bütün yaygın RAW biçimleri (LibRaw) iki sistemde
   aynı sonuçla; Geri Dönüşüm Kutusu / Çöp Sepeti, Gezgin / Finder; testler Mac'te de koşar
 - ⬜ Taşınabilir arşiv: günlükler köke göre göreli yol tutar; bir makinede yapılan işlem öbüründe geri alınır ya da
