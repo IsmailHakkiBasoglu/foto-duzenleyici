@@ -88,8 +88,12 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 
 ## Kaynaktan derleme
 
-.NET 10 SDK gerekir. Mac'te de `dotnet build` çalışır; uygulama ve testler şimdilik yalnız Windows'ta çalışır
+.NET 10 SDK gerekir. `dotnet test` Windows'ta ve Mac'te çalışır; uygulamanın arayüzü şimdilik yalnız Windows'ta
 (Windows + macOS geçişi sürüyor, bkz. [YOL_HARITASI.md](YOL_HARITASI.md)).
+
+**Kendi makinelerinden örnek dosyalar:** `testdata/formats/` klasörüne (git'e girmez) her fotoğraf makinesinden ve
+telefondan birer dosya koy (RAW, HEIC, JPG …). Testler her birinin açıldığını denetler. Adında `dikey` geçen dosyanın
+(ör. `iphone-dikey.heic`) dik göründüğü de denetlenir. Klasör yoksa bu test atlanır.
 
 ```powershell
 dotnet test
@@ -114,5 +118,8 @@ Foto Düzenleyici'yi kaldırır).
 - [CHANGELOG.md](CHANGELOG.md) – sürüm sürüm değişiklikler
 
 Metadata okuma: [MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet) (Apache-2.0).
+Görüntü çözme: [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT); [Magick.NET](https://github.com/dlemstra/Magick.NET) /
+ImageMagick (Apache-2.0) içindeki [libheif](https://github.com/strukturag/libheif) (LGPL-3.0) ve
+[LibRaw](https://www.libraw.org/) (LGPL-2.1 / CDDL-1.0).
 
 Bu proje Claude (Anthropic) yardımıyla geliştirildi.

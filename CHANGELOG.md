@@ -7,6 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Kodak** (`.dcr`, `.kdc`, `.k25`) ve **Nikon** `.nrw` RAW dosyaları tanınır.
 - **Sürekli galeri** (zaman çizelgesinin yeni varsayılan görünümü): seçilen klasördeki bütün aylar tek bir uzun
   ızgarada, yeniden eskiye; ay başlığında dosya sayısı ve **Ayıkla ▶** (o ayın ay görünümünü açar, dönünce galeri
   aynı yerde kalır). Sağ kenarda **zaman çubuğu**: yıl etiketleri ve ay çentikleri; tutup sürükleyince ya da
@@ -33,6 +34,14 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   eskisi gibi 🎬 yer tutucusu.
 
 ### Değişti
+- **Fotoğraf çözme:** fotoğraflar artık Windows'un görüntü bileşeni (WIC) yerine Windows'ta ve Mac'te aynı
+  kütüphanelerle açılır: JPEG / PNG / WebP / GIF / BMP SkiaSharp ile; HEIC, TIFF ve bütün RAW'lar Magick.NET ile.
+  HEIC için Windows'ta ek kurmak gerekmez. Benzerlik ve kalite önbelleği ilk taramada yeniden hesaplanır (dosyalar
+  `benzerlik-onbellek-2.json`, `kalite-onbellek-2.json`); benzerlerde verdiğin kararlar korunur. Benzer grupları ve
+  bulanık / karanlık puanları önceki sürümden çok az farklı çıkabilir.
+- **Düzenle'de kaynak kaldırma:** Geri Dönüşüm Kutusu'na gidemeyen kaynak dosya (ör. kutusu olmayan çıkarılabilir
+  disk) artık kalıcı silinmez; yerinde kalır ve o satır hata olarak raporlanır (kopya arşivde durur).
+- Mac'in exFAT disklerde bıraktığı `._ad` ekleri ve `.DS_Store` dosyaları taranmaz.
 - **.NET 10:** uygulama .NET 10 ile derlenir (.NET 8'in desteği bitti). Kullanıcı için değişen bir şey yok; kurulum
   yine .NET gerektirmez.
 - Zaman çizelgesi dosyaları **bir kez okur** ve uygulama açık kaldıkça bellekte tutar: sayfaya dönünce, ay

@@ -21,17 +21,17 @@ jobs:
       - name: Test
         run: dotnet test FotoDuzenleyici.sln -c Release
 
-  # Mac'te derleme (uygulama ve testler şimdilik yalnız Windows'ta çalışır). Mac paketi yayınlanmaz.
+  # Mac'te derleme ve çekirdek testleri (WPF uygulaması Mac'te çalışmaz, yalnız derlenir). Mac paketi yayınlanmaz.
   mac:
-    name: Mac'te derleme
+    name: Mac'te derleme ve test
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Derle
-        run: dotnet build FotoDuzenleyici.sln -c Release
+      - name: Test
+        run: dotnet test FotoDuzenleyici.sln -c Release
 
   # Setup.exe'yi derler, bu makinede sessizce kurup denetler, kaldırır; Setup.exe'yi yapıt olarak ekler.
   kurulum:
