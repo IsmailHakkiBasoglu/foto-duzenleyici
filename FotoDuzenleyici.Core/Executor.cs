@@ -37,6 +37,8 @@ public sealed class ExecuteResult
 public sealed class Executor
 {
     const string TempSuffix = ".kopya_tmp";
+    /// <summary>Uyarı: kopya tamam ama kaynak çöpe gidemedi (satır başarısız sayılmaz).</summary>
+    public const string KeptNote = "Kopyalandı; kaynak çöpe gönderilemediği için yerinde bırakıldı: ";
     readonly string _journalPath;
     readonly Action<string> _recycle;
 
@@ -109,6 +111,7 @@ public sealed class Executor
                 jw.WriteLine(JsonSerializer.Serialize(entry));
                 Process(entry);
                 res.Done++;
+                if (entry.Error?.StartsWith(KeptNote, StringComparison.Ordinal) == true) res.Errors.Add($"{p.Source}: {entry.Error}");
             }
             catch (Exception ex)
             {
@@ -161,7 +164,15 @@ public sealed class Executor
         e.State = "Copied";
         if (!e.KeepSource)
         {
-            _recycle(e.Source);
+            try { _recycle(e.Source); }
+            catch (Exception ex)
+            {
+                // Kopya doğrulandı, iş yapıldı; kaynak çöpe gidemedi (ör. kutusu olmayan SD kart): yerinde bırakılır.
+                // KeepSource günlüğe yazılır, devamda yeniden denenmez. Geri Al bu satırda kaynağa dokunmaz.
+                e.KeepSource = true;
+                e.Error = KeptNote + ex.Message;
+                return;
+            }
             e.State = "Recycled";
         }
     }

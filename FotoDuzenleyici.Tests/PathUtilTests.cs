@@ -72,4 +72,14 @@ public class PathUtilTests
         try { Assert.True(PathUtil.SkipDirectory(link, File.GetAttributes(link))); }
         finally { Directory.Delete(root, true); }
     }
+
+    [Fact]
+    public void WithTrailingSeparator_Root_IsRoot()
+    {
+        var root = Path.GetPathRoot(Path.GetTempPath())!;
+        Assert.Equal(root, PathUtil.WithTrailingSeparator(root));
+    }
+
+    [WindowsFact]
+    public void WithTrailingSeparator_DriveRoot() => Assert.Equal(@"E:\", PathUtil.WithTrailingSeparator(@"E:\"));
 }

@@ -150,4 +150,70 @@ public class ImageDecoderTests : IDisposable
 
     [Fact]
     public void QualityCache_DefaultPath_IsVersion2() => Assert.EndsWith("kalite-onbellek-2.json", QualityCache.DefaultPath);
+
+    // --- Gözden geçirme düzeltmeleri ---
+
+    static string DikeyHeic => Path.Combine(AppContext.BaseDirectory, "Data", "dikey-irot.heic");
+
+    [Fact]
+    public void Heic_IphonePortrait_RotatedOnce()
+    {
+        // iPhone dikey çekimi: algılayıcı yönünde 400×300, HEIF irot + EXIF yönü 6. libheif irot'u uygular; yön bir daha uygulanmamalı.
+        var o = Scanner.ReadFile(DikeyHeic).Orientation;
+        Assert.Equal(6, o);
+        var img = D(DikeyHeic, orientation: o);
+        Assert.Equal((300, 400), (img.Width, img.Height));
+    }
+
+    [Fact]
+    public void JpegContent_NamedHeic_Decodes()
+    {
+        var img = D(Put("aslinda-jpeg.heic", TestImages.PatternJpeg(320, 240, seed: 3)));
+        Assert.Equal((320, 240), (img.Width, img.Height));
+    }
+
+    [Fact]
+    public void HeicContent_NamedJpg_Decodes()
+    {
+        var img = D(Put("aslinda-heic.jpg", File.ReadAllBytes(Heic)));
+        Assert.Equal((480, 320), (img.Width, img.Height));
+    }
+
+    [Fact]
+    public void Decode_TurkishPath_Heic_Works()
+    {
+        var p = Put(Path.Combine("Fotoğraflar", "Şubat", "İzmir.heic"), File.ReadAllBytes(Heic));
+        Assert.Equal(480, D(p, maxWidth: 256).Width + 224);
+    }
+}
+
+/// <summary>Magick çözmeleri: geçici kopya yok, eşzamanlılık sınırlı (öbür testlerle aynı anda koşmaz).</summary>
+[Collection("Bellek")]
+public class ImageDecoderResourceTests : IDisposable
+{
+    readonly string _tmp = Path.Combine(Path.GetTempPath(), "fd_decres_" + Guid.NewGuid().ToString("N"));
+    public ImageDecoderResourceTests() => Directory.CreateDirectory(_tmp);
+    public void Dispose() { try { Directory.Delete(_tmp, true); } catch { } }
+
+    [Fact]
+    public void Heic_Decode_WritesNoTempCopy()
+    {
+        var heic = Path.Combine(AppContext.BaseDirectory, "Data", "kucuk.heic");
+        int created = 0;
+        using var w = new FileSystemWatcher(Path.GetTempPath()) { IncludeSubdirectories = false, EnableRaisingEvents = true };
+        w.Created += (_, e) => { if (Path.GetFileName(e.FullPath).StartsWith("magick", StringComparison.OrdinalIgnoreCase)) Interlocked.Increment(ref created); };
+        for (int i = 0; i < 3; i++) Assert.NotNull(ImageDecoder.Decode(heic, 1, 256, out _));
+        Thread.Sleep(500); // izleyici olayları geç gelebilir
+        Assert.Equal(0, created);
+    }
+
+    [Fact]
+    public void MagickDecodes_AreLimited()
+    {
+        var p = Path.Combine(_tmp, "buyuk.tif");
+        using (var img = new MagickImage(MagickColors.SteelBlue, 3000, 2000)) { img.Format = MagickFormat.Tiff; img.Write(p); }
+        ImageDecoder.ResetMagickPeak();
+        Parallel.For(0, 8, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i => ImageDecoder.Decode(p, 1, 256, out _));
+        Assert.InRange(ImageDecoder.MagickPeak, 1, ImageDecoder.MagickConcurrency);
+    }
 }

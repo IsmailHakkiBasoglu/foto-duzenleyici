@@ -63,7 +63,7 @@ public class MacTrashTests : IDisposable
     }
 
     [Fact]
-    public void Executor_DefaultRecycle_FailureKeepsFile()
+    public void Executor_SourceNotRecyclable_CopyDone_SourceKept()
     {
         var src = Make(Path.Combine("kaynak", "a.pdf"), "ICERIK");
         var item = new PlanItem
@@ -72,10 +72,16 @@ public class MacTrashTests : IDisposable
             TargetDir = Path.Combine(_tmp, "arsiv"), TargetName = "a.pdf", Action = PlanAction.Move,
         };
 
-        var r = new Executor(Path.Combine(_tmp, "_Gunluk", "j.jsonl"), Executor.RecycleWith(new RefusingBin())).Run(new[] { item });
+        var journal = Path.Combine(_tmp, "_Gunluk", "j.jsonl");
+        var r = new Executor(journal, Executor.RecycleWith(new RefusingBin())).Run(new[] { item });
 
-        Assert.Equal(1, r.Failed);
-        Assert.Contains(r.Errors, e => e.Contains("Çöpe gönderilemedi"));
-        Assert.Equal("ICERIK", File.ReadAllText(src)); // kaynak yerinde
+        // Kopya doğrulandı: iş yapıldı sayılır; kaynak çöpe gidemediği için yerinde kalır ve uyarı yazılır.
+        Assert.Equal((1, 0), (r.Done, r.Failed));
+        Assert.Contains(r.Errors, e => e.Contains("yerinde bırakıldı"));
+        Assert.Equal("ICERIK", File.ReadAllText(src));
+        Assert.Equal("ICERIK", File.ReadAllText(Path.Combine(_tmp, "arsiv", "a.pdf")));
+        var last = Executor.FinalStates(journal).Single();
+        Assert.Equal("Copied", last.State);
+        Assert.True(last.KeepSource); // devamda yeniden denenmez
     }
 }

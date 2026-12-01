@@ -19,10 +19,19 @@ public static class ImageDecoder
 
     internal static bool UsesSkia(string extension) => SkiaExtensions.Contains(extension);
 
+    /// <summary>Aynı anda en fazla bu kadar Magick çözmesi (tam çözünürlükte açar: 96 MP TIFF ~300 MB).</summary>
+    public const int MagickConcurrency = 2;
+    static readonly SemaphoreSlim MagickGate = new(MagickConcurrency, MagickConcurrency);
+    static int _magickNow, _magickPeak;
+    internal static int MagickPeak => _magickPeak;
+    internal static void ResetMagickPeak() => _magickPeak = 0;
+
     /// <summary>
     /// En fazla <paramref name="maxWidth"/> genişlikte çözer (yönden önceki genişlik, WPF'in DecodePixelWidth'i gibi),
-    /// sonra EXIF yönünü uygular. <paramref name="maxWidth"/> ≤ 0 ya da <see cref="int.MaxValue"/>: tam çözünürlük.
-    /// Görüntü büyütülmez. Çözülemezse null ve <paramref name="error"/>.
+    /// sonra EXIF yönünü uygular. HEIC / HEIF'te yön uygulanmaz: libheif kaptaki dönüşümü (irot) zaten uygular, EXIF
+    /// yönü yalnız bilgi amaçlıdır (iPhone dikey çekimi iki kez dönmesin). <paramref name="maxWidth"/> ≤ 0 ya da
+    /// <see cref="int.MaxValue"/>: tam çözünürlük. Görüntü büyütülmez. Uzantı içerikle uyuşmazsa (ör. JPEG içerikli
+    /// <c>.heic</c>) öbür çözücü denenir. Çözülemezse null ve <paramref name="error"/>.
     /// </summary>
     public static DecodedImage? Decode(string path, int orientation, int maxWidth, out string? error)
     {
@@ -30,11 +39,27 @@ public static class ImageDecoder
         try
         {
             if (!File.Exists(path)) { error = "Dosya yok"; return null; }
-            var img = UsesSkia(Path.GetExtension(path)) ? DecodeSkia(path, maxWidth) : DecodeMagick(path, maxWidth);
-            if (img is null) { error = "Çözülemedi"; return null; }
-            return img.Oriented(orientation);
+            bool skiaFirst = UsesSkia(Path.GetExtension(path));
+            var (img, selfOriented) = skiaFirst ? TrySkia(path, maxWidth, ref error) : TryMagick(path, maxWidth, ref error);
+            if (img is null)
+                (img, selfOriented) = skiaFirst ? TryMagick(path, maxWidth, ref error) : TrySkia(path, maxWidth, ref error);
+            if (img is null) { error ??= "Çözülemedi"; return null; }
+            error = null;
+            return selfOriented ? img : img.Oriented(orientation);
         }
         catch (Exception ex) { error = ex.Message; return null; }
+    }
+
+    static (DecodedImage?, bool) TrySkia(string path, int maxWidth, ref string? error)
+    {
+        try { return (DecodeSkia(path, maxWidth), false); }
+        catch (Exception ex) { error ??= ex.Message; return (null, false); }
+    }
+
+    static (DecodedImage?, bool) TryMagick(string path, int maxWidth, ref string? error)
+    {
+        try { return DecodeMagick(path, maxWidth); }
+        catch (Exception ex) { error ??= ex.Message; return (null, false); }
     }
 
     /// <summary>Piksel boyutu (yönsüz); RAW'da algılayıcı boyutu. Okunamazsa null.</summary>
@@ -49,7 +74,7 @@ public static class ImageDecoder
                 return codec is null ? null : (codec.Info.Width, codec.Info.Height);
             }
             using var img = new MagickImage();
-            using (var fs = Open(path)) img.Ping(fs, Settings(path, rawPreview: false));
+            img.Ping(path, Settings(rawPreview: false));
             return ((int)img.Width, (int)img.Height);
         }
         catch (Exception) { return null; }
@@ -93,22 +118,40 @@ public static class ImageDecoder
 
     static bool IsRaw(string path) => FileClassifier.Classify(path) == FileKind.Raw;
 
-    /// <summary>Akıştan okurken biçim uzantıdan söylenir (RAW biçimleri imzadan her zaman tanınmaz).</summary>
-    static MagickReadSettings Settings(string path, bool rawPreview)
+    /// <summary>
+    /// Magick dosyayı yolundan okur: biçimi içerikten (imza) ve uzantıdan kendisi bulur. Akıştan okumak HEIC ve RAW
+    /// için her seferinde geçici klasöre tam bir kopya yazdırıyordu.
+    /// </summary>
+    static MagickReadSettings Settings(bool rawPreview)
     {
         var s = new MagickReadSettings();
-        if (Enum.TryParse<MagickFormat>(Path.GetExtension(path).TrimStart('.'), ignoreCase: true, out var f)) s.Format = f;
         if (rawPreview) s.SetDefine("dng:read-thumbnail", "true");
         return s;
     }
 
-    static DecodedImage? DecodeMagick(string path, int maxWidth)
+    /// <returns>Görüntü ve kendi yönünü taşıyıp taşımadığı (HEIC / HEIF: libheif irot'u uyguladı).</returns>
+    static (DecodedImage?, bool SelfOriented) DecodeMagick(string path, int maxWidth)
+    {
+        MagickGate.Wait();
+        var now = Interlocked.Increment(ref _magickNow);
+        InterlockedMax(ref _magickPeak, now);
+        try { return DecodeMagickCore(path, maxWidth); }
+        finally { Interlocked.Decrement(ref _magickNow); MagickGate.Release(); }
+    }
+
+    static void InterlockedMax(ref int target, int value)
+    {
+        int cur;
+        while ((cur = Volatile.Read(ref target)) < value && Interlocked.CompareExchange(ref target, value, cur) != cur) { }
+    }
+
+    static (DecodedImage?, bool SelfOriented) DecodeMagickCore(string path, int maxWidth)
     {
         using var img = new MagickImage();
         bool raw = IsRaw(path);
-        using (var fs = Open(path)) img.Read(fs, Settings(path, rawPreview: raw));
-        if (raw && img.Width < RawMinPreviewWidth)
-            using (var fs = Open(path)) img.Read(fs, Settings(path, rawPreview: false));
+        img.Read(path, Settings(rawPreview: raw));
+        if (raw && img.Width < RawMinPreviewWidth) img.Read(path, Settings(rawPreview: false));
+        bool selfOriented = img.Format is MagickFormat.Heic or MagickFormat.Heif or MagickFormat.Avif;
 
         if (img.ColorSpace == ColorSpace.CMYK) img.ColorSpace = ColorSpace.sRGB;
         int tw = TargetWidth((int)img.Width, maxWidth);
@@ -117,6 +160,6 @@ public static class ImageDecoder
             img.FilterType = FilterType.Triangle;
             img.Resize((uint)tw, 0);
         }
-        return new DecodedImage((int)img.Width, (int)img.Height, img.ToByteArray(MagickFormat.Bgra));
+        return (new DecodedImage((int)img.Width, (int)img.Height, img.ToByteArray(MagickFormat.Bgra)), selfOriented);
     }
 }

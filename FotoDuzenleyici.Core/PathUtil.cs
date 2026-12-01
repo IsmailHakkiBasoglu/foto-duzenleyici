@@ -7,8 +7,11 @@ namespace FotoDuzenleyici.Core;
 public static class PathUtil
 {
     /// <summary>Tam yol, sonunda tek bir ayırıcıyla (<c>D:\Arsiv\</c>, <c>/Volumes/Arsiv/</c>).</summary>
-    public static string WithTrailingSeparator(string dir) =>
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)) + Path.DirectorySeparatorChar;
+    public static string WithTrailingSeparator(string dir)
+    {
+        var full = Path.GetFullPath(dir); // kök (E:\, /) zaten ayırıcıyla biter; ikinci kez eklenmez
+        return Path.EndsInDirectorySeparator(full) ? full : full + Path.DirectorySeparatorChar;
+    }
 
     /// <summary><paramref name="path"/>, <paramref name="dir"/>'in kendisi ya da içinde mi. <c>Arsiv2</c>, <c>Arsiv</c>'in içinde değildir.</summary>
     public static bool IsUnder(string path, string dir)
