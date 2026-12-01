@@ -27,7 +27,7 @@ public static class SameFrameFinder
     {
         // Birebir kopyalar zaten _Tekrarlar'a gider; onları ayrıca önermeye gerek yok.
         var copies = dupGroups.SelectMany(g => g.Copies).ToHashSet();
-        var ignore = ignoreFolders.Select(f => Path.GetFullPath(f).TrimEnd('\\') + "\\").ToList();
+        var ignore = ignoreFolders.Select(f => PathUtil.WithTrailingSeparator(f)).ToList();
 
         // Yalnızca fotoğraflar: RAW + JPG eşi aynı anı taşır ama iki ayrı dosyadır, videolar da kare değildir.
         var candidates = files.Where(f => f.Kind == FileKind.Photo && f.DateSource == DateSource.Exif

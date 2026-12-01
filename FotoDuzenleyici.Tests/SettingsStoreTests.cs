@@ -17,7 +17,7 @@ public class SettingsStoreTests : IDisposable
             SourceFolder = SourceFolderMode.SubFolder, RenameWithDate = true, AppendSourceToName = true,
             SeparateRawFolder = false, Theme = "Koyu", RecycleSource = false,
         };
-        s.AddRecent(new[] { @"D:\a", @"E:\b" }, @"D:\Arsiv", new DateTime(2026, 11, 7, 10, 0, 0));
+        s.AddRecent(new[] { TestPaths.W(@"D:\a"), TestPaths.W(@"E:\b") }, TestPaths.W(@"D:\Arsiv"), new DateTime(2026, 11, 7, 10, 0, 0));
         var store = new JsonSettingsStore(FilePath);
         store.Save(s);
 
@@ -30,8 +30,8 @@ public class SettingsStoreTests : IDisposable
         Assert.Equal("Koyu", back.Theme);
         Assert.False(back.RecycleSource);
         var r = Assert.Single(back.Recent);
-        Assert.Equal(new[] { @"D:\a", @"E:\b" }, r.Sources);
-        Assert.Equal(@"D:\Arsiv", r.Archive);
+        Assert.Equal(new[] { TestPaths.W(@"D:\a"), TestPaths.W(@"E:\b") }, r.Sources);
+        Assert.Equal(TestPaths.W(@"D:\Arsiv"), r.Archive);
         Assert.Equal(new DateTime(2026, 11, 7, 10, 0, 0), r.Used);
     }
 
@@ -63,12 +63,12 @@ public class SettingsStoreTests : IDisposable
     {
         var s = new AppSettings();
         var t = new DateTime(2026, 1, 1);
-        for (int i = 0; i < 6; i++) s.AddRecent(new[] { $@"D:\k{i}" }, @"D:\Arsiv", t.AddDays(i));
+        for (int i = 0; i < 6; i++) s.AddRecent(new[] { TestPaths.W($@"D:\k{i}") }, TestPaths.W(@"D:\Arsiv"), t.AddDays(i));
         Assert.Equal(5, s.Recent.Count);
-        Assert.Equal(@"D:\k5", s.Recent[0].Sources[0]);
+        Assert.Equal(TestPaths.W(@"D:\k5"), s.Recent[0].Sources[0]);
 
-        s.AddRecent(new[] { @"D:\x", @"D:\y" }, @"D:\Arsiv", t.AddDays(10));
-        s.AddRecent(new[] { @"d:\Y\", @"D:\X" }, @"d:\arsiv", t.AddDays(11));
+        s.AddRecent(new[] { TestPaths.W(@"D:\x"), TestPaths.W(@"D:\y") }, TestPaths.W(@"D:\Arsiv"), t.AddDays(10));
+        s.AddRecent(new[] { TestPaths.W(@"d:\Y\"), TestPaths.W(@"D:\X") }, TestPaths.W(@"d:\arsiv"), t.AddDays(11));
         Assert.Equal(5, s.Recent.Count);
         Assert.Single(s.Recent, r => r.Sources.Count == 2);
         Assert.Equal(t.AddDays(11), s.Recent[0].Used);

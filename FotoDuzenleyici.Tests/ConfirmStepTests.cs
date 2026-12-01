@@ -12,10 +12,10 @@ public class ConfirmStepTests : IDisposable
     public void Dispose() { try { Directory.Delete(_tmp, true); } catch { } }
     string Archive => Path.Combine(_tmp, "arsiv");
 
-    static PlanItem Item(PlanAction a, long size, string src = @"C:\k\x.jpg") => new()
+    static PlanItem Item(PlanAction a, long size, string? src = null) => new()
     {
-        File = new MediaFile { Path = src, Size = size, Kind = FileKind.Photo },
-        Action = a, TargetDir = @"C:\hedef", TargetName = "x.jpg",
+        File = new MediaFile { Path = src ?? TestPaths.W(@"C:\k\x.jpg"), Size = size, Kind = FileKind.Photo },
+        Action = a, TargetDir = TestPaths.W(@"C:\hedef"), TargetName = "x.jpg",
     };
 
     Plan Plan(params PlanItem[] items) { var p = new Plan(); p.Items.AddRange(items); return p; }
@@ -30,7 +30,7 @@ public class ConfirmStepTests : IDisposable
     {
         var j = Path.Combine(Archive, "_Gunluk", "islem-1.jsonl");
         Directory.CreateDirectory(Path.GetDirectoryName(j)!);
-        File.WriteAllText(j, JsonSerializer.Serialize(new JournalEntry { Source = @"C:\k\a.jpg", Target = Path.Combine(Archive, "a.jpg"), State = "Planned" }) + "\n");
+        File.WriteAllText(j, JsonSerializer.Serialize(new JournalEntry { Source = TestPaths.W(@"C:\k\a.jpg"), Target = Path.Combine(Archive, "a.jpg"), State = "Planned" }) + "\n");
     }
 
     [Fact]
@@ -101,8 +101,8 @@ public class ConfirmStepTests : IDisposable
     [Fact]
     public void OtherDrive_ListsSourcesOnDifferentRoot()
     {
-        var vm = Vm(sources: new[] { @"E:\DCIM", @"D:\a", @"e:\Baska" }, archive: @"D:\Arsiv");
-        Assert.Equal(new[] { @"E:\DCIM", @"e:\Baska" }, vm.OtherDriveSources);
+        var vm = Vm(sources: new[] { TestPaths.W(@"E:\DCIM"), TestPaths.W(@"D:\a"), TestPaths.W(@"e:\Baska") }, archive: TestPaths.W(@"D:\Arsiv"));
+        Assert.Equal(new[] { TestPaths.W(@"E:\DCIM"), TestPaths.W(@"e:\Baska") }, vm.OtherDriveSources);
     }
 
     [Fact]

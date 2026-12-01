@@ -113,14 +113,14 @@ public class IntegrationTests : IDisposable
         var canon2 = TestMedia.Jpeg("Canon", new DateTime(2024, 3, 11, 14, 0, 0));
         var files = new List<Original>
         {
-            Put(@"canon\IMG_0001.JPG", TestMedia.Jpeg("Canon", new DateTime(2024, 3, 10, 9, 0, 0)), old, old),
-            Put(@"canon\IMG_0002.JPG", canon2, old, old),
-            Put(@"fuji\DSCF0001.JPG", TestMedia.Jpeg("FUJIFILM", new DateTime(2024, 4, 2, 18, 0, 0)), old, old),
+            Put(TestPaths.W(@"canon\IMG_0001.JPG"), TestMedia.Jpeg("Canon", new DateTime(2024, 3, 10, 9, 0, 0)), old, old),
+            Put(TestPaths.W(@"canon\IMG_0002.JPG"), canon2, old, old),
+            Put(TestPaths.W(@"fuji\DSCF0001.JPG"), TestMedia.Jpeg("FUJIFILM", new DateTime(2024, 4, 2, 18, 0, 0)), old, old),
             // Aynı ad, farklı içerik: biri tarih önekiyle adlanmalı.
-            Put(@"fuji\IMG_0001.JPG", TestMedia.Jpeg("FUJIFILM", new DateTime(2024, 3, 10, 10, 0, 0)), old, old),
+            Put(TestPaths.W(@"fuji\IMG_0001.JPG"), TestMedia.Jpeg("FUJIFILM", new DateTime(2024, 3, 10, 10, 0, 0)), old, old),
             // Birebir kopya (sonradan kopyalanmış: daha yeni oluşturma tarihi) → _Tekrarlar
-            Put(@"yedek\kopya.JPG", canon2, old.AddYears(1), old),
-            Put(@"video\MVI_0001.MP4", TestMedia.Mp4(videoUtc), old, old),
+            Put(TestPaths.W(@"yedek\kopya.JPG"), canon2, old.AddYears(1), old),
+            Put(TestPaths.W(@"video\MVI_0001.MP4"), TestMedia.Mp4(videoUtc), old, old),
         };
         var dupCopy = files[4];
 
@@ -137,10 +137,10 @@ public class IntegrationTests : IDisposable
         Assert.Empty(Directory.GetFiles(_src, "*", SearchOption.AllDirectories));
         Assert.Equal(files.Count, Directory.GetFiles(_bin).Length);
         var placed = Directory.GetFiles(_dest, "*", SearchOption.AllDirectories)
-            .Where(p => !p.Contains(@"\_Gunluk\")).ToList();
+            .Where(p => !p.Contains(TestPaths.W(@"\_Gunluk\"))).ToList();
         Assert.Equal(files.Count, placed.Count);
 
-        string Month(DateTime d) => $@"\{d:yyyy-MM}\{d:yyyy-MM}-";
+        string Month(DateTime d) => TestPaths.W($@"\{d:yyyy-MM}\{d:yyyy-MM}-");
         string TargetOf(Original o) => plan.Items.Single(i => i.File.Path == o.Path).TargetPath;
         foreach (var o in files)
         {
@@ -151,7 +151,7 @@ public class IntegrationTests : IDisposable
         }
         Assert.Contains(Month(new DateTime(2024, 3, 1)) + "Foto", TargetOf(files[0]));
         Assert.Contains(Month(new DateTime(2024, 4, 1)) + "Foto", TargetOf(files[2]));
-        Assert.Contains(@"\_Tekrarlar\", TargetOf(dupCopy));
+        Assert.Contains(TestPaths.W(@"\_Tekrarlar\"), TargetOf(dupCopy));
         Assert.Contains(Month(Scanner.UtcToLocal(videoUtc)) + "Video", TargetOf(files[5]));
         Assert.Equal(2, placed.Count(p => Path.GetFileName(p).EndsWith("IMG_0001.JPG")));
         Assert.Contains(placed, p => Path.GetFileName(p).StartsWith("2024-03-10 "));
@@ -171,7 +171,7 @@ public class IntegrationTests : IDisposable
             Assert.Equal(o.Modified, File.GetLastWriteTime(o.Path));
             Assert.Equal(o.Created, File.GetCreationTime(o.Path));
         }
-        Assert.Empty(Directory.GetFiles(_dest, "*", SearchOption.AllDirectories).Where(p => !p.Contains(@"\_Gunluk\")));
+        Assert.Empty(Directory.GetFiles(_dest, "*", SearchOption.AllDirectories).Where(p => !p.Contains(TestPaths.W(@"\_Gunluk\"))));
         Assert.Empty(Directory.GetFiles(_src, "*.geri_tmp", SearchOption.AllDirectories));
     }
 }

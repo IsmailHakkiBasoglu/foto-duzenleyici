@@ -9,13 +9,13 @@ namespace FotoDuzenleyici.Core;
 public static class RawJpgPairs
 {
     // Uygulamanın "RAW ayrı klasör" seçeneğiyle açtığı klasör: 2026-01\2026-01-Raw (altında kaynak klasörü olabilir).
-    static readonly Regex RawFolder = new(@"\\(\d{4}-\d{2})-Raw(?=\\|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    static readonly Regex RawFolder = new(@"[\\/](\d{4}-\d{2})-Raw(?=[\\/]|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>Eş anahtarı: klasör + ad. Düzenli arşivde -Raw klasörü kardeşi -Foto klasörüyle aynı sayılır.</summary>
     static string Key(MediaFile f)
     {
         var dir = Path.GetDirectoryName(Path.GetFullPath(f.Path))!;
-        if (f.Kind == FileKind.Raw) dir = RawFolder.Replace(dir, @"\$1-Foto");
+        if (f.Kind == FileKind.Raw) dir = RawFolder.Replace(dir, m => m.Value[0] + m.Groups[1].Value + "-Foto");
         return Path.Combine(dir, Path.GetFileNameWithoutExtension(f.Path));
     }
 

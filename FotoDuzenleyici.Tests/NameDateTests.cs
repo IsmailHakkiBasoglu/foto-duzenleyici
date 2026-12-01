@@ -8,9 +8,9 @@ public class NameDateTests
 {
     static string Target(string name, DateTime taken, string? source = null, bool date = true, bool appendSource = false)
     {
-        var f = new MediaFile { Path = @"C:\gelen\" + name, Kind = FileKind.Photo, Taken = taken, Source = source };
+        var f = new MediaFile { Path = TestPaths.W(@"C:\gelen\") + name, Kind = FileKind.Photo, Taken = taken, Source = source };
         var plan = Planner.Build(new[] { f }, new List<DuplicateGroup>(),
-            new PlanOptions { DestinationRoot = @"Z:\out_yok", RenameWithDate = date, AppendSourceToName = appendSource });
+            new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out_yok"), RenameWithDate = date, AppendSourceToName = appendSource });
         return plan.Items[0].TargetName;
     }
 

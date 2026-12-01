@@ -29,8 +29,8 @@ public class EngineTests : IDisposable
     public void SameNameDifferentContent_BothKept_WithDatePrefix()
     {
         var t = new DateTime(2026, 1, 15, 10, 0, 0);
-        Make(@"src\a\IMG_0001.pdf", "AAA", t);
-        Make(@"src\b\IMG_0001.pdf", "BBBB", t);
+        Make(TestPaths.W(@"src\a\IMG_0001.pdf"), "AAA", t);
+        Make(TestPaths.W(@"src\b\IMG_0001.pdf"), "BBBB", t);
         var (files, dups) = ScanAll(Path.Combine(_tmp, "src"));
         var plan = Planner.Build(files, dups, new PlanOptions { DestinationRoot = Path.Combine(_tmp, "out") });
         Assert.Empty(dups);
@@ -43,8 +43,8 @@ public class EngineTests : IDisposable
     public void IdenticalContent_GoesToDuplicates()
     {
         var t = new DateTime(2026, 1, 15);
-        Make(@"src\a\x.pdf", "SAME", t);
-        Make(@"src\b\y.pdf", "SAME", t.AddDays(1));
+        Make(TestPaths.W(@"src\a\x.pdf"), "SAME", t);
+        Make(TestPaths.W(@"src\b\y.pdf"), "SAME", t.AddDays(1));
         var (files, dups) = ScanAll(Path.Combine(_tmp, "src"));
         var plan = Planner.Build(files, dups, new PlanOptions { DestinationRoot = Path.Combine(_tmp, "out") });
         Assert.Single(dups);
@@ -56,7 +56,7 @@ public class EngineTests : IDisposable
     public void Executor_CopiesVerifies_PreservesTimestamps_AndUndoRestores()
     {
         var t = new DateTime(2024, 5, 6, 7, 8, 9);
-        var src = Make(@"src\doc.pdf", "HELLO WORLD", t);
+        var src = Make(TestPaths.W(@"src\doc.pdf"), "HELLO WORLD", t);
         var (files, dups) = ScanAll(Path.Combine(_tmp, "src"));
         var plan = Planner.Build(files, dups, new PlanOptions { DestinationRoot = Path.Combine(_tmp, "out") });
         var journal = Path.Combine(_tmp, "j.jsonl");
@@ -73,7 +73,7 @@ public class EngineTests : IDisposable
     [Fact]
     public void Executor_NeverOverwritesExistingTarget()
     {
-        Make(@"src\doc.pdf", "NEW", new DateTime(2024, 5, 6));
+        Make(TestPaths.W(@"src\doc.pdf"), "NEW", new DateTime(2024, 5, 6));
         var (files, dups) = ScanAll(Path.Combine(_tmp, "src"));
         var plan = Planner.Build(files, dups, new PlanOptions { DestinationRoot = Path.Combine(_tmp, "out") });
         Directory.CreateDirectory(plan.Items[0].TargetDir);
@@ -94,9 +94,9 @@ public class EngineTests : IDisposable
 
     List<PlanItem> OrganizeThenRescan(PlanOptions opt, Func<string, string> pathStyle)
     {
-        Make(@"src\a\IMG_0001.pdf", "AAA", new DateTime(2026, 1, 15, 10, 0, 0));
-        Make(@"src\b\IMG_0001.pdf", "BBBB", new DateTime(2026, 1, 15, 11, 0, 0));
-        Make(@"src\c\kopya.pdf", "AAA", new DateTime(2026, 1, 16));
+        Make(TestPaths.W(@"src\a\IMG_0001.pdf"), "AAA", new DateTime(2026, 1, 15, 10, 0, 0));
+        Make(TestPaths.W(@"src\b\IMG_0001.pdf"), "BBBB", new DateTime(2026, 1, 15, 11, 0, 0));
+        Make(TestPaths.W(@"src\c\kopya.pdf"), "AAA", new DateTime(2026, 1, 16));
         var (files, dups) = ScanAll(Path.Combine(_tmp, "src"));
         var plan = Planner.Build(files, dups, opt);
         var r = new Executor(Path.Combine(_tmp, "j.jsonl")).Run(plan.Items, recycleSource: false);
@@ -130,11 +130,11 @@ public class EngineTests : IDisposable
     {
         var f = new MediaFile
         {
-            Path = $@"Z:\out\2026-01\2026-01-Foto\{name}", Kind = FileKind.Photo,
+            Path = TestPaths.W($@"Z:\out\2026-01\2026-01-Foto\{name}"), Kind = FileKind.Photo,
             Taken = new DateTime(2026, 1, 3, 10, 15, 0), Source = "Fuji",
         };
         var plan = Planner.Build(new[] { f }, new List<DuplicateGroup>(),
-            new PlanOptions { DestinationRoot = @"Z:\out", RenameWithDate = true, AppendSourceToName = true });
+            new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out"), RenameWithDate = true, AppendSourceToName = true });
         Assert.Equal(PlanAction.AlreadyInPlace, plan.Items[0].Action);
         Assert.Equal(name, plan.Items[0].TargetName);
     }
@@ -144,11 +144,11 @@ public class EngineTests : IDisposable
     {
         var f = new MediaFile
         {
-            Path = @"Z:\out\2026-01\2026-01-Foto\DSCF0002.JPG", Kind = FileKind.Photo,
+            Path = TestPaths.W(@"Z:\out\2026-01\2026-01-Foto\DSCF0002.JPG"), Kind = FileKind.Photo,
             Taken = new DateTime(2026, 1, 3, 10, 15, 0), Source = "Fuji",
         };
         var plan = Planner.Build(new[] { f }, new List<DuplicateGroup>(),
-            new PlanOptions { DestinationRoot = @"Z:\out", RenameWithDate = true, AppendSourceToName = true });
+            new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out"), RenameWithDate = true, AppendSourceToName = true });
         Assert.Equal("2026-01-03 DSCF0002 Fuji.JPG", plan.Items[0].TargetName);
     }
 
@@ -156,7 +156,7 @@ public class EngineTests : IDisposable
     public void Duplicate_KeeperIsTheOrganizedCopy_EvenIfNewer()
     {
         var old = new DateTime(2020, 1, 1);
-        Make(@"a_yeni\x.pdf", "SAME", old);
+        Make(TestPaths.W(@"a_yeni\x.pdf"), "SAME", old);
         var (files, dups) = ScanAll(Path.Combine(_tmp, "a_yeni"));
         var dest = Path.Combine(_tmp, "z_out");
         var placed = Planner.Build(files, dups, new PlanOptions { DestinationRoot = dest }).Items[0];
@@ -174,12 +174,12 @@ public class EngineTests : IDisposable
     [Fact]
     public void SourceSubfolder_Option_AddsLevel()
     {
-        var f = new MediaFile { Path = @"C:\x\DSCF0001.JPG", Kind = FileKind.Photo, Taken = new DateTime(2026, 1, 3), Source = "Fuji" };
+        var f = new MediaFile { Path = TestPaths.W(@"C:\x\DSCF0001.JPG"), Kind = FileKind.Photo, Taken = new DateTime(2026, 1, 3), Source = "Fuji" };
         var on = Planner.Build(new[] { f }, new List<DuplicateGroup>(),
-            new PlanOptions { DestinationRoot = @"Z:\out", SourceFolder = SourceFolderMode.SubFolder });
-        var off = Planner.Build(new[] { f }, new List<DuplicateGroup>(), new PlanOptions { DestinationRoot = @"Z:\out" });
-        Assert.Equal(@"Z:\out\2026-01\2026-01-Foto\2026-01-Fuji", on.Items[0].TargetDir);
-        Assert.Equal(@"Z:\out\2026-01\2026-01-Foto", off.Items[0].TargetDir);
+            new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out"), SourceFolder = SourceFolderMode.SubFolder });
+        var off = Planner.Build(new[] { f }, new List<DuplicateGroup>(), new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out") });
+        Assert.Equal(TestPaths.W(@"Z:\out\2026-01\2026-01-Foto\2026-01-Fuji"), on.Items[0].TargetDir);
+        Assert.Equal(TestPaths.W(@"Z:\out\2026-01\2026-01-Foto"), off.Items[0].TargetDir);
     }
 
     static readonly TimeZoneInfo Turkey = TimeZoneInfo.CreateCustomTimeZone("TR", TimeSpan.FromHours(3), "TR", "TR");
@@ -213,11 +213,11 @@ public class EngineTests : IDisposable
     {
         var f = new MediaFile
         {
-            Path = @"Z:\out\2023-03\2023-03-Video\" + name, Kind = FileKind.Video,
+            Path = TestPaths.W(@"Z:\out\2023-03\2023-03-Video\") + name, Kind = FileKind.Video,
             Taken = new DateTime(2023, 3, 20, 0, 45, 0), DateSource = DateSource.VideoMetadata,
         };
         var plan = Planner.Build(new[] { f }, new List<DuplicateGroup>(),
-            new PlanOptions { DestinationRoot = @"Z:\out", RenameWithDate = true });
+            new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out"), RenameWithDate = true });
         Assert.Equal(expected, plan.Items[0].TargetName);
     }
 
@@ -238,9 +238,9 @@ public class EngineTests : IDisposable
     (List<PlanItem> items, string journal) PlanThree()
     {
         var t = new DateTime(2024, 5, 6, 7, 8, 9);
-        Make(@"src\a.pdf", "AAA", t);
-        Make(@"src\b.pdf", "BBBB", t);
-        Make(@"src\c.pdf", "CCCCC", t);
+        Make(TestPaths.W(@"src\a.pdf"), "AAA", t);
+        Make(TestPaths.W(@"src\b.pdf"), "BBBB", t);
+        Make(TestPaths.W(@"src\c.pdf"), "CCCCC", t);
         var (files, dups) = ScanAll(Path.Combine(_tmp, "src"));
         var dest = Path.Combine(_tmp, "out");
         var plan = Planner.Build(files, dups, new PlanOptions { DestinationRoot = dest });

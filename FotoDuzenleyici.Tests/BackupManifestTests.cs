@@ -22,14 +22,14 @@ public class BackupManifestTests : IDisposable
     public void SaveLoad_RoundTrips_CaseInsensitive()
     {
         var m = BackupManifest.Load(_tmp);
-        var e = new BackupEntry(@"a\B.jpg", 123, new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), "abc",
+        var e = new BackupEntry(TestPaths.W(@"a\B.jpg"), 123, new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc), "abc",
             new DateTime(2026, 11, 7, 10, 0, 0, DateTimeKind.Utc));
         m.Set(e);
         m.Save();
 
         var again = BackupManifest.Load(_tmp);
         Assert.Equal(1, again.Count);
-        Assert.True(again.TryGet(@"A\b.JPG", out var got));
+        Assert.True(again.TryGet(TestPaths.W(@"A\b.JPG"), out var got));
         Assert.Equal(e, got);
     }
 

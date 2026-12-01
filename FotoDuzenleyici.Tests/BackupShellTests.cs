@@ -58,8 +58,8 @@ public class BackupShellTests : IDisposable
     [Fact]
     public void Home_LastBackup_Exposed()
     {
-        _f.Settings.Stored.LastBackup = new BackupPair(@"C:\a", @"F:\y", false, DateTime.Now);
-        Assert.Equal(@"F:\y", new HomeViewModel(_f.Settings.Stored).LastBackup!.Backup);
+        _f.Settings.Stored.LastBackup = new BackupPair(TestPaths.W(@"C:\a"), TestPaths.W(@"F:\y"), false, DateTime.Now);
+        Assert.Equal(TestPaths.W(@"F:\y"), new HomeViewModel(_f.Settings.Stored).LastBackup!.Backup);
     }
 
     [Fact]

@@ -78,13 +78,13 @@ public class ReviewBuilderTests : IDisposable
         // Aynı EXIF'li iki kare (aynı kare adayı); biri önceki turda _Benzerler'e ayrılmış. İzi SimilarityScan
         // zaten hesaplamaz; aynı kare araması da onu dışlamalı.
         var a = File("a.jpg");
-        var b = File(@"_Benzerler\2024-03\tatil.jpg", seed: 2);
+        var b = File(TestPaths.W(@"_Benzerler\2024-03\tatil.jpg"), seed: 2);
         foreach (var f in new[] { a, b }) { f.Make = "Canon"; f.Model = "EOS 250D"; f.DateSource = DateSource.Exif; }
         var prints = new Dictionary<MediaFile, ImagePrint> { [a] = new(Base, Gray) };
         Assert.Empty(Similar(new() { a, b }, prints));
 
         // Karşı sınama: park klasöründe olmasa aynı kare grubu olurdu.
-        var c = File(@"baska\tatil.jpg", seed: 2);
+        var c = File(TestPaths.W(@"baska\tatil.jpg"), seed: 2);
         c.Make = "Canon"; c.Model = "EOS 250D"; c.DateSource = DateSource.Exif;
         Assert.Single(Similar(new() { a, c }, prints));
     }

@@ -14,7 +14,7 @@ public class SimilarGroupStateTests : IDisposable
 
     static MediaFile Photo(string name) => new()
     {
-        Path = @"C:\f\" + name, Kind = FileKind.Photo, Size = 1000, Taken = new DateTime(2024, 3, 10, 9, 15, 30),
+        Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo, Size = 1000, Taken = new DateTime(2024, 3, 10, 9, 15, 30),
         DateSource = DateSource.Exif, Make = "Canon", Model = "EOS 250D", Width = 6000, Height = 4000,
     };
 

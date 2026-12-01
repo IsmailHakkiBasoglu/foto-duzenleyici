@@ -42,7 +42,8 @@ public static class Timeline
 
     public static bool IsMonthFolderName(string name) => MonthName.IsMatch(name);
 
-    static bool Counted(string path) => FileClassifier.Classify(path) is FileKind.Photo or FileKind.Raw or FileKind.Video;
+    static bool Counted(string path) =>
+        !PathUtil.IsJunkFile(path) && FileClassifier.Classify(path) is FileKind.Photo or FileKind.Raw or FileKind.Video;
 
     /// <summary>Kökün doğrudan altında en az bir ay klasörü varsa klasör adları, yoksa çekim tarihi.</summary>
     public static TimelineMethod DefaultMethod(string root)
@@ -177,13 +178,13 @@ public static class Timeline
         }
     }
 
-    /// <summary><see cref="Scanner"/> ile aynı kural: bağlantı noktaları ve gizli+sistem klasörler izlenmez.</summary>
+    /// <summary><see cref="Scanner"/> ile aynı kural: <see cref="PathUtil.SkipDirectory"/>.</summary>
     static bool Skipped(string dir, TimelineResult r)
     {
         try
         {
             var a = File.GetAttributes(dir);
-            return a.HasFlag(FileAttributes.ReparsePoint) || (a.HasFlag(FileAttributes.Hidden) && a.HasFlag(FileAttributes.System));
+            return PathUtil.SkipDirectory(dir, a);
         }
         catch (Exception ex) { lock (r.Errors) r.Errors.Add($"{dir}: {ex.Message}"); return true; }
     }

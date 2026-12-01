@@ -16,8 +16,8 @@ public class ReviewFinalFixTests : IDisposable
 
     static PlanItem Item(PlanAction a, long size) => new()
     {
-        File = new MediaFile { Path = @"C:\k\" + Guid.NewGuid().ToString("N") + ".jpg", Size = size, Kind = FileKind.Photo },
-        Action = a, TargetDir = @"D:\Arsiv\x", TargetName = "x.jpg",
+        File = new MediaFile { Path = TestPaths.W(@"C:\k\") + Guid.NewGuid().ToString("N") + ".jpg", Size = size, Kind = FileKind.Photo },
+        Action = a, TargetDir = TestPaths.W(@"D:\Arsiv\x"), TargetName = "x.jpg",
     };
 
     // Önemli 1: _Benzerler ve _Kusurlu'ya gidenler de kopyalanır; yer hesabına girmeli.
@@ -36,7 +36,7 @@ public class ReviewFinalFixTests : IDisposable
 
     static MediaFile Photo(string name, int day) => new()
     {
-        Path = @"C:\f\" + name, Kind = FileKind.Photo, Taken = new DateTime(2024, 3, day), DateSource = DateSource.Exif,
+        Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo, Taken = new DateTime(2024, 3, day), DateSource = DateSource.Exif,
     };
 
     FlawedReviewViewModel Flawed(out int[] changed)
@@ -103,8 +103,8 @@ public class ReviewFinalFixTests : IDisposable
 
     async Task<(ShellViewModel Shell, OrganizeFlowViewModel Flow, string Small)> ShellScanned()
     {
-        Put(@"kaynak\IMG_0001.JPG", TestImages.PatternJpeg(1200, 800, 5, 95));
-        var small = Put(@"kaynak\WhatsApp Image 2024-03-10.jpeg", TestImages.PatternJpeg(400, 267, 5, 60));
+        Put(TestPaths.W(@"kaynak\IMG_0001.JPG"), TestImages.PatternJpeg(1200, 800, 5, 95));
+        var small = Put(TestPaths.W(@"kaynak\WhatsApp Image 2024-03-10.jpeg"), TestImages.PatternJpeg(400, 267, 5, 60));
         Directory.CreateDirectory(Path.Combine(_tmp, "arsiv"));
         _f.Settings.Stored.AddRecent(new[] { Path.Combine(_tmp, "kaynak") }, Path.Combine(_tmp, "arsiv"), DateTime.Now);
         var shell = new ShellViewModel(_f.Services);

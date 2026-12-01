@@ -27,7 +27,7 @@ public sealed record PlanSummary(int MoveCount, long MoveBytes, int InPlace, int
     static bool IsUndated(PlanItem i, PlanOptions opt)
     {
         var rel = Path.GetRelativePath(opt.DestinationRoot, i.TargetDir);
-        var first = rel.Split('\\', '/')[0];
+        var first = rel.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
         return first.Equals(opt.UndatedFolderName, StringComparison.OrdinalIgnoreCase);
     }
 }

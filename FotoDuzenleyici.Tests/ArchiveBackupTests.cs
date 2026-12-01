@@ -53,8 +53,8 @@ public class ArchiveBackupTests : IDisposable
     [Fact]
     public void FirstRun_CopiesAll_WithHashesAndTimes()
     {
-        var a = Arc(@"2024-01\2024-01-Foto\a.jpg", "aaaa");
-        var b = Arc(@"2024-02\b.mp4", "bbbbbbbb");
+        var a = Arc(TestPaths.W(@"2024-01\2024-01-Foto\a.jpg"), "aaaa");
+        var b = Arc(TestPaths.W(@"2024-02\b.mp4"), "bbbbbbbb");
         File.SetLastWriteTimeUtc(a, new DateTime(2024, 1, 5, 10, 0, 0, DateTimeKind.Utc));
 
         var r = Run();
@@ -63,10 +63,10 @@ public class ArchiveBackupTests : IDisposable
         Assert.Equal(2, r.New);
         Assert.Equal(12, r.BytesCopied);
         Assert.Empty(r.Errors);
-        Assert.Equal("aaaa", File.ReadAllText(Bak(@"2024-01\2024-01-Foto\a.jpg")));
-        Assert.Equal(File.GetLastWriteTimeUtc(a), File.GetLastWriteTimeUtc(Bak(@"2024-01\2024-01-Foto\a.jpg")));
+        Assert.Equal("aaaa", File.ReadAllText(Bak(TestPaths.W(@"2024-01\2024-01-Foto\a.jpg"))));
+        Assert.Equal(File.GetLastWriteTimeUtc(a), File.GetLastWriteTimeUtc(Bak(TestPaths.W(@"2024-01\2024-01-Foto\a.jpg"))));
         var m = BackupManifest.Load(_bak);
-        Assert.True(m.TryGet(@"2024-02\b.mp4", out var e));
+        Assert.True(m.TryGet(TestPaths.W(@"2024-02\b.mp4"), out var e));
         Assert.Equal(DuplicateFinder.Hash(b).ToLowerInvariant(), e.Sha256);
         Assert.Equal(8, e.Size);
     }
@@ -75,7 +75,7 @@ public class ArchiveBackupTests : IDisposable
     public void SecondRun_SkipsUnchanged()
     {
         Arc("a.jpg", "aaaa");
-        Arc(@"x\b.jpg", "bb");
+        Arc(TestPaths.W(@"x\b.jpg"), "bb");
         Run();
         var r = Run();
         Assert.Equal(0, r.New);
@@ -86,18 +86,18 @@ public class ArchiveBackupTests : IDisposable
     [Fact]
     public void ChangedFile_OldVersionMovedToDatedFolder_SecondChangeSameDayGetsSuffix()
     {
-        Arc(@"alt\a.jpg", "v1");
+        Arc(TestPaths.W(@"alt\a.jpg"), "v1");
         Run();
-        Arc(@"alt\a.jpg", "v2-uzun");
+        Arc(TestPaths.W(@"alt\a.jpg"), "v2-uzun");
         var r = Run();
         Assert.Equal(1, r.Changed);
-        Assert.Equal("v2-uzun", File.ReadAllText(Bak(@"alt\a.jpg")));
-        Assert.Equal("v1", File.ReadAllText(Bak(@"_EskiSurumler\2026-11-07\alt\a.jpg")));
+        Assert.Equal("v2-uzun", File.ReadAllText(Bak(TestPaths.W(@"alt\a.jpg"))));
+        Assert.Equal("v1", File.ReadAllText(Bak(TestPaths.W(@"_EskiSurumler\2026-11-07\alt\a.jpg"))));
 
-        Arc(@"alt\a.jpg", "v3-daha-uzun");
+        Arc(TestPaths.W(@"alt\a.jpg"), "v3-daha-uzun");
         Run();
-        Assert.Equal("v3-daha-uzun", File.ReadAllText(Bak(@"alt\a.jpg")));
-        Assert.Equal("v2-uzun", File.ReadAllText(Bak(@"_EskiSurumler\2026-11-07\alt\a (2).jpg")));
+        Assert.Equal("v3-daha-uzun", File.ReadAllText(Bak(TestPaths.W(@"alt\a.jpg"))));
+        Assert.Equal("v2-uzun", File.ReadAllText(Bak(TestPaths.W(@"_EskiSurumler\2026-11-07\alt\a (2).jpg"))));
     }
 
     [Fact]
@@ -116,26 +116,26 @@ public class ArchiveBackupTests : IDisposable
     [Fact]
     public void DuplicatesFolder_SkippedByDefault_IncludedWhenAsked()
     {
-        Arc(@"_Tekrarlar\2024-01\d.jpg", "dd");
+        Arc(TestPaths.W(@"_Tekrarlar\2024-01\d.jpg"), "dd");
         Arc("a.jpg", "aa");
         Run();
-        Assert.False(File.Exists(Bak(@"_Tekrarlar\2024-01\d.jpg")));
+        Assert.False(File.Exists(Bak(TestPaths.W(@"_Tekrarlar\2024-01\d.jpg"))));
 
         var r = Run(opt: new BackupOptions { IncludeDuplicates = true });
         Assert.Equal(1, r.New);
-        Assert.True(File.Exists(Bak(@"_Tekrarlar\2024-01\d.jpg")));
+        Assert.True(File.Exists(Bak(TestPaths.W(@"_Tekrarlar\2024-01\d.jpg"))));
     }
 
     [Fact]
     public void ReservedFolderNamesInArchive_AreSkipped()
     {
-        Arc(@"_EskiSurumler\z.jpg", "z");
-        Arc(@"_Bozuk\y.jpg", "y");
+        Arc(TestPaths.W(@"_EskiSurumler\z.jpg"), "z");
+        Arc(TestPaths.W(@"_Bozuk\y.jpg"), "y");
         Arc("a.jpg", "a");
         var r = Run();
         Assert.Equal(1, r.New);
-        Assert.False(File.Exists(Bak(@"_EskiSurumler\z.jpg")));
-        Assert.False(File.Exists(Bak(@"_Bozuk\y.jpg")));
+        Assert.False(File.Exists(Bak(TestPaths.W(@"_EskiSurumler\z.jpg"))));
+        Assert.False(File.Exists(Bak(TestPaths.W(@"_Bozuk\y.jpg"))));
     }
 
     [Fact]
@@ -169,12 +169,12 @@ public class ArchiveBackupTests : IDisposable
     {
         Arc("a.jpg", "a");
         Directory.CreateDirectory(Bak(ArchiveBackup.TempFolder));
-        File.WriteAllText(Bak(@"_Gecici\0123.part"), "yarım");
+        File.WriteAllText(Bak(TestPaths.W(@"_Gecici\0123.part")), "yarım");
         Directory.CreateDirectory(Bak("eski"));
-        File.WriteAllText(Bak(@"eski\x.jpg.part"), "kullanicinin");
+        File.WriteAllText(Bak(TestPaths.W(@"eski\x.jpg.part")), "kullanicinin");
         Run();
-        Assert.False(File.Exists(Bak(@"_Gecici\0123.part")));
-        Assert.True(File.Exists(Bak(@"eski\x.jpg.part")));
+        Assert.False(File.Exists(Bak(TestPaths.W(@"_Gecici\0123.part"))));
+        Assert.True(File.Exists(Bak(TestPaths.W(@"eski\x.jpg.part"))));
     }
 
     [Fact]
@@ -228,21 +228,21 @@ public class ArchiveBackupTests : IDisposable
         var r = Run();
         Assert.Empty(r.Errors);
         Assert.Equal("v2-uzun", File.ReadAllText(Bak("a.jpg")));
-        Assert.Equal("v1", File.ReadAllText(Bak(@"_EskiSurumler\2026-11-07\a.jpg")));
+        Assert.Equal("v1", File.ReadAllText(Bak(TestPaths.W(@"_EskiSurumler\2026-11-07\a.jpg"))));
     }
 
     [Fact]
     public void Verify_FindsCorruptAndMissing()
     {
         Arc("a.jpg", "aaaa");
-        Arc(@"x\b.jpg", "bb");
+        Arc(TestPaths.W(@"x\b.jpg"), "bb");
         Arc("c.jpg", "cc");
         Arc("d.jpg", "v1");
         Run();
         Arc("d.jpg", "v2-uzun");
         Run(); // _EskiSurumler'e bir dosya düşer; doğrulamada sayılmamalı
         File.WriteAllText(Bak("a.jpg"), "aaXa");
-        File.Delete(Bak(@"x\b.jpg"));
+        File.Delete(Bak(TestPaths.W(@"x\b.jpg")));
         File.WriteAllText(Bak("yabanci.txt"), "?");
 
         var v = New().Verify(_bak);
@@ -250,7 +250,7 @@ public class ArchiveBackupTests : IDisposable
         Assert.Equal(2, v.Ok);
         Assert.Equal(1, v.NotInManifest);
         Assert.Contains(v.Problems, p => p.Entry.Path == "a.jpg" && p.Status == VerifyStatus.Corrupt);
-        Assert.Contains(v.Problems, p => p.Entry.Path == @"x\b.jpg" && p.Status == VerifyStatus.Missing);
+        Assert.Contains(v.Problems, p => p.Entry.Path == TestPaths.W(@"x\b.jpg") && p.Status == VerifyStatus.Missing);
         Assert.Equal(2, v.Problems.Count);
     }
 
@@ -258,10 +258,10 @@ public class ArchiveBackupTests : IDisposable
     public void Repair_MovesCorruptToBozuk_RecopiesMissing_ThenVerifyClean()
     {
         Arc("a.jpg", "aaaa");
-        Arc(@"x\b.jpg", "bb");
+        Arc(TestPaths.W(@"x\b.jpg"), "bb");
         Run();
         File.WriteAllText(Bak("a.jpg"), "aaXa");
-        File.Delete(Bak(@"x\b.jpg"));
+        File.Delete(Bak(TestPaths.W(@"x\b.jpg")));
         var b = New();
         var v = b.Verify(_bak);
 
@@ -270,8 +270,8 @@ public class ArchiveBackupTests : IDisposable
         Assert.Equal(2, r.Repaired);
         Assert.Empty(r.NotRepaired);
         Assert.Equal("aaaa", File.ReadAllText(Bak("a.jpg")));
-        Assert.Equal("bb", File.ReadAllText(Bak(@"x\b.jpg")));
-        Assert.Equal("aaXa", File.ReadAllText(Bak(@"_Bozuk\2026-11-07\a.jpg")));
+        Assert.Equal("bb", File.ReadAllText(Bak(TestPaths.W(@"x\b.jpg"))));
+        Assert.Equal("aaXa", File.ReadAllText(Bak(TestPaths.W(@"_Bozuk\2026-11-07\a.jpg"))));
         var again = b.Verify(_bak);
         Assert.Empty(again.Problems);
         Assert.Equal(2, again.Ok);
@@ -311,13 +311,19 @@ public class ArchiveBackupTests : IDisposable
         Assert.Equal("kullanicinin", File.ReadAllText(Bak("x.jpg.part")));
     }
 
-    [Fact]
+    [WindowsFact]
     public void DriveRoot_IsNormalized_AndNestingDetected()
     {
         Assert.Equal(@"E:\", ArchiveBackup.Norm(@"E:\"));
-        Assert.Equal(@"D:\Arsiv", ArchiveBackup.Norm(@"D:\Arsiv\"));
         Assert.True(ArchiveBackup.Nested(ArchiveBackup.Norm(@"E:\"), ArchiveBackup.Norm(@"E:\Yedek")));
-        Assert.False(ArchiveBackup.Nested(@"D:\Arsiv", @"D:\Arsiv2"));
+    }
+
+    [Fact]
+    public void Norm_TrimsSeparator_AndNestingIsNotPrefix()
+    {
+        Assert.Equal(TestPaths.Abs("Arsiv"), ArchiveBackup.Norm(TestPaths.Abs("Arsiv") + Path.DirectorySeparatorChar));
+        Assert.True(ArchiveBackup.Nested(TestPaths.Abs("Arsiv"), TestPaths.Abs("Arsiv", "Yedek")));
+        Assert.False(ArchiveBackup.Nested(TestPaths.Abs("Arsiv"), TestPaths.Abs("Arsiv2")));
     }
 
     [Fact]
@@ -333,7 +339,7 @@ public class ArchiveBackupTests : IDisposable
             r = Run();
         Assert.Single(r.Errors);
         Assert.Equal("v1", File.ReadAllText(Bak("a.jpg")));
-        Assert.False(File.Exists(Bak(@"_EskiSurumler\2026-11-07\a.jpg")));
+        Assert.False(File.Exists(Bak(TestPaths.W(@"_EskiSurumler\2026-11-07\a.jpg"))));
         Assert.Equal("b2-uzun", File.ReadAllText(Bak("b.jpg")));
 
         var again = Run();
@@ -363,8 +369,8 @@ public class ArchiveBackupTests : IDisposable
         Arc(rel, "v2-uzun");
         var r = Run();
         Assert.Empty(r.Errors);
-        Assert.True(Path.Combine(_bak, @"_EskiSurumler\2026-11-07", rel).Length > 260);
-        Assert.Equal("v1", File.ReadAllText(Path.Combine(_bak, @"_EskiSurumler\2026-11-07", rel)));
+        Assert.True(Path.Combine(_bak, TestPaths.W(@"_EskiSurumler\2026-11-07"), rel).Length > 260);
+        Assert.Equal("v1", File.ReadAllText(Path.Combine(_bak, TestPaths.W(@"_EskiSurumler\2026-11-07"), rel)));
     }
 
     [Fact]
@@ -385,25 +391,25 @@ public class ArchiveBackupTests : IDisposable
     [Fact]
     public void IdenticalFileAlreadyInBackup_IsAdopted_NotDuplicated()
     {
-        Arc(@"x\a.jpg", "aynisi");
+        Arc(TestPaths.W(@"x\a.jpg"), "aynisi");
         Directory.CreateDirectory(Bak("x"));
-        File.WriteAllText(Bak(@"x\a.jpg"), "aynisi");
+        File.WriteAllText(Bak(TestPaths.W(@"x\a.jpg")), "aynisi");
         var r = Run();
         Assert.Equal(1, r.New);
         Assert.False(Directory.Exists(Bak("_EskiSurumler")));
-        Assert.True(BackupManifest.Load(_bak).TryGet(@"x\a.jpg", out _));
+        Assert.True(BackupManifest.Load(_bak).TryGet(TestPaths.W(@"x\a.jpg"), out _));
     }
 
-    [Fact]
+    [WindowsFact]
     public void HiddenSystemFolder_IsSkipped()
     {
-        Arc(@"System Volume Information\x.dat", "sistem");
+        Arc(TestPaths.W(@"System Volume Information\x.dat"), "sistem");
         File.SetAttributes(Path.Combine(_arc, "System Volume Information"), FileAttributes.Directory | FileAttributes.Hidden | FileAttributes.System);
         Arc("a.jpg", "a");
         var r = Run();
         Assert.Empty(r.Errors);
         Assert.Equal(1, r.New);
-        Assert.False(File.Exists(Bak(@"System Volume Information\x.dat")));
+        Assert.False(File.Exists(Bak(TestPaths.W(@"System Volume Information\x.dat"))));
     }
 
     [Fact]
@@ -422,7 +428,7 @@ public class ArchiveBackupTests : IDisposable
         Assert.Empty(b.Verify(_bak).Problems);
     }
 
-    [Fact]
+    [WindowsFact]
     public void ManifestLockedMidRun_RecordedAsError_NoCrash()
     {
         for (int i = 0; i < 3; i++) Arc($"f{i}.jpg", "x" + i);

@@ -28,10 +28,10 @@ public class CleanFinalFixTests : IDisposable
     [Fact]
     public async Task Clean_Archive_SkipsOrganizeRejectFolders()
     {
-        var organized = Put(@"arsiv\2024-05\2024-05-Pdf\x.pdf", "ayni", day: 9);
-        Put(@"arsiv\_Tekrarlar\2024-05\x.pdf", "ayni", day: 1);
-        Put(@"arsiv\_Benzerler\2024-05\y.pdf", "y", day: 1);
-        Put(@"arsiv\_Kusurlu\2024-05\z.pdf", "z", day: 1);
+        var organized = Put(TestPaths.W(@"arsiv\2024-05\2024-05-Pdf\x.pdf"), "ayni", day: 9);
+        Put(TestPaths.W(@"arsiv\_Tekrarlar\2024-05\x.pdf"), "ayni", day: 1);
+        Put(TestPaths.W(@"arsiv\_Benzerler\2024-05\y.pdf"), "y", day: 1);
+        Put(TestPaths.W(@"arsiv\_Kusurlu\2024-05\z.pdf"), "z", day: 1);
         _f.Settings.Stored.FindSimilar = false; _f.Settings.Stored.MarkFlawed = false;
         var vm = new OrganizeFlowViewModel(_f.Services, _f.Settings.Stored, FlowKind.Clean);
         vm.Folders.Load(new RecentPair(new List<string> { D("arsiv") }, "", DateTime.Now));
@@ -39,16 +39,16 @@ public class CleanFinalFixTests : IDisposable
         await vm.ScanCommand.ExecuteAsync(null);
 
         Assert.Empty(vm.Review!.Plan.Items);
-        Assert.DoesNotContain(vm.Review.Job.Files, f => f.Path.Contains(@"\_Tekrarlar\") || f.Path.Contains(@"\_Benzerler\") || f.Path.Contains(@"\_Kusurlu\"));
+        Assert.DoesNotContain(vm.Review.Job.Files, f => f.Path.Contains(TestPaths.W(@"\_Tekrarlar\")) || f.Path.Contains(TestPaths.W(@"\_Benzerler\")) || f.Path.Contains(TestPaths.W(@"\_Kusurlu\")));
         Assert.True(File.Exists(organized));
     }
 
     async Task<(ShellViewModel Shell, string Journal, string Copy)> StoppedClean()
     {
-        Put(@"klasor\a.pdf", "bir", 1);
-        var a2 = Put(@"klasor\x\a.pdf", "bir", 5);
-        Put(@"klasor\b.pdf", "iki", 1);
-        Put(@"klasor\x\b.pdf", "iki", 5);
+        Put(TestPaths.W(@"klasor\a.pdf"), "bir", 1);
+        var a2 = Put(TestPaths.W(@"klasor\x\a.pdf"), "bir", 5);
+        Put(TestPaths.W(@"klasor\b.pdf"), "iki", 1);
+        Put(TestPaths.W(@"klasor\x\b.pdf"), "iki", 5);
         _f.Settings.Stored.FindSimilar = false; _f.Settings.Stored.MarkFlawed = false;
         _f.Settings.Stored.AddRecentClean(new[] { D("klasor") }, Array.Empty<string>(), DateTime.Now);
         var shell = new ShellViewModel(_f.Services);

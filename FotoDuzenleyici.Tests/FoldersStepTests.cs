@@ -19,7 +19,7 @@ public class FoldersStepTests : IDisposable
         var a = Dir("a");
         var vm = Vm();
         _f.Folders.Next.Enqueue(a);
-        _f.Folders.Next.Enqueue(a + "\\");
+        _f.Folders.Next.Enqueue(a + Path.DirectorySeparatorChar);
         vm.AddSourceCommand.Execute(null);
         vm.AddSourceCommand.Execute(null);
         var e = Assert.Single(vm.Sources);
@@ -71,7 +71,7 @@ public class FoldersStepTests : IDisposable
     {
         var s = new AppSettings { RenameWithDate = true, SeparateRawFolder = false, SourceFolder = SourceFolderMode.SubFolder, AppendSourceToName = true };
         var vm = Vm(s);
-        vm.Archive = Dir("arsiv") + "\\";
+        vm.Archive = Dir("arsiv") + Path.DirectorySeparatorChar;
         var o = vm.BuildPlanOptions();
         Assert.Equal(Path.Combine(_tmp, "arsiv"), o.DestinationRoot);
         Assert.True(o.RenameWithDate);

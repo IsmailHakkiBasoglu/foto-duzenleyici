@@ -210,7 +210,7 @@ public class OrientationTests : IDisposable
         Assert.Equal(t, File.GetLastWriteTimeUtc(p));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Write_ReaderHoldsFileBriefly_RetriesAndSucceeds()
     {
         var p = Jpeg();

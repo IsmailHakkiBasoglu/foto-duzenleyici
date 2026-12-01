@@ -130,11 +130,11 @@ public class HashCacheTests : IDisposable
         MediaFile F(string path, FileKind kind) => new() { Path = path, Kind = kind };
 
         var photo = F(Path.Combine(_src, "IMG_0000.JPG"), FileKind.Photo);
-        var raw = F(Write(@"src\IMG_0000.CR3"), FileKind.Raw);
-        var video = F(Write(@"src\MVI_0001.MP4"), FileKind.Video);
-        var keeper = F(Write(@"src\a.jpg"), FileKind.Photo);
-        var copy = F(Write(@"src\a (1).jpg"), FileKind.Photo);
-        var parked = F(Write(@"out\_Benzerler\2024-03\b.jpg"), FileKind.Photo);
+        var raw = F(Write(TestPaths.W(@"src\IMG_0000.CR3")), FileKind.Raw);
+        var video = F(Write(TestPaths.W(@"src\MVI_0001.MP4")), FileKind.Video);
+        var keeper = F(Write(TestPaths.W(@"src\a.jpg")), FileKind.Photo);
+        var copy = F(Write(TestPaths.W(@"src\a (1).jpg")), FileKind.Photo);
+        var parked = F(Write(TestPaths.W(@"out\_Benzerler\2024-03\b.jpg")), FileKind.Photo);
         var dups = new List<DuplicateGroup> { new() { Keeper = keeper, Copies = new() { copy } } };
 
         var r = SimilarityScan.Compute(new[] { photo, raw, video, keeper, copy, parked }, dups,

@@ -50,7 +50,7 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Plan_BinAccepts_RoutesToRecycle()
     {
-        var f = Put(@"2026-08\2026-08-Foto\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\2026-08-Foto\a.jpg"));
 
         var step = Assert.Single(Discarder.Plan(new[] { f }, _root, new Bin()));
 
@@ -61,12 +61,12 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Plan_NoBin_RoutesToRejects()
     {
-        var f = Put(@"2026-08\2026-08-Foto\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\2026-08-Foto\a.jpg"));
 
         var step = Assert.Single(Discarder.Plan(new[] { f }, _root, new Bin { Can = (_, _) => false }));
 
         Assert.Equal(DiscardRoute.MoveToRejects, step.Route);
-        Assert.Equal(Rejects(@"2026-08\2026-08-Foto\a.jpg"), step.Target);
+        Assert.Equal(Rejects(TestPaths.W(@"2026-08\2026-08-Foto\a.jpg")), step.Target);
     }
 
     [Fact]
@@ -83,14 +83,14 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Plan_TargetExists_PicksFreeName()
     {
-        var f = Put(@"2026-08\a.jpg");
-        var existing = Rejects(@"2026-08\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\a.jpg"));
+        var existing = Rejects(TestPaths.W(@"2026-08\a.jpg"));
         Directory.CreateDirectory(Path.GetDirectoryName(existing)!);
         File.WriteAllText(existing, "eski");
 
         var step = Assert.Single(Discarder.Plan(new[] { f }, _root, new Bin { Can = (_, _) => false }));
 
-        Assert.Equal(Rejects(@"2026-08\a (2).jpg"), step.Target);
+        Assert.Equal(Rejects(TestPaths.W(@"2026-08\a (2).jpg")), step.Target);
         Assert.Equal("eski", File.ReadAllText(existing));
     }
 
@@ -116,7 +116,7 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_Recycle_CallsSend_WritesRecycleJournal_NoRejectsFolder()
     {
-        var f = Put(@"2026-08\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\a.jpg"));
         var bin = new Bin();
         var steps = Discarder.Plan(new[] { f }, _root, bin);
 
@@ -135,7 +135,7 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_Move_MovesFile_JournalInGunluk_UndoRestores()
     {
-        var f = Put(@"2026-08\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\a.jpg"));
         var bin = new Bin { Can = (_, _) => false };
         var steps = Discarder.Plan(new[] { f }, _root, bin);
 
@@ -143,7 +143,7 @@ public class DiscarderTests : IDisposable
 
         Assert.Single(r.Done);
         Assert.False(File.Exists(f.Path));
-        Assert.True(File.Exists(Rejects(@"2026-08\a.jpg")));
+        Assert.True(File.Exists(Rejects(TestPaths.W(@"2026-08\a.jpg"))));
         Assert.Empty(bin.Sent);
         Assert.Equal(Path.Combine(_root, CleanSession.RejectsFolder, "_Gunluk"), Path.GetDirectoryName(r.MoveJournal));
 
@@ -154,7 +154,7 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_SendReturnsFalse_CountsFailed_FileStays()
     {
-        var f = Put(@"2026-08\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\a.jpg"));
         var bin = new Bin { SendFunc = _ => false };
         var steps = Discarder.Plan(new[] { f }, _root, bin);
 
@@ -169,8 +169,8 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_SendThrows_CountsFailed_OthersContinue()
     {
-        var a = Put(@"2026-08\a.jpg");
-        var b = Put(@"2026-08\b.jpg");
+        var a = Put(TestPaths.W(@"2026-08\a.jpg"));
+        var b = Put(TestPaths.W(@"2026-08\b.jpg"));
         var bin = new Bin();
         var steps = Discarder.Plan(new[] { a, b }, _root, bin);
         bin.SendFunc = p => { if (p == a.Path) throw new IOException("kilitli"); File.Delete(p); return true; };
@@ -184,7 +184,7 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_MoveTargetAppearedMeanwhile_Failed_NothingOverwritten()
     {
-        var f = Put(@"2026-08\a.jpg");
+        var f = Put(TestPaths.W(@"2026-08\a.jpg"));
         var bin = new Bin { Can = (_, _) => false };
         var steps = Discarder.Plan(new[] { f }, _root, bin);
         Directory.CreateDirectory(Path.GetDirectoryName(steps[0].Target)!);
@@ -200,8 +200,8 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_Mixed_DoneHasBoth()
     {
-        var a = Put(@"2026-08\a.jpg");
-        var big = Put(@"2026-08\b.mp4", size: 50);
+        var a = Put(TestPaths.W(@"2026-08\a.jpg"));
+        var big = Put(TestPaths.W(@"2026-08\b.mp4"), size: 50);
         var bin = new Bin { Can = (_, s) => s < 10 };
         var steps = Discarder.Plan(new[] { a, big }, _root, bin);
 
@@ -217,18 +217,18 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Plan_DriveRoot_NoBin_RoutesToRejects()
     {
-        var f = new MediaFile { Path = @"Q:\2026-08\a.jpg", Size = 1 };
+        var f = new MediaFile { Path = TestPaths.W(@"Q:\2026-08\a.jpg"), Size = 1 };
 
-        var step = Assert.Single(Discarder.Plan(new[] { f }, @"Q:\", new Bin { Can = (_, _) => false }));
+        var step = Assert.Single(Discarder.Plan(new[] { f }, TestPaths.W(@"Q:\"), new Bin { Can = (_, _) => false }));
 
-        Assert.Equal(@"Q:\_Ayiklananlar\Ayikla\2026-08\a.jpg", step.Target);
+        Assert.Equal(TestPaths.W(@"Q:\_Ayiklananlar\Ayikla\2026-08\a.jpg"), step.Target);
     }
 
     [Fact]
     public void Run_MovePhaseFails_KeepsRecycledInDone_ReportsError()
     {
-        var a = Put(@"2026-08\a.jpg");
-        var big = Put(@"2026-08\b.mp4", size: 50);
+        var a = Put(TestPaths.W(@"2026-08\a.jpg"));
+        var big = Put(TestPaths.W(@"2026-08\b.mp4"), size: 50);
         var bin = new Bin { Can = (_, s) => s < 10 };
         var steps = Discarder.Plan(new[] { a, big }, _root, bin);
         File.WriteAllText(Path.Combine(_root, CleanSession.RejectsFolder), "klasör değil"); // _Gunluk kurulamaz
@@ -244,7 +244,7 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_RecycleJournalUnwritable_SendsNothing_ReportsError()
     {
-        var a = Put(@"2026-08\a.jpg");
+        var a = Put(TestPaths.W(@"2026-08\a.jpg"));
         var bin = new Bin();
         var steps = Discarder.Plan(new[] { a }, _root, bin);
         File.WriteAllText(_logs, "klasör değil");
@@ -260,8 +260,8 @@ public class DiscarderTests : IDisposable
     [Fact]
     public void Run_MoveCancelled_JournalNotLeftUnfinished_FilesStay()
     {
-        var a = Put(@"2026-08\a.jpg");
-        var b = Put(@"2026-08\b.jpg");
+        var a = Put(TestPaths.W(@"2026-08\a.jpg"));
+        var b = Put(TestPaths.W(@"2026-08\b.jpg"));
         var bin = new Bin { Can = (_, _) => false };
         var steps = Discarder.Plan(new[] { a, b }, _root, bin);
         using var cts = new CancellationTokenSource();

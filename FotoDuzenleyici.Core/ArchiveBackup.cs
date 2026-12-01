@@ -95,7 +95,7 @@ public sealed class ArchiveBackup
     /// <summary>Tam yol; sondaki ayıracı atar ama sürücü kökünü (<c>E:\</c>) korur.</summary>
     internal static string Norm(string p) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
 
-    static string WithSep(string p) => p.EndsWith('\\') ? p : p + "\\";
+    static string WithSep(string p) => p.EndsWith(Path.DirectorySeparatorChar) ? p : p + Path.DirectorySeparatorChar;
 
     internal static bool Nested(string a, string b) =>
         a.Equals(b, StringComparison.OrdinalIgnoreCase) ||
@@ -492,8 +492,7 @@ public sealed class ArchiveBackup
                     errors.Add($"{Path.GetRelativePath(root, d)}: klasör okunamadı: {ex.Message}");
                     continue;
                 }
-                if (a.HasFlag(FileAttributes.ReparsePoint)) continue;
-                if (a.HasFlag(FileAttributes.Hidden) && a.HasFlag(FileAttributes.System)) continue;
+                if (PathUtil.SkipDirectory(d, a)) continue;
                 stack.Push(d);
             }
         }

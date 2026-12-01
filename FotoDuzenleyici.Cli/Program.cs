@@ -79,7 +79,7 @@ if (cleanRoots.Count > 0)
     // Yol baştan yazılır: işlem yarıda kesilse de --resume / --undo için bilinsin.
     Console.WriteLine($"Günlük: {journalC}");
     var rc = new Executor(journalC).Run(cplan.Items.Where(i => i.Action == PlanAction.Duplicate), move: true);
-    Console.WriteLine($"\n== Ayıklandı (_Ayiklananlar\\Tekrarlar) ==\nBaşarılı: {rc.Done}  Hatalı: {rc.Failed}\n" +
+    Console.WriteLine($"\n== Ayıklandı ({Path.Combine("_Ayiklananlar", "Tekrarlar")}) ==\nBaşarılı: {rc.Done}  Hatalı: {rc.Failed}\n" +
                       $"Günlük: {journalC}\nGeri almak için: --undo \"{journalC}\"");
     rc.Errors.ForEach(Console.WriteLine);
     return rc.Failed == 0 ? 0 : 2;
@@ -318,7 +318,7 @@ var split = pairs.Count(g => g.Select(f => Path.GetFileNameWithoutExtension(targ
 Console.WriteLine($"RAW+JPG eşi: {pairs.Count}   Adı eşinden ayrılan: {split}");
 Console.WriteLine("\n== Aylara göre (taşınacak) ==");
 foreach (var g in plan.Items.Where(i => i.Action == PlanAction.Move)
-             .GroupBy(i => Path.GetRelativePath(dest, i.TargetDir).Split('\\')[0]).OrderBy(g => g.Key))
+             .GroupBy(i => Path.GetRelativePath(dest, i.TargetDir).Split(Path.DirectorySeparatorChar)[0]).OrderBy(g => g.Key))
     Console.WriteLine($"{g.Key,-14} {g.Count(),6}");
 if (scanner.Errors.Count > 0) { Console.WriteLine("\n== Gezinme hataları =="); scanner.Errors.Take(10).ToList().ForEach(Console.WriteLine); }
 var metaErr = files.Where(f => f.Error != null).ToList();

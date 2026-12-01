@@ -71,12 +71,12 @@ public class QualityScanTests : IDisposable
         string Write(string rel) { var p = Path.Combine(_tmp, rel); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, bytes); return p; }
         MediaFile F(string path, FileKind kind) => new() { Path = path, Kind = kind };
 
-        var photo = F(Write(@"src\IMG_0000.JPG"), FileKind.Photo);
-        var raw = F(Write(@"src\IMG_0000.CR3"), FileKind.Raw);
-        var keeper = F(Write(@"src\a.jpg"), FileKind.Photo);
-        var copy = F(Write(@"src\a (1).jpg"), FileKind.Photo);
-        var flawed = F(Write(@"out\_Kusurlu\2024-03\b.jpg"), FileKind.Photo);
-        var similar = F(Write(@"out\_Benzerler\2024-03\c.jpg"), FileKind.Photo);
+        var photo = F(Write(TestPaths.W(@"src\IMG_0000.JPG")), FileKind.Photo);
+        var raw = F(Write(TestPaths.W(@"src\IMG_0000.CR3")), FileKind.Raw);
+        var keeper = F(Write(TestPaths.W(@"src\a.jpg")), FileKind.Photo);
+        var copy = F(Write(TestPaths.W(@"src\a (1).jpg")), FileKind.Photo);
+        var flawed = F(Write(TestPaths.W(@"out\_Kusurlu\2024-03\b.jpg")), FileKind.Photo);
+        var similar = F(Write(TestPaths.W(@"out\_Benzerler\2024-03\c.jpg")), FileKind.Photo);
         var dups = new List<DuplicateGroup> { new() { Keeper = keeper, Copies = new() { copy } } };
 
         var r = QualityScan.Compute(new[] { photo, raw, keeper, copy, flawed, similar }, dups,

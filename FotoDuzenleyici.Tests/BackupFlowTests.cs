@@ -39,25 +39,25 @@ public class BackupFlowTests : IDisposable
     public void Prefill_Order()
     {
         var s = _f.Settings.Stored;
-        s.AddRecent(new[] { @"C:\kaynak" }, @"C:\son-arsiv", DateTime.Now);
-        Assert.Equal(@"C:\son-arsiv", new BackupFlowViewModel(_f.Services, s).Archive);
+        s.AddRecent(new[] { TestPaths.W(@"C:\kaynak") }, TestPaths.W(@"C:\son-arsiv"), DateTime.Now);
+        Assert.Equal(TestPaths.W(@"C:\son-arsiv"), new BackupFlowViewModel(_f.Services, s).Archive);
         Assert.Null(new BackupFlowViewModel(_f.Services, s).Backup);
 
-        s.LastBackup = new BackupPair(@"C:\a", @"F:\y", true, DateTime.Now);
+        s.LastBackup = new BackupPair(TestPaths.W(@"C:\a"), TestPaths.W(@"F:\y"), true, DateTime.Now);
         var fromLast = new BackupFlowViewModel(_f.Services, s);
-        Assert.Equal(@"C:\a", fromLast.Archive);
-        Assert.Equal(@"F:\y", fromLast.Backup);
+        Assert.Equal(TestPaths.W(@"C:\a"), fromLast.Archive);
+        Assert.Equal(TestPaths.W(@"F:\y"), fromLast.Backup);
         Assert.True(fromLast.IncludeDuplicates);
 
-        var explicitArchive = new BackupFlowViewModel(_f.Services, s, @"C:\bu-is");
-        Assert.Equal(@"C:\bu-is", explicitArchive.Archive);
-        Assert.Equal(@"F:\y", explicitArchive.Backup);
+        var explicitArchive = new BackupFlowViewModel(_f.Services, s, TestPaths.W(@"C:\bu-is"));
+        Assert.Equal(TestPaths.W(@"C:\bu-is"), explicitArchive.Archive);
+        Assert.Equal(TestPaths.W(@"F:\y"), explicitArchive.Backup);
     }
 
     [Fact]
     public async Task Scan_ShowsPreview_NoCopy()
     {
-        Arc("a.jpg"); Arc(@"b\c.jpg");
+        Arc("a.jpg"); Arc(TestPaths.W(@"b\c.jpg"));
         var vm = Vm();
         Assert.True(vm.CanScan);
 
@@ -216,7 +216,7 @@ public class BackupFlowTests : IDisposable
     [Fact]
     public async Task ChangeDuringScan_DiscardsResult()
     {
-        Arc("a.jpg"); Arc(@"_Tekrarlar\a.jpg");
+        Arc("a.jpg"); Arc(TestPaths.W(@"_Tekrarlar\a.jpg"));
         var vm = Vm();
         vm.BeforeScanForTest = () => vm.IncludeDuplicates = true;
 

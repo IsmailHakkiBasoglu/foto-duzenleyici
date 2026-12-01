@@ -30,14 +30,14 @@ public class CleanSessionTests : IDisposable
     [Fact]
     public void DuplicateCopy_GoesToRejectsWithRelativePath_KeeperHasNoRow()
     {
-        var keep = Make(@"kok\a\x.pdf", "AYNI", Old);
-        Make(@"kok\b\c\x2.pdf", "AYNI", New);
-        Make(@"kok\tek.pdf", "TEK", New);
+        var keep = Make(TestPaths.W(@"kok\a\x.pdf"), "AYNI", Old);
+        Make(TestPaths.W(@"kok\b\c\x2.pdf"), "AYNI", New);
+        Make(TestPaths.W(@"kok\tek.pdf"), "TEK", New);
         var s = Session(new[] { "kok" });
         s.Scan();
         var item = Assert.Single(s.BuildPlan().Items);
-        Assert.Equal(T(@"kok\b\c\x2.pdf"), item.File.Path);
-        Assert.Equal(T(@"kok\_Ayiklananlar\Tekrarlar\b\c\x2.pdf"), item.TargetPath);
+        Assert.Equal(T(TestPaths.W(@"kok\b\c\x2.pdf")), item.File.Path);
+        Assert.Equal(T(TestPaths.W(@"kok\_Ayiklananlar\Tekrarlar\b\c\x2.pdf")), item.TargetPath);
         Assert.Equal(PlanAction.Duplicate, item.Action);
         Assert.Equal(keep, item.DuplicateOf!.Path);
     }
@@ -45,12 +45,12 @@ public class CleanSessionTests : IDisposable
     [Fact]
     public void PriorityFolder_DecidesKeeper()
     {
-        Make(@"kok\a\x.pdf", "AYNI", Old);
-        var fam = Make(@"kok\Aile\x.pdf", "AYNI", New);
-        var s = Session(new[] { "kok" }, new[] { @"kok\Aile" });
+        Make(TestPaths.W(@"kok\a\x.pdf"), "AYNI", Old);
+        var fam = Make(TestPaths.W(@"kok\Aile\x.pdf"), "AYNI", New);
+        var s = Session(new[] { "kok" }, new[] { TestPaths.W(@"kok\Aile") });
         s.Scan();
         var item = Assert.Single(s.BuildPlan().Items);
-        Assert.Equal(T(@"kok\a\x.pdf"), item.File.Path);
+        Assert.Equal(T(TestPaths.W(@"kok\a\x.pdf")), item.File.Path);
         Assert.Equal(fam, item.DuplicateOf!.Path);
         Assert.Same(item.DuplicateOf, s.Keeper(s.Duplicates[0]));
     }
@@ -58,12 +58,12 @@ public class CleanSessionTests : IDisposable
     [Fact]
     public void TwoRoots_EachRejectGoesToOwnRoot_KeeperMayBeInOtherRoot()
     {
-        var keep = Make(@"r1\x.pdf", "AYNI", Old);
-        Make(@"r2\alt\y.pdf", "AYNI", New);
+        var keep = Make(TestPaths.W(@"r1\x.pdf"), "AYNI", Old);
+        Make(TestPaths.W(@"r2\alt\y.pdf"), "AYNI", New);
         var s = Session(new[] { "r1", "r2" });
         s.Scan();
         var item = Assert.Single(s.BuildPlan().Items);
-        Assert.Equal(T(@"r2\_Ayiklananlar\Tekrarlar\alt\y.pdf"), item.TargetPath);
+        Assert.Equal(T(TestPaths.W(@"r2\_Ayiklananlar\Tekrarlar\alt\y.pdf")), item.TargetPath);
         Assert.Equal(keep, item.DuplicateOf!.Path);
     }
 
@@ -72,7 +72,7 @@ public class CleanSessionTests : IDisposable
     [Fact]
     public void SimilarAndFlawed_GoToTheirFolders_DuplicateWinsOverSimilar()
     {
-        var f1 = Fake(@"kok\a.jpg"); var f2 = Fake(@"kok\b.jpg"); var f3 = Fake(@"kok\c.jpg"); var f4 = Fake(@"kok\d\e.jpg");
+        var f1 = Fake(TestPaths.W(@"kok\a.jpg")); var f2 = Fake(TestPaths.W(@"kok\b.jpg")); var f3 = Fake(TestPaths.W(@"kok\c.jpg")); var f4 = Fake(TestPaths.W(@"kok\d\e.jpg"));
         var s = Session(new[] { "kok" });
         s.Files = new() { f1, f2, f3, f4 };
         s.Duplicates = new() { new DuplicateGroup { Keeper = f1, Copies = new() { f2 } } };
@@ -83,19 +83,19 @@ public class CleanSessionTests : IDisposable
         var by = plan.Items.ToDictionary(i => i.File);
         Assert.Equal(3, plan.Items.Count);
         Assert.Equal(PlanAction.Duplicate, by[f2].Action);
-        Assert.Equal(T(@"kok\_Ayiklananlar\Tekrarlar\b.jpg"), by[f2].TargetPath);
+        Assert.Equal(T(TestPaths.W(@"kok\_Ayiklananlar\Tekrarlar\b.jpg")), by[f2].TargetPath);
         Assert.Equal(PlanAction.Similar, by[f3].Action);
-        Assert.Equal(T(@"kok\_Ayiklananlar\Benzerler\c.jpg"), by[f3].TargetPath);
+        Assert.Equal(T(TestPaths.W(@"kok\_Ayiklananlar\Benzerler\c.jpg")), by[f3].TargetPath);
         Assert.Contains("a.jpg", by[f3].Note);
         Assert.Equal(PlanAction.Flawed, by[f4].Action);
-        Assert.Equal(T(@"kok\_Ayiklananlar\Kusurlu\d\e.jpg"), by[f4].TargetPath);
+        Assert.Equal(T(TestPaths.W(@"kok\_Ayiklananlar\Kusurlu\d\e.jpg")), by[f4].TargetPath);
     }
 
     [Fact]
     public void NameClash_OnDiskAndWithinPlan_GetSuffix()
     {
-        Make(@"kok\_Ayiklananlar\Kusurlu\a.jpg", "onceki", Old);
-        var a = Fake(@"kok\a.jpg"); var a2 = Fake(@"kok\a (2).jpg");
+        Make(TestPaths.W(@"kok\_Ayiklananlar\Kusurlu\a.jpg"), "onceki", Old);
+        var a = Fake(TestPaths.W(@"kok\a.jpg")); var a2 = Fake(TestPaths.W(@"kok\a (2).jpg"));
         var s = Session(new[] { "kok" });
         s.Files = new() { a, a2 };
         var plan = s.BuildPlan(flawed: new HashSet<MediaFile> { a, a2 });
@@ -109,21 +109,21 @@ public class CleanSessionTests : IDisposable
     [Fact]
     public void DriveRootLikePaths_BuildCorrectTargets()
     {
-        var keep = new MediaFile { Path = @"Q:\Arsiv\a.jpg", Kind = FileKind.Photo, Created = Old };
-        var copy = new MediaFile { Path = @"Q:\DCIM\a.jpg", Kind = FileKind.Photo, Created = New };
-        var s = new CleanSession(new[] { @"Q:\" });
+        var keep = new MediaFile { Path = TestPaths.W(@"Q:\Arsiv\a.jpg"), Kind = FileKind.Photo, Created = Old };
+        var copy = new MediaFile { Path = TestPaths.W(@"Q:\DCIM\a.jpg"), Kind = FileKind.Photo, Created = New };
+        var s = new CleanSession(new[] { TestPaths.W(@"Q:\") });
         s.Files = new() { keep, copy };
         s.Duplicates = new() { new DuplicateGroup { Keeper = keep, Copies = new() { copy } } };
-        Assert.Equal(@"Q:\_Ayiklananlar\Tekrarlar\DCIM\a.jpg", Assert.Single(s.BuildPlan().Items).TargetPath);
+        Assert.Equal(TestPaths.W(@"Q:\_Ayiklananlar\Tekrarlar\DCIM\a.jpg"), Assert.Single(s.BuildPlan().Items).TargetPath);
     }
 
     [Fact]
     public void EndToEnd_CleanApplyRescanUndo()
     {
-        var keep = Make(@"kok\a\x.pdf", "AYNI", Old);
-        var c1 = Make(@"kok\b\x.pdf", "AYNI", New);
-        var c2 = Make(@"kok\c\d\x.pdf", "AYNI", New);
-        var solo = Make(@"kok\tek.pdf", "TEK", New);
+        var keep = Make(TestPaths.W(@"kok\a\x.pdf"), "AYNI", Old);
+        var c1 = Make(TestPaths.W(@"kok\b\x.pdf"), "AYNI", New);
+        var c2 = Make(TestPaths.W(@"kok\c\d\x.pdf"), "AYNI", New);
+        var solo = Make(TestPaths.W(@"kok\tek.pdf"), "TEK", New);
 
         var s = Session(new[] { "kok" });
         s.Scan();
@@ -133,7 +133,7 @@ public class CleanSessionTests : IDisposable
         var r = new Executor(journal).Run(plan.Items, move: true);
         Assert.Equal(2, r.Done);
         Assert.False(File.Exists(c1));
-        Assert.True(File.Exists(T(@"kok\_Ayiklananlar\Tekrarlar\c\d\x.pdf")));
+        Assert.True(File.Exists(T(TestPaths.W(@"kok\_Ayiklananlar\Tekrarlar\c\d\x.pdf"))));
 
         var again = Session(new[] { "kok" });
         again.Scan();
@@ -151,7 +151,7 @@ public class CleanSessionTests : IDisposable
     {
         var s = Session(new[] { "r1", "r2" });
         var j = s.NewJournalPath();
-        Assert.StartsWith(T(@"r1\_Ayiklananlar\_Gunluk\temizlik-"), j);
+        Assert.StartsWith(T(TestPaths.W(@"r1\_Ayiklananlar\_Gunluk\temizlik-")), j);
         Assert.EndsWith(".jsonl", j);
     }
 }

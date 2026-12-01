@@ -26,9 +26,9 @@ public class SameFrameTests : IDisposable
     [Fact]
     public void SameCameraAndMoment_DifferentNameAndSize_AreGrouped()
     {
-        var orig = Photo(@"C:\a\IMG_0001.JPG");
-        var export = Photo(@"C:\b\duzenlenmis.jpg", w: 2048, h: 1365, size: 900_000);
-        var other = Photo(@"C:\a\IMG_0002.JPG", taken: Shot.AddSeconds(1));
+        var orig = Photo(TestPaths.W(@"C:\a\IMG_0001.JPG"));
+        var export = Photo(TestPaths.W(@"C:\b\duzenlenmis.jpg"), w: 2048, h: 1365, size: 900_000);
+        var other = Photo(TestPaths.W(@"C:\a\IMG_0002.JPG"), taken: Shot.AddSeconds(1));
         var g = Assert.Single(Find(orig, export, other));
         Assert.Equal(2, g.Members.Count);
         Assert.Same(orig, g.Suggested); // en yüksek çözünürlük
@@ -38,18 +38,18 @@ public class SameFrameTests : IDisposable
     public void SameResolution_SuggestsTheOriginal_NotTheLargerResave()
     {
         // Etiket eklenip yeniden kaydedilen kopya genelde daha büyüktür ama sonradan yazılmıştır.
-        var orig = Photo(@"C:\a\x.jpg", size: 4_000_000, modified: new DateTime(2024, 3, 10));
-        var resaved = Photo(@"C:\b\x (1).jpg", size: 5_000_000, modified: new DateTime(2024, 4, 9));
+        var orig = Photo(TestPaths.W(@"C:\a\x.jpg"), size: 4_000_000, modified: new DateTime(2024, 3, 10));
+        var resaved = Photo(TestPaths.W(@"C:\b\x (1).jpg"), size: 5_000_000, modified: new DateTime(2024, 4, 9));
         Assert.Same(orig, Assert.Single(Find(resaved, orig)).Suggested);
     }
 
     [Fact]
     public void BurstShots_WithDifferentSubSeconds_AreNotGrouped() =>
-        Assert.Empty(Find(Photo(@"C:\a\1.jpg", subSec: "10"), Photo(@"C:\a\2.jpg", subSec: "45")));
+        Assert.Empty(Find(Photo(TestPaths.W(@"C:\a\1.jpg"), subSec: "10"), Photo(TestPaths.W(@"C:\a\2.jpg"), subSec: "45")));
 
     [Fact]
     public void SubSecondMissingOnOneSide_StillGrouped() =>
-        Assert.Single(Find(Photo(@"C:\a\1.jpg", subSec: "10"), Photo(@"C:\b\1.jpg")));
+        Assert.Single(Find(Photo(TestPaths.W(@"C:\a\1.jpg"), subSec: "10"), Photo(TestPaths.W(@"C:\b\1.jpg"))));
 
     // Gerçek veride bulundu: Fuji X-H2 saniye kesri yazmıyor; aynı saniyedeki ardışık kareler
     // (DSCF8746 / DSCF8747) "aynı kare" sanılıyordu. Kamera her çekimde numarayı artırır.
@@ -71,32 +71,32 @@ public class SameFrameTests : IDisposable
 
     [Fact]
     public void TwoBodiesOfSameModel_AreNotGrouped() =>
-        Assert.Empty(Find(Photo(@"C:\a\1.jpg", serial: "111"), Photo(@"C:\b\1.jpg", serial: "222")));
+        Assert.Empty(Find(Photo(TestPaths.W(@"C:\a\1.jpg"), serial: "111"), Photo(TestPaths.W(@"C:\b\1.jpg"), serial: "222")));
 
     [Fact]
     public void DifferentModel_IsNotGrouped() =>
-        Assert.Empty(Find(Photo(@"C:\a\1.jpg"), Photo(@"C:\b\1.jpg", model: "EOS R6")));
+        Assert.Empty(Find(Photo(TestPaths.W(@"C:\a\1.jpg")), Photo(TestPaths.W(@"C:\b\1.jpg"), model: "EOS R6")));
 
     [Fact]
     public void RawJpgPair_AndVideo_AreNotGrouped()
     {
-        Assert.Empty(Find(Photo(@"C:\a\IMG_1.JPG"), Photo(@"C:\a\IMG_1.CR3", kind: FileKind.Raw)));
-        Assert.Empty(Find(Photo(@"C:\a\1.mp4", kind: FileKind.Video), Photo(@"C:\a\2.mp4", kind: FileKind.Video)));
+        Assert.Empty(Find(Photo(TestPaths.W(@"C:\a\IMG_1.JPG")), Photo(TestPaths.W(@"C:\a\IMG_1.CR3"), kind: FileKind.Raw)));
+        Assert.Empty(Find(Photo(TestPaths.W(@"C:\a\1.mp4"), kind: FileKind.Video), Photo(TestPaths.W(@"C:\a\2.mp4"), kind: FileKind.Video)));
     }
 
     [Fact]
     public void DateFromFileTime_IsNeverGrouped()
     {
-        var a = Photo(@"C:\a\1.jpg"); a.DateSource = DateSource.FileTime;
-        var b = Photo(@"C:\b\1.jpg"); b.DateSource = DateSource.FileTime;
+        var a = Photo(TestPaths.W(@"C:\a\1.jpg")); a.DateSource = DateSource.FileTime;
+        var b = Photo(TestPaths.W(@"C:\b\1.jpg")); b.DateSource = DateSource.FileTime;
         Assert.Empty(Find(a, b));
     }
 
     [Fact]
     public void ExactDuplicateCopies_AreLeftToDuplicateFinder()
     {
-        var keeper = Photo(@"C:\a\1.jpg");
-        var copy = Photo(@"C:\b\1.jpg");
+        var keeper = Photo(TestPaths.W(@"C:\a\1.jpg"));
+        var copy = Photo(TestPaths.W(@"C:\b\1.jpg"));
         var dups = new List<DuplicateGroup> { new() { Keeper = keeper, Copies = new() { copy } } };
         Assert.Empty(SameFrameFinder.Find(new[] { keeper, copy }, dups));
     }
@@ -104,19 +104,19 @@ public class SameFrameTests : IDisposable
     [Fact]
     public void FilesAlreadyInSimilarFolder_AreIgnored()
     {
-        var kept = Photo(@"Z:\out\2024-03\2024-03-Foto\1.jpg");
-        var set = Photo(@"Z:\out\_Benzerler\2024-03\1.jpg");
-        Assert.Empty(SameFrameFinder.Find(new[] { kept, set }, new List<DuplicateGroup>(), @"Z:\out\_Benzerler"));
+        var kept = Photo(TestPaths.W(@"Z:\out\2024-03\2024-03-Foto\1.jpg"));
+        var set = Photo(TestPaths.W(@"Z:\out\_Benzerler\2024-03\1.jpg"));
+        Assert.Empty(SameFrameFinder.Find(new[] { kept, set }, new List<DuplicateGroup>(), TestPaths.W(@"Z:\out\_Benzerler")));
     }
 
     // Gözden geçirmeden: _Kusurlu'ya ayrılmış kare tekrar bir gruba girip oradan _Benzerler'e taşınmamalı.
     [Fact]
     public void FilesAlreadyInFlawedFolder_AreIgnored()
     {
-        var kept = Photo(@"Z:\out\2024-03\2024-03-Foto\1.jpg");
-        var set = Photo(@"Z:\out\_Kusurlu\2024-03\1.jpg");
+        var kept = Photo(TestPaths.W(@"Z:\out\2024-03\2024-03-Foto\1.jpg"));
+        var set = Photo(TestPaths.W(@"Z:\out\_Kusurlu\2024-03\1.jpg"));
         Assert.Empty(SameFrameFinder.Find(new[] { kept, set }, new List<DuplicateGroup>(),
-            new[] { @"Z:\out\_Benzerler", @"Z:\out\_Kusurlu" }));
+            new[] { TestPaths.W(@"Z:\out\_Benzerler"), TestPaths.W(@"Z:\out\_Kusurlu") }));
     }
 
     [Fact]
@@ -138,21 +138,21 @@ public class SameFrameTests : IDisposable
     [Fact]
     public void Planner_SendsChosenSimilarToSimilarFolder()
     {
-        var keep = Photo(@"C:\a\IMG_0001.JPG");
-        var other = Photo(@"C:\b\duzenlenmis.jpg");
+        var keep = Photo(TestPaths.W(@"C:\a\IMG_0001.JPG"));
+        var other = Photo(TestPaths.W(@"C:\b\duzenlenmis.jpg"));
         var plan = Planner.Build(new[] { keep, other }, new List<DuplicateGroup>(),
-            new PlanOptions { DestinationRoot = @"Z:\out" }, new Dictionary<MediaFile, MediaFile> { [other] = keep });
+            new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out") }, new Dictionary<MediaFile, MediaFile> { [other] = keep });
         var item = plan.Items.Single(i => i.File == other);
         Assert.Equal(PlanAction.Similar, item.Action);
-        Assert.Equal(@"Z:\out\_Benzerler\2024-03", item.TargetDir);
-        Assert.Equal(@"Z:\out\2024-03\2024-03-Foto", plan.Items.Single(i => i.File == keep).TargetDir);
+        Assert.Equal(TestPaths.W(@"Z:\out\_Benzerler\2024-03"), item.TargetDir);
+        Assert.Equal(TestPaths.W(@"Z:\out\2024-03\2024-03-Foto"), plan.Items.Single(i => i.File == keep).TargetDir);
     }
 
     [Fact]
     public void Planner_LeavesFilesInSimilarFolderInPlace()
     {
-        var f = Photo(@"Z:\out\_Benzerler\2024-03\duzenlenmis.jpg");
-        var plan = Planner.Build(new[] { f }, new List<DuplicateGroup>(), new PlanOptions { DestinationRoot = @"Z:\out" });
+        var f = Photo(TestPaths.W(@"Z:\out\_Benzerler\2024-03\duzenlenmis.jpg"));
+        var plan = Planner.Build(new[] { f }, new List<DuplicateGroup>(), new PlanOptions { DestinationRoot = TestPaths.W(@"Z:\out") });
         Assert.Equal(PlanAction.AlreadyInPlace, plan.Items[0].Action);
     }
 

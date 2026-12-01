@@ -429,7 +429,7 @@ public sealed partial class TimelineViewModel : ObservableObject, ILongRunningPa
     {
         var f = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         return string.Equals(fileDir, f, StringComparison.OrdinalIgnoreCase)
-            || (method == TimelineMethod.FolderNames && fileDir.StartsWith(f + "\\", StringComparison.OrdinalIgnoreCase));
+            || (method == TimelineMethod.FolderNames && fileDir.StartsWith(f + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
     }
 
     public string? LeaveQuestion => Month?.LeaveQuestion ?? GalleryMarks?.LeaveQuestion;

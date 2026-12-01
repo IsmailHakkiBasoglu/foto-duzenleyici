@@ -38,7 +38,7 @@ public class SimilarReviewTests : IDisposable
     }
     public void Dispose() { try { Directory.Delete(_tmp, true); } catch { } }
 
-    static MediaFile Photo(string name) => new() { Path = @"C:\f\" + name, Kind = FileKind.Photo };
+    static MediaFile Photo(string name) => new() { Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo };
 
     /// <summary>İki grup: (a,b) ve (c,d); her satırın karar anahtarı adı.</summary>
     static List<SimilarGroupState> Groups()

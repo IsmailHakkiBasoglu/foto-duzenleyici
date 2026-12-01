@@ -13,7 +13,7 @@ public static class SimilarityScan
     {
         // Yalnızca fotoğraflar: RAW yavaş çözülür ve eşi olan JPG zaten taranır; birebir kopyalar _Tekrarlar'a gider.
         var copies = dupGroups.SelectMany(g => g.Copies).ToHashSet();
-        var ignore = ignoreFolders.Select(f => Path.GetFullPath(f).TrimEnd('\\') + "\\").ToList();
+        var ignore = ignoreFolders.Select(f => PathUtil.WithTrailingSeparator(f)).ToList();
         var todo = files.Where(f => f.Kind == FileKind.Photo && !copies.Contains(f)
                                     && !ignore.Any(i => Path.GetFullPath(f.Path).StartsWith(i, StringComparison.OrdinalIgnoreCase)))
             .ToList();

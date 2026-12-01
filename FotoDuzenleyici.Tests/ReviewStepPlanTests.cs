@@ -32,12 +32,12 @@ public class ReviewStepPlanTests : IDisposable
     /// <summary>Küçültülmüş kopya çifti, RAW eşli karanlık kare, iki konumlu birebir kopya.</summary>
     void Samples()
     {
-        Big = Put(@"kaynak\IMG_0001.JPG", TestImages.PatternJpeg(1200, 800, 5, 95));
-        Small = Put(@"kaynak\WhatsApp Image 2024-03-10.jpeg", TestImages.PatternJpeg(400, 267, 5, 60));
-        Night = Put(@"kaynak\gece.jpg", TestImages.DarkPatternJpeg(1600, 1200, 9, 0.08));
-        NightRaw = Put(@"kaynak\gece.CR3", Enumerable.Range(0, 4000).Select(i => (byte)(i % 251)).ToArray());
-        DupA = Put(@"kaynak\belge\a.pdf", "%PDF-1.4 ayni"u8.ToArray());
-        DupB = Put(@"kaynak\yedek\a.pdf", "%PDF-1.4 ayni"u8.ToArray());
+        Big = Put(TestPaths.W(@"kaynak\IMG_0001.JPG"), TestImages.PatternJpeg(1200, 800, 5, 95));
+        Small = Put(TestPaths.W(@"kaynak\WhatsApp Image 2024-03-10.jpeg"), TestImages.PatternJpeg(400, 267, 5, 60));
+        Night = Put(TestPaths.W(@"kaynak\gece.jpg"), TestImages.DarkPatternJpeg(1600, 1200, 9, 0.08));
+        NightRaw = Put(TestPaths.W(@"kaynak\gece.CR3"), Enumerable.Range(0, 4000).Select(i => (byte)(i % 251)).ToArray());
+        DupA = Put(TestPaths.W(@"kaynak\belge\a.pdf"), "%PDF-1.4 ayni"u8.ToArray());
+        DupB = Put(TestPaths.W(@"kaynak\yedek\a.pdf"), "%PDF-1.4 ayni"u8.ToArray());
     }
 
     async Task<OrganizeFlowViewModel> Scanned()

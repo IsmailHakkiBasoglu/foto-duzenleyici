@@ -10,12 +10,12 @@ public class CatalogReaderTests : IDisposable
 
     public CatalogReaderTests()
     {
-        Put(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg", 100);
-        Put(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg", 200);
-        Put(@"2026-08\2026-08-Video\VID_20260805_c.mp4", 300);
-        Put(@"2026-09\2026-09-Foto\IMG_20260901_d.jpg", 400);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg"), 100);
+        Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg"), 200);
+        Put(TestPaths.W(@"2026-08\2026-08-Video\VID_20260805_c.mp4"), 300);
+        Put(TestPaths.W(@"2026-09\2026-09-Foto\IMG_20260901_d.jpg"), 400);
         Put(@"IMG_20250101_disarida.jpg", 10);
-        Put(@"_Tekrarlar\IMG_20260803_a.jpg", 100);
+        Put(TestPaths.W(@"_Tekrarlar\IMG_20260803_a.jpg"), 100);
     }
 
     public void Dispose() { try { Directory.Delete(_root, true); } catch { } }
@@ -59,7 +59,7 @@ public class CatalogReaderTests : IDisposable
     [Fact]
     public void Read_FolderNames_UnreadableFile_StillCounted_ErrorReported()
     {
-        var bad = Path.Combine(_root, @"2026-08\2026-08-Foto\IMG_20260804_b.jpg");
+        var bad = Path.Combine(_root, TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260804_b.jpg"));
         var c = CatalogReader.Read(_root, TimelineMethod.FolderNames,
             read: p => p == bad ? throw new IOException("kilitli") : Scanner.ReadFile(p));
 
@@ -74,7 +74,7 @@ public class CatalogReaderTests : IDisposable
     [Fact]
     public void Read_FolderNames_DateInOtherMonth_FlaggedOtherMonth()
     {
-        var p = Put(@"2026-08\2026-08-Foto\IMG_20260915_x.jpg", 5);
+        var p = Put(TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260915_x.jpg"), 5);
 
         var c = CatalogReader.Read(_root, TimelineMethod.FolderNames);
 
@@ -130,38 +130,47 @@ public class CatalogReaderTests : IDisposable
     public void Remove_DropsItems_ResultCountsFollow()
     {
         var c = CatalogReader.Read(_root, TimelineMethod.FolderNames);
-        var a = Path.Combine(_root, @"2026-08\2026-08-Foto\IMG_20260803_a.jpg");
+        var a = Path.Combine(_root, TestPaths.W(@"2026-08\2026-08-Foto\IMG_20260803_a.jpg"));
 
         Assert.Equal(1, c.Remove(new[] { a.ToUpperInvariant() }));
         Assert.Equal(2, c.FilesOf(2026, 8).Count);
         Assert.Equal(3, c.ToResult().Entries.Count);
     }
 
+    sealed class SyncProgress(Action<(int, int)> a) : IProgress<(int done, int total)>
+    {
+        public void Report((int done, int total) v) => a(v);
+    }
+}
+
+/// <summary>Ölçüm bütün sürecin belleğine bakar: öbür testlerle aynı anda koşmasın.</summary>
+[CollectionDefinition("Bellek", DisableParallelization = true)]
+public sealed class BellekCollection { }
+
+[Collection("Bellek")]
+public class CatalogMemoryTests
+{
     [Fact]
     public void Memory_100kItems_Under100MB()
     {
+        var folder = TestPaths.W(@"D:\Arsiv\Fotograflar\2026-08"); // tek dize: gerçek okuyucu da klasör başına bir tane tutar
         long before = GC.GetTotalMemory(true);
         var items = new List<CatalogItem>(100_000);
         for (int i = 0; i < 100_000; i++)
         {
-            var path = $@"D:\Arsiv\Fotograflar\2026-08\2026-08-Foto\2026-08-Canon\IMG_{i:D6}_bir_uzun_dosya_adi_ornegi.jpg";
+            var path = TestPaths.W($@"D:\Arsiv\Fotograflar\2026-08\2026-08-Foto\2026-08-Canon\IMG_{i:D6}_bir_uzun_dosya_adi_ornegi.jpg");
             var m = new MediaFile
             {
                 Path = path, Size = 4_000_000, Kind = FileKind.Photo, Created = DateTime.Now, Modified = DateTime.Now,
                 Taken = DateTime.Now, DateSource = DateSource.Exif, Make = "Canon", Model = "EOS 250D",
                 Width = 6000, Height = 4000, Orientation = 1,
             };
-            items.Add(new CatalogItem(m, 2026, 8, @"D:\Arsiv\Fotograflar\2026-08", false));
+            items.Add(new CatalogItem(m, 2026, 8, folder, false));
         }
         long bytes = GC.GetTotalMemory(true) - before;
         GC.KeepAlive(items);
 
         Assert.True(bytes < 100L * 1024 * 1024, $"{bytes / 1024 / 1024} MB");
         Console.WriteLine($"catalog 100k: {bytes / 1024 / 1024} MB");
-    }
-
-    sealed class SyncProgress(Action<(int, int)> a) : IProgress<(int done, int total)>
-    {
-        public void Report((int done, int total) v) => a(v);
     }
 }

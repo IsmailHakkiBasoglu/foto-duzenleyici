@@ -8,7 +8,7 @@ public class CompareDecodeTests
 {
     static DecodedImage Pixel() => new(1, 1, new byte[] { 128, 128, 128, 255 });
 
-    static MediaFile Photo(string name) => new() { Path = @"C:\f\" + name, Kind = FileKind.Photo };
+    static MediaFile Photo(string name) => new() { Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo };
 
     // Gözden geçirmeden: 14 karelik grupta yakınlaşınca 14 tam çözme birden ~1,3 GB bellek istiyordu.
     [Fact]

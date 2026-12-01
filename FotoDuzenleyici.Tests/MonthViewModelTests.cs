@@ -53,8 +53,8 @@ public class MonthViewModelTests : IDisposable
     [Fact]
     public async Task Build_Photo_AttachesRawPair_HidesRaw()
     {
-        Put(@"2026-08-Foto\a.jpg", Aug15);
-        Put(@"2026-08-Foto\a.cr3", Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\a.jpg"), Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\a.cr3"), Aug15);
 
         var vm = await Loaded();
 
@@ -68,9 +68,9 @@ public class MonthViewModelTests : IDisposable
     [Fact]
     public async Task Build_Raw_ShowsAllRaws_NoAttach()
     {
-        Put(@"2026-08-Foto\a.jpg", Aug15);
-        Put(@"2026-08-Foto\a.cr3", Aug15);
-        Put(@"2026-08-Foto\b.cr3", Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\a.jpg"), Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\a.cr3"), Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\b.cr3"), Aug15);
 
         var vm = await Loaded(KindFilter.Raw);
 
@@ -81,10 +81,10 @@ public class MonthViewModelTests : IDisposable
     [Fact]
     public async Task Build_All_LoneRawShown_PairedRawHidden()
     {
-        Put(@"2026-08-Foto\a.jpg", Aug15);
-        Put(@"2026-08-Foto\a.cr3", Aug15);
-        Put(@"2026-08-Foto\b.cr3", Aug15.AddMinutes(1));
-        Put(@"2026-08-Video\v.mp4", Aug15.AddMinutes(2));
+        Put(TestPaths.W(@"2026-08-Foto\a.jpg"), Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\a.cr3"), Aug15);
+        Put(TestPaths.W(@"2026-08-Foto\b.cr3"), Aug15.AddMinutes(1));
+        Put(TestPaths.W(@"2026-08-Video\v.mp4"), Aug15.AddMinutes(2));
 
         var vm = await Loaded(KindFilter.All);
 

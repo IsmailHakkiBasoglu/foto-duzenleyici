@@ -11,7 +11,7 @@ public class ThumbnailLoaderTests
     static SimilarRow Row(string name) => new()
     {
         Group = 1, Kind = SimilarKind.Burst,
-        File = new MediaFile { Path = @"C:\f\" + name, Kind = FileKind.Photo },
+        File = new MediaFile { Path = TestPaths.W(@"C:\f\") + name, Kind = FileKind.Photo },
     };
 
     static void WaitFor(Func<bool> cond) => Assert.True(SpinWait.SpinUntil(cond, TimeSpan.FromSeconds(5)));
@@ -179,7 +179,7 @@ public class ThumbnailLoaderTests
     public void Request_AcceptsAnyThumbTarget()
     {
         var loader = new ThumbnailLoader(new FakeDecoder().Decode);
-        var t = new Target { File = new MediaFile { Path = @"C:\f\t.jpg", Kind = FileKind.Photo } };
+        var t = new Target { File = new MediaFile { Path = TestPaths.W(@"C:\f\t.jpg"), Kind = FileKind.Photo } };
 
         loader.Request(t);
 

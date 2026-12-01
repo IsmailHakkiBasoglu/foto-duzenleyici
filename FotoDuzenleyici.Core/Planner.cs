@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace FotoDuzenleyici.Core;
 
@@ -25,11 +25,11 @@ public static class Planner
         PropagateRawJpgPairs(files);
 
         var plan = new Plan();
-        var dest = Path.GetFullPath(opt.DestinationRoot).TrimEnd('\\');
-        var dupDir = Path.Combine(dest, opt.DuplicatesFolderName) + "\\";
-        var simDir = Path.Combine(dest, opt.SimilarFolderName) + "\\";
-        var flawDir = Path.Combine(dest, opt.FlawedFolderName) + "\\";
-        bool InDest(MediaFile f) => Path.GetFullPath(f.Path).StartsWith(dest + "\\", StringComparison.OrdinalIgnoreCase);
+        var dest = Path.TrimEndingDirectorySeparator(Path.GetFullPath(opt.DestinationRoot));
+        var dupDir = Path.Combine(dest, opt.DuplicatesFolderName) + Path.DirectorySeparatorChar;
+        var simDir = Path.Combine(dest, opt.SimilarFolderName) + Path.DirectorySeparatorChar;
+        var flawDir = Path.Combine(dest, opt.FlawedFolderName) + Path.DirectorySeparatorChar;
+        bool InDest(MediaFile f) => PathUtil.IsUnder(f.Path, dest);
 
         // Tekrar çalıştırmada düzenli klasördeki kopya kalır; dışarıdan gelen eşi _Tekrarlar'a gider.
         // Düzenli kopya yoksa DuplicateFinder'ın seçimi (en eski); kullanıcı seçtiyse onunki (bkz. DuplicateKeeper).

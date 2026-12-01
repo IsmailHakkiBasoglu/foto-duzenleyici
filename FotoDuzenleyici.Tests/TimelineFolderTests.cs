@@ -41,7 +41,7 @@ public class TimelineFolderTests : IDisposable
     [Fact]
     public void DefaultMethod_FolderNamesWhenMonthFolderExists_ElseCaptureDate()
     {
-        Put(@"Tatil\a.jpg");
+        Put(TestPaths.W(@"Tatil\a.jpg"));
         Assert.Equal(TimelineMethod.CaptureDate, Timeline.DefaultMethod(_root));
         Directory.CreateDirectory(Path.Combine(_root, "2022-11"));
         Assert.Equal(TimelineMethod.FolderNames, Timeline.DefaultMethod(_root));
@@ -50,11 +50,11 @@ public class TimelineFolderTests : IDisposable
     [Fact]
     public void ByFolders_CountsFilesUnderMonthFolders_WithKindAndSize()
     {
-        Put(@"2022-11\2022-11-Foto\a.jpg", 3);
-        Put(@"2022-11\2022-11-Foto\b.jpg", 5);
-        Put(@"2022-11\2022-11-Raw\a.cr3", 7);
-        Put(@"2022-11\2022-11-Video\v.mp4");
-        Put(@"2022-11\2022-11-Pdf\x.pdf");
+        Put(TestPaths.W(@"2022-11\2022-11-Foto\a.jpg"), 3);
+        Put(TestPaths.W(@"2022-11\2022-11-Foto\b.jpg"), 5);
+        Put(TestPaths.W(@"2022-11\2022-11-Raw\a.cr3"), 7);
+        Put(TestPaths.W(@"2022-11\2022-11-Video\v.mp4"));
+        Put(TestPaths.W(@"2022-11\2022-11-Pdf\x.pdf"));
 
         var r = Timeline.ByFolders(_root);
 
@@ -71,10 +71,10 @@ public class TimelineFolderTests : IDisposable
     [Fact]
     public void ByFolders_SpecialFoldersReportedNotCounted()
     {
-        Put(@"_Tekrarlar\2022-11\c.jpg");
-        Put(@"Tarihsiz\d.jpg");
-        Put(@"2022-11\_Tekrarlar\e.jpg");
-        Put(@"2022-11\2022-11-Foto\f.jpg");
+        Put(TestPaths.W(@"_Tekrarlar\2022-11\c.jpg"));
+        Put(TestPaths.W(@"Tarihsiz\d.jpg"));
+        Put(TestPaths.W(@"2022-11\_Tekrarlar\e.jpg"));
+        Put(TestPaths.W(@"2022-11\2022-11-Foto\f.jpg"));
 
         var r = Timeline.ByFolders(_root);
 
@@ -88,8 +88,8 @@ public class TimelineFolderTests : IDisposable
     public void ByFolders_FilesOutsideMonthFolders_CountedAsOutside()
     {
         Put("f.jpg");
-        Put(@"Tatil\g.jpg");
-        Put(@"Tatil\notlar.txt");
+        Put(TestPaths.W(@"Tatil\g.jpg"));
+        Put(TestPaths.W(@"Tatil\notlar.txt"));
 
         var r = Timeline.ByFolders(_root);
 
@@ -97,11 +97,11 @@ public class TimelineFolderTests : IDisposable
         Assert.Equal(2, r.Outside);
     }
 
-    [Fact]
+    [WindowsFact]
     public void ByFolders_SkipsHiddenSystemFolders()
     {
-        Put(@"2022-11\gizli\h.jpg");
-        Put(@"2022-11\i.jpg");
+        Put(TestPaths.W(@"2022-11\gizli\h.jpg"));
+        Put(TestPaths.W(@"2022-11\i.jpg"));
         File.SetAttributes(Path.Combine(_root, "2022-11", "gizli"), FileAttributes.Hidden | FileAttributes.System | FileAttributes.Directory);
 
         var r = Timeline.ByFolders(_root);
@@ -120,7 +120,7 @@ public class TimelineFolderTests : IDisposable
     [Fact]
     public void ByFolders_Cancelled_ReturnsCancelledWithoutEntries()
     {
-        Put(@"2022-11\a.jpg");
+        Put(TestPaths.W(@"2022-11\a.jpg"));
         var r = Timeline.ByFolders(_root, new CancellationToken(true));
         Assert.True(r.Cancelled);
         Assert.Empty(r.Entries);
