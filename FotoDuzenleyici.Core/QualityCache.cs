@@ -13,7 +13,7 @@ public sealed class QualityCache
     readonly ConcurrentDictionary<string, QualityScore> _map = new();
 
     public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoDuzenleyici", "kalite-onbellek.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoDuzenleyici", "kalite-onbellek-2.json"); // 2: SkiaSharp / Magick.NET çözücüsü (1: WIC)
 
     /// <summary>Önbelleği yükler; dosya yoksa ya da bozuksa boş başlar.</summary>
     public QualityCache(string path)

@@ -137,4 +137,17 @@ public class ImageDecoderTests : IDisposable
         Assert.Same(img, img.Oriented(1));
         Assert.Same(img, img.Oriented(0));
     }
+
+    [Theory]
+    [InlineData("a.DCR")]
+    [InlineData("a.kdc")]
+    [InlineData("a.K25")]
+    [InlineData("a.nrw")]
+    public void Classify_KodakAndNikonRaw_IsRaw(string name) => Assert.Equal(FileKind.Raw, FileClassifier.Classify(name));
+
+    [Fact]
+    public void HashCache_DefaultPath_IsVersion2() => Assert.EndsWith("benzerlik-onbellek-2.json", HashCache.DefaultPath);
+
+    [Fact]
+    public void QualityCache_DefaultPath_IsVersion2() => Assert.EndsWith("kalite-onbellek-2.json", QualityCache.DefaultPath);
 }

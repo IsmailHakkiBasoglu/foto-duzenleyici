@@ -5,7 +5,7 @@ public static class FileClassifier
     static readonly HashSet<string> Photo = new(StringComparer.OrdinalIgnoreCase)
         { ".jpg", ".jpeg", ".png", ".heic", ".heif", ".bmp", ".gif", ".tif", ".tiff", ".webp" };
     static readonly HashSet<string> Raw = new(StringComparer.OrdinalIgnoreCase)
-        { ".cr2", ".cr3", ".crw", ".raf", ".dng", ".arw", ".nef", ".orf", ".rw2", ".srw" };
+        { ".cr2", ".cr3", ".crw", ".raf", ".dng", ".arw", ".nef", ".nrw", ".orf", ".rw2", ".srw", ".dcr", ".kdc", ".k25" };
     static readonly HashSet<string> Video = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".mov", ".avi", ".mkv", ".m4v", ".mts", ".m2ts", ".3gp", ".wmv", ".mpg", ".mpeg" };
     static readonly HashSet<string> Document = new(StringComparer.OrdinalIgnoreCase)
