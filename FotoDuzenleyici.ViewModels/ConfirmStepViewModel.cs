@@ -28,9 +28,8 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
             try { FreeBytes = s.FreeSpace(ExistingAncestor(Archive)); SpaceKnown = true; }
             catch (Exception) { FreeBytes = -1; SpaceKnown = false; }
         }
-        var archiveRoot = Path.GetPathRoot(Path.GetFullPath(Archive)) ?? "";
         OtherDriveSources = MoveOnly ? new List<string>() : job.Sources
-            .Where(p => !string.Equals(Path.GetPathRoot(Path.GetFullPath(p)), archiveRoot, StringComparison.OrdinalIgnoreCase))
+            .Where(p => !Volumes.SameVolume(p, Archive))
             .ToList();
         JournalPath = job.NewJournalPath(now);
         recycleSource = settings.RecycleSource;

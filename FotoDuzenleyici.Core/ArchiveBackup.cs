@@ -88,8 +88,7 @@ public sealed class ArchiveBackup
 
     static long DefaultFreeSpace(string root)
     {
-        try { return new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace; }
-        catch (Exception ex) when (ex is ArgumentException or IOException) { return long.MaxValue; } // UNC vb.: ölçülemiyorsa engelleme
+        return Volumes.FreeSpace(root) ?? long.MaxValue; // UNC vb.: ölçülemiyorsa engelleme
     }
 
     /// <summary>Tam yol; sondaki ayıracı atar ama sürücü kökünü (<c>E:\</c>) korur.</summary>

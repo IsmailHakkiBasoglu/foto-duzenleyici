@@ -174,8 +174,8 @@ public sealed class Executor
         }
         if (File.Exists(e.Target)) throw new IOException("Hedef zaten var, üzerine yazılmaz");
         if (!File.Exists(e.Source)) throw new FileNotFoundException("Kaynak yok");
-        if (!string.Equals(Path.GetPathRoot(Path.GetFullPath(e.Source)), Path.GetPathRoot(Path.GetFullPath(e.Target)),
-                StringComparison.OrdinalIgnoreCase))
+        // Unix'te File.Move diskler arasında sessizce kopyalayıp siler; doğrulamasız kopya olmasın.
+        if (!Volumes.SameVolume(e.Source, e.Target))
             throw new IOException("Farklı disk; taşıma yapılmaz");
         Directory.CreateDirectory(Path.GetDirectoryName(e.Target)!);
         File.Move(e.Source, e.Target, overwrite: false);
