@@ -39,8 +39,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   HEIC için Windows'ta ek kurmak gerekmez. Benzerlik ve kalite önbelleği ilk taramada yeniden hesaplanır (dosyalar
   `benzerlik-onbellek-2.json`, `kalite-onbellek-2.json`); benzerlerde verdiğin kararlar korunur. Benzer grupları ve
   bulanık / karanlık puanları önceki sürümden çok az farklı çıkabilir.
-- **Düzenle'de kaynak kaldırma:** Geri Dönüşüm Kutusu'na gidemeyen kaynak dosya (ör. kutusu olmayan çıkarılabilir
-  disk) artık kalıcı silinmez; yerinde kalır ve o satır hata olarak raporlanır (kopya arşivde durur).
+- **Düzenle'de kaynak kaldırma:** Geri Dönüşüm Kutusu'na gidemeyen kaynak dosya (ör. kutusu olmayan SD kart)
+  artık kalıcı silinmez: kopya arşive alınıp doğrulanır, kaynak yerinde kalır ve sonuçta "yerinde bırakıldı" uyarısı
+  görünür. Kartı kendin boşaltabilirsin.
 - Mac'in exFAT disklerde bıraktığı `._ad` ekleri ve `.DS_Store` dosyaları taranmaz.
 - **.NET 10:** uygulama .NET 10 ile derlenir (.NET 8'in desteği bitti). Kullanıcı için değişen bir şey yok; kurulum
   yine .NET gerektirmez.
