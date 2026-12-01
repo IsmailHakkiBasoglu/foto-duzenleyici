@@ -53,7 +53,7 @@ public interface ISettingsStore
 
 /// <summary>
 /// Pencereye bağlı her şey. <paramref name="FreeSpace"/>: yolun sürücüsündeki boş bayt.
-/// <paramref name="Recycle"/>: null → Windows Geri Dönüşüm Kutusu (Executor'a aynen geçer); testler başka eylem verir.
+/// <paramref name="Recycle"/>: null → bu sistemin çöp kutusu (Executor'a aynen geçer); testler başka eylem verir.
 /// </summary>
 public sealed record Services(IFolderPicker Folders, IFilePicker Files, IDialogs Dialogs, IShell Shell,
     ISettingsStore Settings, Func<string, long> FreeSpace, Action<string>? Recycle = null,
@@ -62,10 +62,8 @@ public sealed record Services(IFolderPicker Folders, IFilePicker Files, IDialogs
 {
     public CachePaths CacheFiles => Caches ?? CachePaths.Default;
 
-    /// <summary>Ay görünümünde atma: null → Windows Geri Dönüşüm Kutusu; testler sahte kutu verir.</summary>
-    public IRecycleBin RecycleBin => Bin ?? (OperatingSystem.IsWindows()
-        ? WindowsRecycleBin.Instance
-        : throw new PlatformNotSupportedException("Bu sistemde çöp kutusu yok"));
+    /// <summary>Ay görünümünde atma: null → bu sistemin çöp kutusu; testler sahte kutu verir.</summary>
+    public IRecycleBin RecycleBin => Bin ?? RecycleBins.Current;
 
     /// <summary>İşi geciktirerek çalıştırır (Schedule yoksa hemen). Dönen nesne bekleyeni iptal eder.</summary>
     public IDisposable Later(TimeSpan delay, Action work)
