@@ -75,4 +75,4 @@ Expected: `0 Hata`. .NET 8'de olmayan yeni uyarılar varsa bu planın sonundaki 
 
 ## Notlar
 
-(Uygulayıcı Task 1 Step 4'teki yeni uyarıları buraya yazar.)
+- Task 1: .NET 10 ile yeni uyarı yok. Derlemede yalnız .NET 8'de de olan iki test uyarısı var (xUnit2013, xUnit1031).
