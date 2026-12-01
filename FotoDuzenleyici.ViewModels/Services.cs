@@ -63,7 +63,9 @@ public sealed record Services(IFolderPicker Folders, IFilePicker Files, IDialogs
     public CachePaths CacheFiles => Caches ?? CachePaths.Default;
 
     /// <summary>Ay görünümünde atma: null → Windows Geri Dönüşüm Kutusu; testler sahte kutu verir.</summary>
-    public IRecycleBin RecycleBin => Bin ?? WindowsRecycleBin.Instance;
+    public IRecycleBin RecycleBin => Bin ?? (OperatingSystem.IsWindows()
+        ? WindowsRecycleBin.Instance
+        : throw new PlatformNotSupportedException("Bu sistemde çöp kutusu yok"));
 
     /// <summary>İşi geciktirerek çalıştırır (Schedule yoksa hemen). Dönen nesne bekleyeni iptal eder.</summary>
     public IDisposable Later(TimeSpan delay, Action work)

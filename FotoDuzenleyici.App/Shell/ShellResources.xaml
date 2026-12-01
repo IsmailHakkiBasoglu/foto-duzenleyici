@@ -1,7 +1,8 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:FotoDuzenleyici.App.Shell">
     <local:BytesConverter x:Key="Bytes" />
+    <local:DecodedImageConverter x:Key="Img" />
     <local:PathTailConverter x:Key="PathTail" />
     <local:EqualsVisibilityConverter x:Key="EqVis" />
     <local:EnumBoolConverter x:Key="EnumBool" />

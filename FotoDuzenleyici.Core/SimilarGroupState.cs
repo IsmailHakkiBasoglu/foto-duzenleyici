@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Windows.Media;
 
 namespace FotoDuzenleyici.Core;
 
@@ -7,7 +6,7 @@ namespace FotoDuzenleyici.Core;
 public sealed class SimilarRow : INotifyPropertyChanged, IThumbTarget
 {
     bool _keep = true;
-    ImageSource? _thumb;
+    DecodedImage? _thumb;
     bool _thumbFailed;
 
     public required int Group { get; init; }
@@ -54,7 +53,7 @@ public sealed class SimilarRow : INotifyPropertyChanged, IThumbTarget
     /// <summary>Kararların saklandığı dosya kimliği (<see cref="HashCache.Key"/>); hesaplanamadıysa null.</summary>
     public string? StoreKey { get; set; }
 
-    public ImageSource? Thumb
+    public DecodedImage? Thumb
     {
         get => _thumb;
         set { _thumb = value; Raise(nameof(Thumb)); }

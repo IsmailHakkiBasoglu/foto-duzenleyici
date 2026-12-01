@@ -1,5 +1,3 @@
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using FotoDuzenleyici.Core;
 using Xunit;
 
@@ -8,12 +6,7 @@ namespace FotoDuzenleyici.Tests;
 /// <summary>Karşılaştırma penceresindeki büyük çözmeler: eşzamanlılık sınırı, iptal, keskin görüntünün korunması.</summary>
 public class CompareDecodeTests
 {
-    static ImageSource Pixel()
-    {
-        var b = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Gray8, null, new byte[] { 128 }, 1);
-        b.Freeze();
-        return b;
-    }
+    static DecodedImage Pixel() => new(1, 1, new byte[] { 128, 128, 128, 255 });
 
     static MediaFile Photo(string name) => new() { Path = @"C:\f\" + name, Kind = FileKind.Photo };
 

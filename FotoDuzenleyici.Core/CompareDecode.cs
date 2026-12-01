@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Windows.Media;
 
 namespace FotoDuzenleyici.Core;
 
@@ -13,7 +12,7 @@ public sealed class DecodeLimiter
     public DecodeLimiter(int limit) => _slots = new SemaphoreSlim(limit, limit);
 
     /// <summary>Sıra gelince <paramref name="decode"/>'u arka planda çalıştırır; iptal edildiyse null.</summary>
-    public async Task<ImageSource?> RunAsync(Func<ImageSource?> decode, CancellationToken ct)
+    public async Task<DecodedImage?> RunAsync(Func<DecodedImage?> decode, CancellationToken ct)
     {
         try { await _slots.WaitAsync(ct).ConfigureAwait(false); }
         catch (OperationCanceledException) { return null; }
@@ -43,7 +42,7 @@ public sealed class CompareTile : INotifyPropertyChanged
     public static int FullDecodeWidth(int frameCount, int? fileWidth) =>
         frameCount <= LargeGroupFrames || fileWidth is { } w && w <= LargeGroupWidth ? 0 : LargeGroupWidth;
 
-    ImageSource? _image;
+    DecodedImage? _image;
     bool _failed;
     int _loadedWidth;
 
@@ -53,14 +52,14 @@ public sealed class CompareTile : INotifyPropertyChanged
     public string Caption =>
         (Row.SharpPercent is { } p ? $"{Number} · Netlik %{p}" : $"{Number}") +
         $"  {Row.Name}  ·  {Row.Resolution}  ·  {Row.SizeMb} MB  ·  {Row.Taken}";
-    public ImageSource? Image => _image;
+    public DecodedImage? Image => _image;
     public bool Failed => _failed;
 
     /// <summary>
     /// Çözme sonucunu önerir. Gösterilenden küçük çözünürlüklü sonuç yok sayılır (geç biten ekran boyutlu çözme
     /// keskin görüntünün yerine geçmesin). Hiçbir görüntü yokken gelen null, kareyi "önizleme yok" yapar.
     /// </summary>
-    public bool Offer(ImageSource? image, int width)
+    public bool Offer(DecodedImage? image, int width)
     {
         if (image is null)
         {

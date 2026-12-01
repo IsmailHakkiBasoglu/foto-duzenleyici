@@ -1,5 +1,3 @@
-﻿using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using FotoDuzenleyici.Core;
 using Xunit;
 
@@ -8,14 +6,7 @@ namespace FotoDuzenleyici.Tests;
 /// <summary>Arka planda küçük resim: eşzamanlılık sınırı, LRU önbellek, iptal.</summary>
 public class ThumbnailLoaderTests
 {
-    static readonly ImageSource Pixel = MakePixel();
-
-    static ImageSource MakePixel()
-    {
-        var b = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Gray8, null, new byte[] { 128 }, 1);
-        b.Freeze();
-        return b;
-    }
+    static readonly DecodedImage Pixel = new(1, 1, new byte[] { 128, 128, 128, 255 });
 
     static SimilarRow Row(string name) => new()
     {
@@ -33,9 +24,9 @@ public class ThumbnailLoaderTests
         public FakeDecoder(SemaphoreSlim? gate = null) => _gate = gate;
         public List<string> Calls { get; } = new();
         public int MaxConcurrent;
-        public ImageSource? Result = Pixel;
+        public DecodedImage? Result = Pixel;
 
-        public ImageSource? Decode(MediaFile f)
+        public DecodedImage? Decode(MediaFile f)
         {
             lock (Calls) Calls.Add(System.IO.Path.GetFileName(f.Path));
             var now = Interlocked.Increment(ref _running);
@@ -180,7 +171,7 @@ public class ThumbnailLoaderTests
     sealed class Target : IThumbTarget
     {
         public required MediaFile File { get; init; }
-        public ImageSource? Thumb { get; set; }
+        public DecodedImage? Thumb { get; set; }
         public bool ThumbFailed { get; set; }
     }
 

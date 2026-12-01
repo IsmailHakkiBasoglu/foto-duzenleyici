@@ -1,4 +1,4 @@
-<UserControl x:Class="FotoDuzenleyici.App.Shell.DuplicatesSection"
+﻿<UserControl x:Class="FotoDuzenleyici.App.Shell.DuplicatesSection"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -31,7 +31,7 @@
                                 <Border DockPanel.Dock="Left" Width="72" Height="72" CornerRadius="6" Margin="0,0,14,0" ClipToBounds="True"
                                         Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                                         DataContext="{Binding Preview}" Loaded="Thumb_Loaded">
-                                    <Image Source="{Binding Thumb}" Stretch="UniformToFill" />
+                                    <Image Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
                                 </Border>
                                 <StackPanel>
                                     <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}">

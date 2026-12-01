@@ -1,5 +1,3 @@
-﻿using System.Windows.Media;
-
 namespace FotoDuzenleyici.Core;
 
 /// <summary>
@@ -10,28 +8,32 @@ namespace FotoDuzenleyici.Core;
 /// </summary>
 public sealed class ThumbnailLoader
 {
-    readonly Func<MediaFile, ImageSource?> _decode;
+    readonly Func<MediaFile, DecodedImage?> _decode;
     readonly int _capacity, _parallelism;
     readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     readonly object _sync = new();
 
     // LRU: en son kullanılan listenin başında. Çözülemeyen dosya da (null) saklanır, tekrar denenmez.
-    readonly Dictionary<MediaFile, LinkedListNode<(MediaFile File, ImageSource? Image)>> _cache = new();
-    readonly LinkedList<(MediaFile File, ImageSource? Image)> _lru = new();
+    readonly Dictionary<MediaFile, LinkedListNode<(MediaFile File, DecodedImage? Image)>> _cache = new();
+    readonly LinkedList<(MediaFile File, DecodedImage? Image)> _lru = new();
 
     readonly LinkedList<MediaFile> _queue = new();
     readonly Dictionary<MediaFile, List<IThumbTarget>> _waiting = new();
     int _workers;
 
-    public ThumbnailLoader(Func<MediaFile, ImageSource?> decode, int capacity = 600, int parallelism = 4)
+    public ThumbnailLoader(Func<MediaFile, DecodedImage?> decode, int capacity = 600, int parallelism = 4)
     {
         _decode = decode; _capacity = capacity; _parallelism = parallelism;
     }
 
-    /// <summary>Fotoğraflar WIC ile; videolar Windows'un kendi küçük resmiyle (WIC video açamaz).</summary>
-    public static ImageSource? DefaultDecode(MediaFile f) => f.Kind == FileKind.Video
-        ? ShellThumbnail.Get(f.Path, 256)
-        : ImageHasher.Decode(f.Path, f.Orientation, 256);
+    /// <summary>
+    /// Fotoğraflar <see cref="ImageDecoder"/> ile 256 piksel genişlikte; videolar <paramref name="videoThumb"/> ile
+    /// (Windows'ta kabuk küçük resmi). <paramref name="videoThumb"/> null ise video yer tutucuda kalır.
+    /// </summary>
+    public static Func<MediaFile, DecodedImage?> DefaultDecoder(Func<string, int, DecodedImage?>? videoThumb) =>
+        f => f.Kind == FileKind.Video
+            ? videoThumb?.Invoke(f.Path, 256)
+            : ImageHasher.Decode(f.Path, f.Orientation, 256);
 
     public int CachedCount { get { lock (_sync) return _cache.Count; } }
 
@@ -112,7 +114,7 @@ public sealed class ThumbnailLoader
                 _queue.RemoveFirst();
             }
 
-            ImageSource? img;
+            DecodedImage? img;
             try { img = _decode(file); } catch (Exception) { img = null; }
 
             List<IThumbTarget> rows;
@@ -126,7 +128,7 @@ public sealed class ThumbnailLoader
         }
     }
 
-    void Deliver(IThumbTarget row, ImageSource? img, bool immediate)
+    void Deliver(IThumbTarget row, DecodedImage? img, bool immediate)
     {
         void Set() { row.Thumb = img; row.ThumbFailed = img is null; }
         if (immediate || _ui is null) Set();

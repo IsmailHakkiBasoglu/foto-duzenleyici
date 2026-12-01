@@ -1,6 +1,3 @@
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-
 namespace FotoDuzenleyici.Core;
 
 /// <param name="Sharpness">En net 2 parçanın Laplace varyansı ortalaması; büyük = net.</param>
@@ -24,20 +21,14 @@ public static class QualityMeter
         error = null;
         try
         {
-            int width;
-            using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                width = BitmapDecoder.Create(fs, BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.DelayCreation,
-                    BitmapCacheOption.None).Frames[0].PixelWidth;
+            if (ImageDecoder.ReadSize(path) is not { } size) { error = "Çözülemedi"; return null; }
+            int width = size.Width;
             if (width < MinWidth) { error = "çok küçük"; return null; }
 
             // Dar görüntü büyütülmez: büyütme yapay bulanıklık üretir.
-            var src = ImageHasher.TryDecode(path, orientation, Math.Min(MeasureWidth, width), out error);
+            var src = ImageDecoder.Decode(path, orientation, Math.Min(MeasureWidth, width), out error);
             if (src is null) return null;
-            var gray = new FormatConvertedBitmap(src, PixelFormats.Gray8, null, 0);
-            int w = gray.PixelWidth, h = gray.PixelHeight, stride = (w + 3) & ~3;
-            var p = new byte[stride * h];
-            gray.CopyPixels(p, stride, 0);
-            return Score(p, stride, w, h);
+            return Score(src.ToGray(), src.Width, src.Width, src.Height);
         }
         catch (Exception ex) { error = ex.Message; return null; }
     }

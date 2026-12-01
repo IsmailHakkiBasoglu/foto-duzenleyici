@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -165,13 +165,13 @@ public partial class ViewerView : UserControl
         }
         StopVideo();
         var shown = (c, file);
-        Big.Source = c.Thumb; // önce küçük resim: anında bir şey görünsün
+        Big.Source = WpfImages.ToBitmap(c.Thumb); // önce küçük resim: anında bir şey görünsün
         BigMissing.Visibility = Visibility.Collapsed;
         int w = StageWidth();
         _decodedWidth = w;
         var img = await _large.Get(file, w);
         if (_vm is null || !ReferenceEquals(_vm.Current, shown.c) || !ReferenceEquals(_vm.DisplayFile, shown.file)) return;
-        Big.Source = img ?? c.Thumb;
+        Big.Source = img ?? WpfImages.ToBitmap(c.Thumb);
         BigMissing.Visibility = img is null && c.Thumb is null
             ? Visibility.Visible : Visibility.Collapsed;
         BigMissing.Text = _vm.ShowingRaw ? "RAW önizlemesi yok" : "Önizleme yok";
