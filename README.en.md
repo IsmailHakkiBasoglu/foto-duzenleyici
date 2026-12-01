@@ -92,7 +92,8 @@ The old window is available as **Classic view** in the ⚙ menu at the top right
 
 ## Building from source
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK. `dotnet build` also works on macOS; the app and the tests run only on Windows for now
+(the Windows + macOS migration is in progress, see [YOL_HARITASI.md](YOL_HARITASI.md)).
 
 ```powershell
 dotnet test

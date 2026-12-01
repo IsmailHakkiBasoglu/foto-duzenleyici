@@ -88,7 +88,8 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 
 ## Kaynaktan derleme
 
-.NET 8 SDK gerekir.
+.NET 10 SDK gerekir. Mac'te de `dotnet build` çalışır; uygulama ve testler şimdilik yalnız Windows'ta çalışır
+(Windows + macOS geçişi sürüyor, bkz. [YOL_HARITASI.md](YOL_HARITASI.md)).
 
 ```powershell
 dotnet test

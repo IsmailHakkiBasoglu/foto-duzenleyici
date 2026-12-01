@@ -33,6 +33,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   eskisi gibi 🎬 yer tutucusu.
 
 ### Değişti
+- **.NET 10:** uygulama .NET 10 ile derlenir (.NET 8'in desteği bitti). Kullanıcı için değişen bir şey yok; kurulum
+  yine .NET gerektirmez.
 - Zaman çizelgesi dosyaları **bir kez okur** ve uygulama açık kaldıkça bellekte tutar: sayfaya dönünce, ay
   görünümüne girince yeniden okunmaz. "Yeniden say" düğmesi **Yeniden tara** oldu ve her şeyi baştan okur.
   Düzenle, Temizle ya da Geri Al başlayınca bellekteki bilgi bırakılır, zaman çizelgesine dönünce yeniden okunur.

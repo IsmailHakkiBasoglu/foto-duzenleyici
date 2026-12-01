@@ -1,7 +1,8 @@
 ﻿# Setup.exe'yi sessizce bu kullanıcıya kurar, denetler, kaldırır, yeniden denetler. CI'de çalışır.
-# Elle: powershell -File installer\test-install.ps1 dist\FotoDuzenleyici-Setup-x.y.z.exe
+# Elle: powershell -File installer\test-install.ps1 dist\FotoDuzenleyici-Setup-x.y.z.exe [-Previous eski-Setup.exe]
+# -Previous verilirse önce o (ör. son yayınlanan sürüm) kurulur: yeni sürüm üzerine kurulunca ayarlar kalmalı.
 # DİKKAT: Aynı makinede kurulu bir Foto Düzenleyici varsa onu kaldırır.
-param([Parameter(Mandatory)][string]$Setup)
+param([Parameter(Mandatory)][string]$Setup, [string]$Previous)
 $ErrorActionPreference = 'Stop'
 
 $guid = '{8F3C2A51-6B7E-4D2A-9C41-5E0D7A3B9F12}_is1'
@@ -12,15 +13,28 @@ $settings = Join-Path $env:LOCALAPPDATA 'FotoDuzenleyici'
 function Fail($m) { throw "KURULUM TESTİ: $m" }
 function UserPath { (Get-ItemProperty HKCU:\Environment -ErrorAction SilentlyContinue).Path }
 
-function Install {
-    $p = Start-Process $Setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER',
+function Install([string]$exe = $Setup) {
+    $p = Start-Process $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER',
         '/TASKS=desktopicon,contextmenu,addtopath' -Wait -PassThru
     if ($p.ExitCode -ne 0) { Fail "kurulum çıkış kodu $($p.ExitCode)" }
+}
+
+# Önceki sürümün üzerine kurulum: ayar klasörü korunmalı.
+if ($Previous) {
+    Install $Previous
+    New-Item -ItemType Directory -Force $settings | Out-Null
+    Set-Content (Join-Path $settings 'test-onceki-surum.txt') 'kalmali'
+    Write-Host "Önceki sürüm kuruldu: $Previous"
 }
 
 # Kurulum iki kez: güncelleme senaryosu, PATH girdisi tek kalmalı.
 Install
 Install
+
+if ($Previous) {
+    if (-not (Test-Path (Join-Path $settings 'test-onceki-surum.txt'))) { Fail 'önceki sürümün üzerine kurulum ayarları sildi' }
+    Remove-Item (Join-Path $settings 'test-onceki-surum.txt')
+}
 
 $app = (Get-ItemProperty $uninstallKey).InstallLocation.TrimEnd('\')
 if (-not $app) { Fail 'Program Ekle/Kaldır kaydı yok' }
@@ -46,6 +60,13 @@ if (-not (Get-ChildItem $menu -Filter 'Foto*.lnk')) { Fail 'Başlat menüsü kı
 & (Join-Path $app 'fotoduzenle.exe') --verify-backup (Join-Path $env:TEMP 'fd-olmayan-yedek') | Out-Null
 if ($LASTEXITCODE -ne 2) { Fail "fotoduzenle çıkış kodu $LASTEXITCODE (2 beklenirdi)" }
 
+# Arayüz açılıyor mu: başlangıçta çöken bir sürüm (ör. eksik kaynak, tema hatası) burada yakalanır.
+$gui = Start-Process (Join-Path $app 'FotoDuzenleyici.exe') -PassThru
+Start-Sleep 10
+if ($gui.HasExited) { Fail "uygulama açılışta kapandı (çıkış kodu $($gui.ExitCode))" }
+Stop-Process -Id $gui.Id -Force
+$gui.WaitForExit(10000) | Out-Null
+
 # Kaldırma: ayar klasörü sessiz kaldırmada kalmalı.
 New-Item -ItemType Directory -Force $settings | Out-Null
 Set-Content (Join-Path $settings 'test-isareti.txt') 'kalmali'
@@ -63,6 +84,6 @@ if (Get-ChildItem $desktop -Filter 'Foto*.lnk') { Fail 'masaüstü kısayolu kal
 if (-not (Test-Path (Join-Path $settings 'test-isareti.txt'))) { Fail 'sessiz kaldırma ayarları sildi' }
 Remove-Item (Join-Path $settings 'test-isareti.txt')
 
-Write-Host 'Kurulum testi geçti: kur (2 kez), denetle, kaldır, denetle.'
+Write-Host 'Kurulum testi geçti: (önceki sürüm,) kur (2 kez), denetle, aç, kaldır, denetle.'
 # fotoduzenle denetiminden kalan çıkış kodu (2) adımı başarısız saydırmasın.
 exit 0

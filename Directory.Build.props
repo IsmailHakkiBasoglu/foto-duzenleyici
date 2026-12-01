@@ -1,0 +1,6 @@
+<Project>
+  <!-- Mac'te derlenebilsin (WPF orada çalışmaz; uygulama ve testler şimdilik yalnız Windows'ta çalışır). -->
+  <PropertyGroup>
+    <EnableWindowsTargeting Condition="'$(OS)' != 'Windows_NT'">true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

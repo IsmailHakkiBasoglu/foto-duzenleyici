@@ -17,9 +17,21 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
       - name: Test
         run: dotnet test FotoDuzenleyici.sln -c Release
+
+  # Mac'te derleme (uygulama ve testler şimdilik yalnız Windows'ta çalışır). Mac paketi yayınlanmaz.
+  mac:
+    name: Mac'te derleme
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Derle
+        run: dotnet build FotoDuzenleyici.sln -c Release
 
   # Setup.exe'yi derler, bu makinede sessizce kurup denetler, kaldırır; Setup.exe'yi yapıt olarak ekler.
   kurulum:
@@ -28,13 +40,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
       - name: Inno Setup
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Zip ve Setup.exe'yi derle
         run: ./publish.ps1
-      - name: Kur, denetle, kaldır
-        run: ./installer/test-install.ps1 (Get-ChildItem dist -Filter 'FotoDuzenleyici-Setup-*.exe' | Select-Object -First 1).FullName
+      - name: Son yayınlanan Setup.exe'yi indir
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern 'FotoDuzenleyici-Setup-*.exe' --dir onceki
+      - name: Kur, denetle, aç, kaldır
+        run: ./installer/test-install.ps1 (Get-ChildItem dist -Filter 'FotoDuzenleyici-Setup-*.exe' | Select-Object -First 1).FullName -Previous (Get-ChildItem onceki -Filter 'FotoDuzenleyici-Setup-*.exe' | Select-Object -First 1).FullName
       - uses: actions/upload-artifact@v4
         with:
           name: Setup
@@ -52,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          global-json-file: global.json
       - name: Inno Setup
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Zip ve Setup.exe'yi derle
