@@ -670,7 +670,8 @@ public partial class MainWindow : Window
         SetBusy(true);
         var prog = new Progress<(int d, int t, string c)>(p => { Progress.Maximum = p.t; Progress.Value = p.d; StatusText.Text = $"Geri alınıyor {p.d}/{p.t}  {p.c}"; });
         var r = await Task.Run(() => Executor.Undo(dlg.FileName, prog));
-        StatusText.Text = $"Geri alma bitti. Geri dönen: {r.Done}, atlanan: {r.Skipped}, hatalı: {r.Failed}.";
+        StatusText.Text = $"Geri alma bitti. Geri dönen: {r.Done}, atlanan: {r.Skipped}, hatalı: {r.Failed}." +
+            string.Concat(r.NotFoundHere.Select(root => "  Bu bilgisayarda bulunamadı, atlandı: " + root));
         SetBusy(false);
     }
 

@@ -222,6 +222,7 @@ public sealed partial class MarkSession : ObservableObject
     async Task Discard()
     {
         if (!IsReview || IsDiscarding || _steps.Count == 0) return;
+        if (_s.ReadOnlyError([Root]) is { } ro) { ResultMessage = ro; return; }
         var steps = _steps;
         var planned = steps.Select(s => s.File).ToHashSet();
         int notPlanned = MarkedPhotos

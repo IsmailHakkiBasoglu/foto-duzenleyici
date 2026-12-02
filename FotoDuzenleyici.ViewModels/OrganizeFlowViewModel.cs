@@ -193,7 +193,7 @@ public sealed partial class OrganizeFlowViewModel : ObservableObject, ILongRunni
         var c = Confirm!;
         var items = c.Plan.Items.Where(i => i.Action != PlanAction.AlreadyInPlace).ToList();
         // Temizle: kopyalanmaz, yeri değişir; Geri Dönüşüm adımı yok.
-        ApplyTask = RunApply(c.Archive, a => a.RunAsync(items, c.JournalPath, !c.MoveOnly && c.RecycleSource, c.MoveOnly));
+        ApplyTask = RunApply(c.Archive, a => a.RunAsync(items, c.JournalPath, !c.MoveOnly && c.RecycleSource, c.MoveOnly, c.Sources));
     }
 
     void StartResume(string journal) => ApplyTask = RunApply(Confirm!.Archive, a => a.ResumeAsync(journal));

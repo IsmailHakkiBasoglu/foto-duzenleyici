@@ -57,6 +57,8 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
     public bool SpaceOk => !SpaceKnown || FreeBytes >= NeedBytes;
     public IReadOnlyList<string> OtherDriveSources { get; }
     public string JournalPath { get; }
+    /// <summary>Düzenle'nin kaynak klasörleri ya da Temizle'nin kökleri: günlüğe kök olarak yazılır.</summary>
+    public IReadOnlyList<string> Sources => _job.Sources;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanApply), nameof(UnfinishedRemaining))]
