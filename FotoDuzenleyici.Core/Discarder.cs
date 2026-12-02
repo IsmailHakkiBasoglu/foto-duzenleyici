@@ -88,7 +88,10 @@ public static class Discarder
     {
         Directory.CreateDirectory(logDir);
         res.RecycleJournal = FreeJournal(logDir, stamp);
+        // Taşınabilir kayıt: yollar kök kimliği + göreli yol (Executor günlükleriyle aynı biçim).
+        var jf = JournalFile.New(res.RecycleJournal, recycles.Select(s => s.File.Path), null);
         using var jw = new StreamWriter(res.RecycleJournal, append: true, new System.Text.UTF8Encoding(false)) { AutoFlush = true };
+        jw.WriteLine(jf.HeaderLine);
         foreach (var s in recycles)
         {
             if (ct.IsCancellationRequested) break;
@@ -106,7 +109,7 @@ public static class Discarder
                 e.State = "Failed"; e.Error = ex.Message;
                 res.Failed.Add((s, ex.Message));
             }
-            jw.WriteLine(JsonSerializer.Serialize(e));
+            jw.WriteLine(jf.Serialize(e));
         }
     }
 

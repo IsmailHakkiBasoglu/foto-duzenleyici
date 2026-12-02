@@ -283,6 +283,16 @@ public sealed partial class ViewerViewModel : ObservableObject
     /// <summary>Bir dosyanın yönü değişti: küçük resim ve büyük resim yenilenmeli.</summary>
     public event Action<MediaFile>? FileRotated;
 
+    readonly Dictionary<string, bool> _writable = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Dosyanın klasörüne yazılamıyorsa ileti; klasör başına bir kez denenir.</summary>
+    string? WritableReason(string path)
+    {
+        var dir = Path.GetDirectoryName(path) ?? path;
+        if (!_writable.TryGetValue(dir, out var ok)) _writable[dir] = ok = _s.Writable(dir);
+        return ok ? null : $"{Services.ReadOnlyMessage}: {dir}";
+    }
+
     void UpdateRotate()
     {
         string? reason = Current switch
@@ -290,7 +300,7 @@ public sealed partial class ViewerViewModel : ObservableObject
             null => "",
             { IsVideo: true } => "Videolar döndürülmez",
             _ when ShowingRaw || Current.File.Kind == FileKind.Raw => "RAW döndürülmez",
-            _ => OrientationWriter.Check(Current.File.Path) is { Ok: false } c ? c.Reason : null,
+            _ => OrientationWriter.Check(Current.File.Path) is { Ok: false } c ? c.Reason : WritableReason(Current.File.Path),
         };
         CanRotate = reason is null;
         RotateReason = reason;

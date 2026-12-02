@@ -213,7 +213,7 @@ public sealed class ArchiveBackup
             try { fi = new FileInfo(src); _ = fi.Length; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { errors.Add($"{rel}: {ex.Message}"); continue; }
-            seen.Add(rel);
+            seen.Add(BackupManifest.Key(rel));
             if (s.Manifest.TryGet(rel, out var e))
             {
                 // Görüntüleyicide döndürme dosya tarihini korur: günlükte yedekten sonra döndürülmüş görünüyorsa değişmiştir.
@@ -276,7 +276,7 @@ public sealed class ArchiveBackup
         {
             var rel = Path.GetRelativePath(bak, f);
             if (rel.Equals(BackupManifest.FileName, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!known.Contains(rel)) res.NotInManifest++;
+            if (!known.Contains(BackupManifest.Key(rel))) res.NotInManifest++;
         }
         return res;
     }

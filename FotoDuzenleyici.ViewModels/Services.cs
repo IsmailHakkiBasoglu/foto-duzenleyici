@@ -54,12 +54,22 @@ public interface ISettingsStore
 /// <summary>
 /// Pencereye bağlı her şey. <paramref name="FreeSpace"/>: yolun sürücüsündeki boş bayt.
 /// <paramref name="Recycle"/>: null → bu sistemin çöp kutusu (Executor'a aynen geçer); testler başka eylem verir.
+/// <paramref name="CanWrite"/>: null → <see cref="PathUtil.CanWrite"/>; testler salt okunur disk benzetir.
 /// </summary>
 public sealed record Services(IFolderPicker Folders, IFilePicker Files, IDialogs Dialogs, IShell Shell,
     ISettingsStore Settings, Func<string, long> FreeSpace, Action<string>? Recycle = null,
     CachePaths? Caches = null, Func<TimeSpan, Action, IDisposable>? Schedule = null, ICompare? Compare = null,
-    IRecycleBin? Bin = null)
+    IRecycleBin? Bin = null, Func<string, bool>? CanWrite = null)
 {
+    /// <summary>Yazan bir işlem başlamadan gösterilir; sonuna klasör eklenir.</summary>
+    public const string ReadOnlyMessage = "Bu diske bu bilgisayardan yazılamıyor";
+
+    public bool Writable(string dir) => (CanWrite ?? PathUtil.CanWrite)(dir);
+
+    /// <summary>Yazılamayan ilk klasör için ileti; hepsine yazılabiliyorsa null.</summary>
+    public string? ReadOnlyError(IEnumerable<string> dirs) =>
+        dirs.FirstOrDefault(d => !Writable(d)) is { } bad ? $"{ReadOnlyMessage}: {bad}" : null;
+
     public CachePaths CacheFiles => Caches ?? CachePaths.Default;
 
     /// <summary>Ay görünümünde atma: null → bu sistemin çöp kutusu; testler sahte kutu verir.</summary>

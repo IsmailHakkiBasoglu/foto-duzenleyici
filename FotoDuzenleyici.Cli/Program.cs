@@ -78,7 +78,7 @@ if (cleanRoots.Count > 0)
     var journalC = cs.NewJournalPath();
     // Yol baştan yazılır: işlem yarıda kesilse de --resume / --undo için bilinsin.
     Console.WriteLine($"Günlük: {journalC}");
-    var rc = new Executor(journalC).Run(cplan.Items.Where(i => i.Action == PlanAction.Duplicate), move: true);
+    var rc = new Executor(journalC, roots: cs.Roots).Run(cplan.Items.Where(i => i.Action == PlanAction.Duplicate), move: true);
     Console.WriteLine($"\n== Ayıklandı ({Path.Combine("_Ayiklananlar", "Tekrarlar")}) ==\nBaşarılı: {rc.Done}  Hatalı: {rc.Failed}\n" +
                       $"Günlük: {journalC}\nGeri almak için: --undo \"{journalC}\"");
     rc.Errors.ForEach(Console.WriteLine);
@@ -142,6 +142,7 @@ if (undo != null)
     var u = Executor.Undo(undo);
     Console.WriteLine($"Geri alındı: {u.Done}  Atlandı: {u.Skipped}  Hatalı: {u.Failed}");
     u.Errors.ForEach(Console.WriteLine);
+    u.NotFoundHere.ForEach(root => Console.WriteLine("Bu bilgisayarda bulunamadı, atlandı: " + root));
     return u.Failed == 0 ? 0 : 2;
 }
 if (resume != null)
@@ -150,6 +151,7 @@ if (resume != null)
     var r = new Executor(resume).Resume();
     Console.WriteLine($"Başarılı: {r.Done}  Hatalı: {r.Failed}\nGünlük: {resume}");
     r.Errors.ForEach(Console.WriteLine);
+    r.NotFoundHere.ForEach(root => Console.WriteLine("Bu bilgisayarda bulunamadı, atlandı: " + root));
     return r.Failed == 0 ? 0 : 2;
 }
 if (roots.Count == 0) { Console.WriteLine("--root gerekli"); return 1; }

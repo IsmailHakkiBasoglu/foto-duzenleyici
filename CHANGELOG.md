@@ -7,6 +7,15 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Taşınabilir arşiv:** Düzenle, Temizle, Ayıkla ve döndürme günlükleri yolları arşive göre yazar. Harici diskte bir
+  bilgisayarda yapılan işlem öbüründe (Windows ↔ Mac) geri alınabilir ya da kaldığı yerden sürer. Eski günlükler
+  okunmaya devam eder.
+- **"Bu klasör bu bilgisayarda nerede?"**: Geri Al ya da devam ederken günlüğün kaynak klasörü bu bilgisayarda
+  yoksa sorulur. Gösterilen klasördeki hiçbir dosyanın üzerine yazılmaz; taşınacak ya da kopyalanacak dosyanın boyutu
+  plandakiyle tutmazsa dokunulmaz. Vazgeçilirse o klasörün dosyaları atlanır ve sonuçta "Bu bilgisayarda bulunamadı"
+  diye yazılır. Eski günlükte başka sürücüdeki yol tahmin edilmez, "bulunamadı" sayılır.
+- **Yazılamayan disk:** bu bilgisayardan yazılamayan diskte (Mac'te NTFS) Düzenle, Temizle, Ayıkla, döndürme ve
+  Geri Al başlamadan "Bu diske bu bilgisayardan yazılamıyor" denir; hiçbir dosyaya dokunulmaz.
 - **Kodak** (`.dcr`, `.kdc`, `.k25`) ve **Nikon** `.nrw` RAW dosyaları tanınır.
 - **Sürekli galeri** (zaman çizelgesinin yeni varsayılan görünümü): seçilen klasördeki bütün aylar tek bir uzun
   ızgarada, yeniden eskiye; ay başlığında dosya sayısı ve **Ayıkla ▶** (o ayın ay görünümünü açar, dönünce galeri
@@ -34,6 +43,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   eskisi gibi 🎬 yer tutucusu.
 
 ### Değişti
+- **Yedek listesi** (`.fotoduzenleyici-yedek.json`) yolları her zaman `/` ile yazar. Eski liste okunur, yeniden
+  yedekleme gerekmez; Mac'te de aynı dosyalar "değişmemiş" sayılır.
 - **Fotoğraf çözme:** fotoğraflar artık Windows'un görüntü bileşeni (WIC) yerine Windows'ta ve Mac'te aynı
   kütüphanelerle açılır: JPEG / PNG / WebP / GIF / BMP SkiaSharp ile; HEIC, TIFF ve bütün RAW'lar Magick.NET ile.
   HEIC için Windows'ta ek kurmak gerekmez. Benzerlik ve kalite önbelleği ilk taramada yeniden hesaplanır (dosyalar

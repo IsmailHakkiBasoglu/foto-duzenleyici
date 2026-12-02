@@ -40,6 +40,29 @@ public static class PathUtil
     }
 
     /// <summary>
+    /// Bu bilgisayardan bu klasöre yazılabiliyor mu (Mac'te NTFS disk salt okunur). Klasör yoksa var olan en yakın üst
+    /// klasör denenir: orada gizli bir deneme dosyası açılıp hemen silinir. Hiçbir zaman istisna atmaz.
+    /// </summary>
+    public static bool CanWrite(string dir)
+    {
+        try
+        {
+            var d = Path.GetFullPath(dir);
+            while (!Directory.Exists(d))
+            {
+                var up = Path.GetDirectoryName(d);
+                if (up is null) return false;
+                d = up;
+            }
+            var probe = Path.Combine(d, ".fd-yazma-denemesi-" + Guid.NewGuid().ToString("N"));
+            using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
+            if (File.Exists(probe)) File.Delete(probe);
+            return true;
+        }
+        catch (Exception) { return false; }
+    }
+
+    /// <summary>
     /// Fotoğraf olmayan Mac ekleri: exFAT / FAT diskte her dosyanın yanında oluşan <c>._ad</c> (AppleDouble) ve
     /// <c>.DS_Store</c>. Uzantısı <c>.JPG</c> olsa da fotoğraf değildir; iki sistemde de taranmaz.
     /// </summary>

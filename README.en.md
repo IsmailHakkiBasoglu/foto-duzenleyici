@@ -86,7 +86,14 @@ The old window is available as **Classic view** in the ⚙ menu at the top right
 - Every file is first copied, verified with SHA-256, and its created/modified dates are preserved; only then
   is the original sent to the **Recycle Bin** (no permanent deletion).
 - No existing file at the destination is ever overwritten. On a name clash a date is added.
-- Every operation is written to a journal; **Undo** moves files back.
+- Every operation is written to a journal; **Undo** moves files back. Journals store paths relative to the archive:
+  an operation done on one computer (Windows or Mac) on an external disk can be undone, or resumed if it was
+  interrupted, on the other. If a source folder is not on that computer, the app asks where it is. No file in the
+  chosen folder is ever overwritten; a file to be moved or copied whose size does not match the plan is left
+  untouched. Undo puts copies back into the chosen folder, so pick the right one.
+- On a disk this computer cannot write to (NTFS disks are read-only on a Mac), Organize, Clean, Triage, rotation
+  and Undo warn before starting; the gallery and viewer still work. To write from both systems, **exFAT** is
+  recommended.
 - A **Confirm** screen is always shown before applying: what will be done, free space, and a check for
   unfinished operations.
 

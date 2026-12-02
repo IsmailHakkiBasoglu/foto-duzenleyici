@@ -64,22 +64,51 @@ public sealed partial class ApplyStepViewModel : ObservableObject
     internal bool CancelBeforeStartForTest { get; set; }
 
     /// <param name="move">true: Temizle; kopyalanmaz, aynı disk içinde yeri değişir.</param>
-    public Task RunAsync(IReadOnlyList<PlanItem> items, string journal, bool recycle, bool move = false) =>
-        Execute(ApplyMode.Run, journal, (prog, ct) => new Executor(journal, _s.Recycle).Run(items, recycle, prog, ct, move));
+    /// <param name="roots">Düzenle'nin kaynak klasörleri ya da Temizle'nin kökleri: günlüğe kök olarak yazılır; kaynaktan
+    /// bir şey kalkacaksa (çöp, taşıma) yazılabilir olmaları denetlenir.</param>
+    public Task RunAsync(IReadOnlyList<PlanItem> items, string journal, bool recycle, bool move = false,
+        IReadOnlyList<string>? roots = null)
+    {
+        var mustWrite = new List<string> { Archive };
+        if ((recycle || move) && roots is not null) mustWrite.AddRange(roots);
+        return Execute(ApplyMode.Run, journal, mustWrite, null,
+            (prog, ct, _) => new Executor(journal, _s.Recycle, roots).Run(items, recycle, prog, ct, move));
+    }
 
     public Task ResumeAsync(string journal) =>
-        Execute(ApplyMode.Resume, journal, (prog, ct) => new Executor(journal, _s.Recycle).Resume(prog, ct));
+        Execute(ApplyMode.Resume, journal, [JournalRoots.HomeOf(journal)], journal,
+            (prog, ct, locate) => new Executor(journal, _s.Recycle).WithLocate(locate).Resume(prog, ct));
 
     public Task UndoAsync(string journal) =>
-        Execute(ApplyMode.Undo, journal, (prog, ct) => Executor.Undo(journal, prog, ct, _s.Recycle));
+        Execute(ApplyMode.Undo, journal, [JournalRoots.HomeOf(journal)], journal,
+            (prog, ct, locate) => Executor.Undo(journal, prog, ct, _s.Recycle, locate));
 
-    async Task Execute(ApplyMode mode, string journal,
-        Func<IProgress<(int, int, string)>, CancellationToken, ExecuteResult> work)
+    /// <summary>
+    /// Günlüğün bu bilgisayarda bulunamayan köklerini kullanıcıya sorar (arayüz iş parçacığında, iş başlamadan).
+    /// Vazgeçilen kökün satırları atlanır ve sonuçta raporlanır.
+    /// </summary>
+    Func<string, string?> AskMissingRoots(string journal)
+    {
+        var map = new Dictionary<string, string?>();
+        IReadOnlyList<string> missing;
+        try { missing = Executor.UnresolvedRoots(journal); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { missing = []; }
+        foreach (var root in missing)
+            map[root] = _s.Folders.PickFolder($"Bu klasör bu bilgisayarda nerede? {root}");
+        return root => map.GetValueOrDefault(root);
+    }
+
+    public const string NotFoundPrefix = "Bu bilgisayarda bulunamadı, atlandı: ";
+
+    async Task Execute(ApplyMode mode, string journal, IEnumerable<string> mustWrite, string? existingJournal,
+        Func<IProgress<(int, int, string)>, CancellationToken, Func<string, string?>, ExecuteResult> work)
     {
         if (IsRunning) return;
         Mode = mode; Journal = journal;
         Stopped = false; Result = null; ErrorMessage = null; PendingAfterStop = 0;
         Done = 0; Total = 0; Current = null; Remaining = null;
+        if (_s.ReadOnlyError(mustWrite) is { } ro) { ErrorMessage = ro; return; }
+        Func<string, string?> locate = existingJournal is null ? _ => null : AskMissingRoots(existingJournal);
         IsRunning = true;
         _cts = new CancellationTokenSource();
         if (CancelBeforeStartForTest) _cts.Cancel();
@@ -94,7 +123,9 @@ public sealed partial class ApplyStepViewModel : ObservableObject
         {
             var hook = OnProgressForTest;
             IProgress<(int, int, string)> report = hook is null ? prog : new Tap(prog, hook);
-            Result = await Task.Run(() => work(report, ct));
+            var r = await Task.Run(() => work(report, ct, locate));
+            foreach (var root in r.NotFoundHere) r.Errors.Add(NotFoundPrefix + root);
+            Result = r;
             Done = Total;
         }
         catch (OperationCanceledException)
@@ -153,6 +184,7 @@ public sealed partial class ApplyStepViewModel : ObservableObject
         // Durdurulmuş bir işte kalanlar: geri alınan işin "yarım" sayılıp sonra Devam et diye önerilmemesi için
         // bırakılır (dosyalarına dokunulmaz).
         var journal = Journal;
+        if (_s.ReadOnlyError([JournalRoots.HomeOf(journal)]) is { } ro) { ErrorMessage = ro; return; }
         if (File.Exists(journal) && Executor.Pending(journal).Count > 0)
         {
             try { Executor.Abandon(journal); }

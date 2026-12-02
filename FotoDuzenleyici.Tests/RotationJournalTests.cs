@@ -111,4 +111,53 @@ public class RotationJournalTests : IDisposable
         Assert.Equal(0, r.Undone);
         Assert.Contains(r.Skipped, s => s.Contains("artık yok"));
     }
+
+    [Fact]
+    public void Rotation_Append_WritesRelativePath()
+    {
+        var f = Path.Combine(_dir, "2026-08", "Şubat Tatili", "x.jpg");
+        RotationJournal.Append(Journal, new RotationEntry(f, 10, 1, 6, DateTime.UtcNow));
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllLines(Journal)[0]);
+        Assert.Equal("2026-08/Şubat Tatili/x.jpg", doc.RootElement.GetProperty("path").GetString());
+        Assert.Equal(f, RotationJournal.Read(Journal).Single().Path);
+    }
+
+    [Fact]
+    public void Rotation_ArchiveMoved_UndoStillWorks()
+    {
+        var p = Jpeg();
+        Rotate(Journal, p, 1, 6);
+        var moved = _dir + "_tasindi";
+        Directory.Move(_dir, moved);
+        try
+        {
+            var journal = Path.Combine(moved, "_Gunluk", Path.GetFileName(Journal));
+            var r = RotationJournal.Undo(journal);
+            Assert.Equal(1, r.Undone);
+            Assert.Equal(1, OrientationWriter.Check(Path.Combine(moved, "x.jpg")).Current);
+        }
+        finally { Directory.Move(moved, _dir); }
+    }
+
+    [Fact]
+    public void Rotation_LegacyAbsoluteLine_StillReads()
+    {
+        var p = Jpeg();
+        Assert.Null(OrientationWriter.Write(p, 1, 6));
+        Directory.CreateDirectory(Path.GetDirectoryName(Journal)!);
+        var line = System.Text.Json.JsonSerializer.Serialize(new { path = p, offset = OrientationWriter.Check(p).Offset, from = 1, to = 6, time = DateTime.UtcNow });
+        File.WriteAllText(Journal, line + "\n");
+        Assert.Equal(p, RotationJournal.Read(Journal).Single().Path);
+        Assert.Equal(1, RotationJournal.Undo(Journal).Undone);
+    }
+
+    [MacFact]
+    public void Rotation_WindowsLineOtherArchive_ReportsNotFound()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Journal)!);
+        File.WriteAllText(Journal, "{\"path\":\"D:\\\\Baska\\\\y.jpg\",\"offset\":10,\"from\":1,\"to\":6,\"time\":\"2026-01-01T00:00:00Z\"}\n");
+        var r = RotationJournal.Undo(Journal);
+        Assert.Equal(0, r.Undone);
+        Assert.Equal("y.jpg: bu makinede bulunamadı", r.Skipped.Single());
+    }
 }

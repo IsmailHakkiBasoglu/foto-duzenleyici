@@ -123,6 +123,7 @@ public sealed partial class ShellViewModel : ObservableObject
             : _settings.LastTimelineFolder is { } t ? Path.Combine(t, "_Gunluk") : null;
         var journal = _s.Files.OpenJournal(initial);
         if (journal is null) return;
+        if (_s.ReadOnlyError([JournalRoots.HomeOf(journal)]) is { } ro) { ErrorMessage = ro; return; }
         if (RotationJournal.IsRotationJournal(journal)) { UndoRotations(journal); return; }
         if (!_s.Dialogs.Confirm("Geri Al", ApplyStepViewModel.UndoText(journal)))
             return;
