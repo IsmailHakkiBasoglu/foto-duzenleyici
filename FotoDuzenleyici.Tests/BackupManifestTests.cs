@@ -49,4 +49,26 @@ public class BackupManifestTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_tmp, BackupManifest.FileName)));
         Assert.Empty(Directory.GetFiles(_tmp, "*.tmp"));
     }
+
+    [Fact]
+    public void Manifest_WindowsV1_ReadOnMac_SameKeys()
+    {
+        File.WriteAllText(Path.Combine(_tmp, BackupManifest.FileName),
+            "{\"Version\":1,\"Entries\":[{\"Path\":\"2026-01\\\\a.jpg\",\"Size\":3,\"Modified\":\"2026-01-01T00:00:00Z\",\"Sha256\":\"h\",\"BackedUp\":\"2026-01-02T00:00:00Z\"}]}");
+        var m = BackupManifest.Load(_tmp);
+        Assert.True(m.TryGet("2026-01/a.jpg", out var e));
+        Assert.Equal("2026-01/a.jpg", e.Path);
+        Assert.True(m.TryGet(Path.Combine("2026-01", "a.jpg"), out _));
+    }
+
+    [Fact]
+    public void Manifest_Save_UsesForwardSlash()
+    {
+        var m = BackupManifest.Load(_tmp);
+        m.Set(new BackupEntry(Path.Combine("2026-01", "alt", "a.jpg"), 1, DateTime.UtcNow, "h", DateTime.UtcNow));
+        m.Save();
+        var text = File.ReadAllText(Path.Combine(_tmp, BackupManifest.FileName));
+        Assert.Contains("\"2026-01/alt/a.jpg\"", text);
+        Assert.Contains("\"Version\": 2", text);
+    }
 }

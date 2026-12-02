@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace FotoDuzenleyici.Core;
 
-/// <summary>Yedekteki bir dosyanın kaydı. <see cref="Path"/> arşiv köküne göre göreli yoldur.</summary>
+/// <summary>Yedekteki bir dosyanın kaydı. <see cref="Path"/> arşiv köküne göre göreli yoldur, ayırıcı her zaman <c>/</c>.</summary>
 public sealed record BackupEntry(string Path, long Size, DateTime Modified, string Sha256, DateTime BackedUp);
 
 /// <summary>
@@ -24,7 +24,8 @@ public sealed class BackupManifest
 
     sealed class FileModel
     {
-        public int Version { get; set; } = 1;
+        /// <summary>1: yollar yazan sistemin ayırıcısıyla (Windows'ta <c>\</c>); 2: her zaman <c>/</c>.</summary>
+        public int Version { get; set; } = 2;
         public List<BackupEntry> Entries { get; set; } = new();
     }
 
@@ -36,12 +37,16 @@ public sealed class BackupManifest
         try { model = JsonSerializer.Deserialize<FileModel>(File.ReadAllText(m._path)); }
         catch (JsonException ex) { throw new InvalidDataException("Yedek listesi okunamadı: " + ex.Message, ex); }
         if (model is null) throw new InvalidDataException("Yedek listesi okunamadı: boş içerik");
-        foreach (var e in model.Entries) m._map[e.Path] = e;
+        // Sürüm 1 Windows'ta "\\" ile yazılmıştır: Mac'te de aynı anahtarlar olsun, arşiv yeniden yedeklenmesin.
+        foreach (var e in model.Entries) m.Set(e);
         return m;
     }
 
-    public bool TryGet(string relPath, out BackupEntry entry) => _map.TryGetValue(relPath, out entry!);
-    public void Set(BackupEntry entry) => _map[entry.Path] = entry;
+    /// <summary>Listedeki anahtar: göreli yol, ayırıcı <c>/</c>.</summary>
+    public static string Key(string relPath) => relPath.Replace('\\', '/');
+
+    public bool TryGet(string relPath, out BackupEntry entry) => _map.TryGetValue(Key(relPath), out entry!);
+    public void Set(BackupEntry entry) => _map[Key(entry.Path)] = entry with { Path = Key(entry.Path) };
 
     public void Save()
     {

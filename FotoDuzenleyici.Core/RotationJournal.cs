@@ -11,6 +11,8 @@ public sealed record RotationUndoResult(int Undone, IReadOnlyList<string> Skippe
 /// <summary>
 /// Görüntüleyicideki döndürmelerin günlüğü (<c>_Gunluk\Dondur-*.jsonl</c>, satır başına bir JSON). Geri Al satırları
 /// sondan başa gezer; dosyanın yönü hâlâ günlükteki "to" ise "from" yazılır, değilse dosya atlanır.
+/// Yol, günlüğün arşivine göre göreli ve <c>/</c> ile yazılır (arşiv başka makinede, başka yolda da çalışsın);
+/// eski satırlardaki mutlak yollar da okunur. Bellekteki <see cref="RotationEntry.Path"/> mutlaktır.
 /// </summary>
 public static class RotationJournal
 {
@@ -25,22 +27,41 @@ public static class RotationJournal
     public static void Append(string journal, RotationEntry e)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
-        File.AppendAllText(journal, JsonSerializer.Serialize(e, Json) + "\n");
+        var home = JournalRoots.HomeOf(journal);
+        var stored = PathUtil.IsUnder(e.Path, home)
+            ? Path.GetRelativePath(home, Path.GetFullPath(e.Path)).Replace(Path.DirectorySeparatorChar, '/')
+            : e.Path;
+        File.AppendAllText(journal, JsonSerializer.Serialize(e with { Path = stored }, Json) + "\n");
     }
 
-    public static IReadOnlyList<RotationEntry> Read(string journal)
+    /// <summary>Günlük satırları; yolu bu makinede çözülemeyen satır günlükteki yoluyla döner (Geri Al onu atlar).</summary>
+    public static IReadOnlyList<RotationEntry> Read(string journal) =>
+        Lines(journal).Select(x => x.Path is null ? x.Line : x.Line with { Path = x.Path }).ToList();
+
+    /// <summary>Satır ve bu makinedeki mutlak yolu (çözülemediyse null).</summary>
+    static List<(RotationEntry Line, string? Path)> Lines(string journal)
     {
-        var list = new List<RotationEntry>();
+        var list = new List<(RotationEntry, string?)>();
         foreach (var line in File.ReadLines(journal))
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
             try
             {
-                if (JsonSerializer.Deserialize<RotationEntry>(line, Json) is { Path: { Length: > 0 }, Offset: > 0 } e) list.Add(e);
+                if (JsonSerializer.Deserialize<RotationEntry>(line, Json) is { Path: { Length: > 0 }, Offset: > 0 } e)
+                    list.Add((e, Resolve(journal, e.Path)));
             }
             catch (JsonException) { }
         }
         return list;
+    }
+
+    static string? Resolve(string journal, string stored)
+    {
+        bool absolute = stored.StartsWith('/') || stored.StartsWith('\\') || stored.Length >= 2 && stored[1] == ':';
+        if (absolute) return JournalRoots.DecodeLegacy(stored, journal);
+        var home = JournalRoots.HomeOf(journal);
+        var full = Path.GetFullPath(Path.Combine([home, .. stored.Split('/', StringSplitOptions.RemoveEmptyEntries)]));
+        return PathUtil.IsUnder(full, home) ? full : null;
     }
 
     /// <summary>Adı "Dondur-" ile başlar ve en az bir geçerli döndürme satırı vardır.</summary>
@@ -67,8 +88,15 @@ public static class RotationJournal
         int undone = 0;
         var skipped = new List<string>();
         string? reverse = null;
-        foreach (var e in Read(journal).Reverse())
+        foreach (var (line, path) in Lines(journal).AsEnumerable().Reverse())
         {
+            if (path is null)
+            {
+                var raw = line.Path.TrimEnd('/', '\\');
+                skipped.Add($"{raw[(raw.LastIndexOfAny(['/', '\\']) + 1)..]}: bu makinede bulunamadı");
+                continue;
+            }
+            var e = line with { Path = path };
             var name = Path.GetFileName(e.Path);
             if (!File.Exists(e.Path)) { skipped.Add($"{name}: artık yok"); continue; }
             var err = OrientationWriter.Write(e.Path, e.To, e.From);
