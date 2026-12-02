@@ -83,7 +83,13 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 - Her dosya önce kopyalanır, SHA-256 ile doğrulanır, oluşturma/değiştirme tarihleri korunur; ancak sonra eskisi
   **Geri Dönüşüm Kutusu'na** alınır (kalıcı silme yok).
 - Hedefte var olan hiçbir dosyanın üzerine yazılmaz. İsim çakışmasında tarih eklenir.
-- Her işlem günlüğe yazılır; **Geri Al** ile eski yerine dönülür.
+- Her işlem günlüğe yazılır; **Geri Al** ile eski yerine dönülür. Günlük, yolları arşive göre yazar: harici diskte
+  bir bilgisayarda (Windows ya da Mac) yapılan işlem öbüründe geri alınabilir ya da yarım kaldıysa sürdürülebilir.
+  Kaynak klasör o bilgisayarda yoksa uygulama "Bu klasör bu bilgisayarda nerede?" diye sorar; gösterilen klasördeki
+  dosya beklenen dosya değilse ona dokunulmaz.
+- Bu bilgisayardan yazılamayan diskte (Mac'te NTFS diskler salt okunurdur) Düzenle, Temizle, Ayıkla, döndürme ve
+  Geri Al başlamadan uyarı verilir; galeri ve görüntüleyici çalışır. İki sistemde yazmak için diski **exFAT**
+  biçimlendirmek önerilir.
 - Uygulamadan önce mutlaka **Onay** ekranı gösterilir: ne yapılacağı, yer ve yarım kalmış işlem denetimi.
 
 ## Kaynaktan derleme
