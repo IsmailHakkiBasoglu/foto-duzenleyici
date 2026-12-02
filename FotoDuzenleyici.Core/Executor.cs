@@ -143,6 +143,10 @@ public sealed class Executor
             entry.Error = null;
             try
             {
+                // Kök kullanıcının gösterdiği klasörde: oradaki dosya plandaki dosya mı (yanlış kart / klasör).
+                if (entry.Relocated && entry.Size is { } size && File.Exists(entry.Source) && !File.Exists(entry.Target)
+                    && new FileInfo(entry.Source).Length != size)
+                    throw new IOException("Kaynak beklenen dosya değil; dokunulmadı");
                 // Hash'i başlamadan günlüğe yaz: kaynak Geri Dönüşüm Kutusu'na gidip satır yazılamazsa hedef yine doğrulanabilsin.
                 // Taşımada içerik okunmaz: yeniden adlandırma içeriğe dokunmaz.
                 if (!entry.Move && entry.Sha256.Length == 0 && File.Exists(p.Source)) entry.Sha256 = DuplicateFinder.Hash(p.Source);
@@ -356,7 +360,7 @@ public sealed class Executor
         FinalStates(path, locate).Where(e => e.State is "Planned" or "Started").ToList();
 
     /// <summary>Günlüğün bu makinede bulunamayan kökleri (soru sorulmadan).</summary>
-    public static IReadOnlyList<string> UnresolvedRoots(string journalPath) => JournalFile.Load(journalPath, null).Unresolved;
+    public static IReadOnlyList<string> UnresolvedRoots(string journalPath) => JournalFile.Load(journalPath, null).Askable;
 
     /// <summary>Hedefin _Gunluk klasöründe bitmemiş dosyası olan günlükler.</summary>
     public static List<(string Journal, int Remaining)> FindUnfinished(string destinationRoot, Func<string, string?>? locate = null) =>

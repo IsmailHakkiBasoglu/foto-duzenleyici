@@ -132,4 +132,17 @@ public class ConfirmStepTests : IDisposable
         vm.ApplyCommand.Execute(null);
         Assert.Equal(0, n);
     }
+
+    [Fact]
+    public void Abandon_ReadOnlyDisk_ReportsAndKeepsJournal()
+    {
+        WriteUnfinishedJournal();
+        _f.CanWrite = _ => false;
+        var ro = Vm();
+        _f.Dialogs.Answer = true;
+        ro.AbandonCommand.Execute(null);
+        Assert.Contains(_f.Dialogs.Infos, i => i.Contains(Services.ReadOnlyMessage));
+        Assert.NotNull(ro.Unfinished);
+        Assert.Single(Executor.FindUnfinished(Archive));
+    }
 }

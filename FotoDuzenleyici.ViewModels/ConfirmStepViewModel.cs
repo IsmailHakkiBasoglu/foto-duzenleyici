@@ -87,7 +87,12 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
         if (Unfinished is not { } u) return;
         if (!_s.Dialogs.Confirm("Yarım kalan işlem",
                 $"Kalan {u.Remaining:N0} dosyaya dokunulmayacak ve bu işlem bir daha sorulmayacak. Vazgeçilsin mi?")) return;
-        Executor.Abandon(u.Journal);
+        // Vazgeçmek de günlüğe yazar: yazılamayan diskte işlem başlamadan söylenir.
+        var error = _s.ReadOnlyError([JournalRoots.HomeOf(u.Journal)]);
+        if (error is null)
+            try { Executor.Abandon(u.Journal); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { error = ex.Message; }
+        if (error is not null) { _s.Dialogs.Info("Yarım kalan işlem", error); return; }
         RefreshUnfinished();
     }
 

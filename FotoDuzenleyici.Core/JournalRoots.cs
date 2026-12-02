@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace FotoDuzenleyici.Core;
@@ -75,7 +76,7 @@ public sealed class JournalRoots
         foreach (var r in header.Roots)
         {
             if (r.Id == "0") { resolved[r.Id] = HomeOf(journalPath); continue; }
-            if (LooksNative(r.Path) && Directory.Exists(r.Path)) { resolved[r.Id] = Path.GetFullPath(r.Path); continue; }
+            if (Path.IsPathFullyQualified(r.Path) && Directory.Exists(r.Path)) { resolved[r.Id] = Path.GetFullPath(r.Path); continue; }
             var found = locate?.Invoke(r.Path);
             if (found is not null && Directory.Exists(found))
             {
@@ -122,31 +123,46 @@ public sealed class JournalRoots
         return true;
     }
 
-    /// <summary>Bu sistemin biçiminde bir mutlak yol mu (Unix'te <c>E:\…</c> dosya adı sayılır, kök değildir).</summary>
-    static bool LooksNative(string path) => OperatingSystem.IsWindows() || path.StartsWith('/');
-
     static readonly Regex WindowsAbs = new(@"^[A-Za-z]:\\", RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Eski (mutlak yollu) günlük satırı. Bu sistemin biçimindeyse olduğu gibi. Unix'te Windows yolu ise: eski kök,
-    /// son parçası günlüğün arşivinin adıyla aynı olan ilk önektir; arşiv bir disk köküyse sürücü kökü. Bulunamazsa null.
+    /// Eski (mutlak yollu) günlük satırı, kendi önekiyle (<see cref="LegacyPrefix"/>). Bir günlüğün bütün satırları için
+    /// <see cref="DecodeLegacy(string, string, string?)"/> ve günlüğün hedeflerinden bulunan tek önek kullanılmalı.
     /// </summary>
-    public static string? DecodeLegacy(string absolute, string journalPath)
+    public static string? DecodeLegacy(string absolute, string journalPath) =>
+        DecodeLegacy(absolute, journalPath, LegacyPrefix(absolute, journalPath));
+
+    /// <summary>
+    /// Eski günlüğün arşivinin Windows'taki yolu (<c>E:\Arsiv</c>; arşiv bir disk köküyse <c>E:</c>): son parçası
+    /// günlüğün arşivinin adıyla aynı olan ilk önek. Windows yolu değilse ya da eşleşmiyorsa null.
+    /// </summary>
+    internal static string? LegacyPrefix(string windowsAbs, string journalPath)
+    {
+        if (!WindowsAbs.IsMatch(windowsAbs)) return null;
+        var home = HomeOf(journalPath);
+        var drive = windowsAbs[..2];
+        if (string.Equals(Volumes.RootOf(home), home, StringComparison.OrdinalIgnoreCase)) return drive;
+        var name = Path.GetFileName(home).Normalize(NormalizationForm.FormC);
+        var parts = windowsAbs[3..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        int i = Array.FindIndex(parts, p => p.Normalize(NormalizationForm.FormC).Equals(name, StringComparison.OrdinalIgnoreCase));
+        return i < 0 ? null : drive + "\\" + string.Join('\\', parts[..(i + 1)]);
+    }
+
+    /// <summary>
+    /// Eski satır: bu sistemin biçimindeyse olduğu gibi. Unix'te Windows yolu ise yalnız <paramref name="prefix"/> ile
+    /// başlıyorsa arşive çevrilir; başka sürücü ya da klasördeki yol tahmin edilmez, null döner.
+    /// </summary>
+    internal static string? DecodeLegacy(string absolute, string journalPath, string? prefix)
     {
         if (OperatingSystem.IsWindows() || absolute.StartsWith('/')) return absolute;
-        if (!WindowsAbs.IsMatch(absolute)) return null;
+        if (prefix is null || !WindowsAbs.IsMatch(absolute)) return null;
+        var p = prefix.TrimEnd('\\');
+        string rest;
+        if (absolute.TrimEnd('\\').Equals(p, StringComparison.OrdinalIgnoreCase)) rest = "";
+        else if (absolute.StartsWith(p + "\\", StringComparison.OrdinalIgnoreCase)) rest = absolute[(p.Length + 1)..];
+        else return null;
         var home = HomeOf(journalPath);
-        var parts = absolute[3..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        int start;
-        if (string.Equals(Volumes.RootOf(home), home, StringComparison.OrdinalIgnoreCase)) start = 0;
-        else
-        {
-            var name = Path.GetFileName(home);
-            int i = Array.FindIndex(parts, p => p.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (i < 0) return null;
-            start = i + 1;
-        }
-        var full = Path.GetFullPath(Path.Combine([home, .. parts[start..]]));
+        var full = Path.GetFullPath(Path.Combine([home, .. rest.Split('\\', StringSplitOptions.RemoveEmptyEntries)]));
         return PathUtil.IsUnder(full, home) ? full : null;
     }
 }

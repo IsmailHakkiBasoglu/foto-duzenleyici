@@ -11,8 +11,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   bilgisayarda yapılan işlem öbüründe (Windows ↔ Mac) geri alınabilir ya da kaldığı yerden sürer. Eski günlükler
   okunmaya devam eder.
 - **"Bu klasör bu bilgisayarda nerede?"**: Geri Al ya da devam ederken günlüğün kaynak klasörü bu bilgisayarda
-  yoksa sorulur. Gösterilen klasördeki dosya beklenen dosya değilse (boyut ya da SHA-256 tutmuyorsa) dokunulmaz;
-  vazgeçilirse o klasörün dosyaları atlanır ve sonuçta "Bu bilgisayarda bulunamadı" diye yazılır.
+  yoksa sorulur. Gösterilen klasördeki hiçbir dosyanın üzerine yazılmaz; taşınacak ya da kopyalanacak dosyanın boyutu
+  plandakiyle tutmazsa dokunulmaz. Vazgeçilirse o klasörün dosyaları atlanır ve sonuçta "Bu bilgisayarda bulunamadı"
+  diye yazılır. Eski günlükte başka sürücüdeki yol tahmin edilmez, "bulunamadı" sayılır.
 - **Yazılamayan disk:** bu bilgisayardan yazılamayan diskte (Mac'te NTFS) Düzenle, Temizle, Ayıkla, döndürme ve
   Geri Al başlamadan "Bu diske bu bilgisayardan yazılamıyor" denir; hiçbir dosyaya dokunulmaz.
 - **Kodak** (`.dcr`, `.kdc`, `.k25`) ve **Nikon** `.nrw` RAW dosyaları tanınır.

@@ -267,4 +267,60 @@ public class PortableJournalTests : IDisposable
     {
         public void Report((int done, int total, string current) v) => a(v);
     }
+
+    // ── Gözden geçirmeden: tahmin yok ─────────────────────────────
+
+    [MacFact]
+    public void Legacy_DriveRoot_ForeignDrive_NotGuessed()
+    {
+        const string j = "/Volumes/FdTest/_Gunluk/x.jsonl";
+        Assert.Equal("E:", JournalRoots.LegacyPrefix(@"E:\2024\a.jpg", j));
+        Assert.Equal("/Volumes/FdTest/2024/a.jpg", JournalRoots.DecodeLegacy(@"E:\2024\a.jpg", j, "E:"));
+        Assert.Null(JournalRoots.DecodeLegacy(@"D:\Kamera\b.jpg", j, "E:"));
+    }
+
+    [MacFact]
+    public void LegacyJournal_OtherDriveWithArchiveName_NotGuessed()
+    {
+        // Eski günlük: arşiv E:\Arsiv; kaynak başka sürücüde ama yolunda da "Arsiv" geçiyor.
+        var target = Make(P("Arsiv", "2026", "a.jpg"), "AAAA");
+        var journal = P("Arsiv", "_Gunluk", "eski.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        var e = new JournalEntry { Source = @"D:\Arsiv\Kamera\a.jpg", Target = @"E:\Arsiv\2026\a.jpg", Action = "Move",
+            Sha256 = DuplicateFinder.Hash(target), State = "Recycled" };
+        File.WriteAllText(journal, JsonSerializer.Serialize(e) + "\n");
+
+        var u = Executor.Undo(journal, recycle: FakeRecycle);
+
+        Assert.Equal(0, u.Done);
+        Assert.NotEmpty(u.NotFoundHere);
+        Assert.False(Directory.Exists(P("Arsiv", "Kamera")));
+        Assert.True(File.Exists(target));
+        Assert.Empty(Executor.UnresolvedRoots(journal)); // eski günlükte klasör sorulmaz: cevap kullanılamaz
+    }
+
+    [Fact]
+    public void Resume_WrongLocatedRoot_CopyNotDone()
+    {
+        var src = Make(P("A", "Kamera", "DCIM", "a.jpg"), "AAAA");
+        var journal = P("A", "Arsiv", "_Gunluk", "islem.jsonl");
+        var item = new PlanItem
+        {
+            File = new MediaFile { Path = src, Kind = FileKind.Photo }, // eşi olmayan dosyanın hash'i planda yok
+            TargetDir = P("A", "Arsiv", "2026"), TargetName = "a.jpg", Action = PlanAction.Move,
+        };
+        var cts = new CancellationTokenSource(); cts.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            new Executor(journal, FakeRecycle, [P("A", "Kamera")]).Run([item], ct: cts.Token));
+        Directory.Move(P("A"), P("B"));
+        journal = P("B", "Arsiv", "_Gunluk", "islem.jsonl");
+        RewriteHeader(journal, @"Q:\FdArsiv", @"Q:\FdKamera");
+        var impostor = Make(P("Baska", "DCIM", "a.jpg"), "BASKA-KART");
+
+        var r = new Executor(journal, FakeRecycle).WithLocate(_ => P("Baska")).Resume();
+
+        Assert.Equal(1, r.Failed);
+        Assert.True(File.Exists(impostor));
+        Assert.False(File.Exists(P("B", "Arsiv", "2026", "a.jpg")));
+    }
 }

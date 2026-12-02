@@ -15,8 +15,11 @@ internal sealed class JournalFile
     public List<JournalEntry> Lines { get; } = new();
     readonly List<string> _legacyMissing = new();
 
-    /// <summary>Bu makinede bulunamayan kökler (eski günlükte: bulunamayan satırların klasörleri).</summary>
+    /// <summary>Bu makinede bulunamayan kökler (eski günlükte: bulunamayan satırların üst klasörleri).</summary>
     public IReadOnlyList<string> Unresolved => Roots?.Unresolved ?? _legacyMissing;
+
+    /// <summary>Kullanıcıya "nerede?" diye sorulabilecek kökler. Eski günlükte kök yok: soru sorulmaz, satırlar raporlanır.</summary>
+    public IReadOnlyList<string> Askable => Roots?.Unresolved ?? [];
 
     public static JournalFile New(string journalPath, IEnumerable<string> paths, IEnumerable<string>? roots) =>
         new() { Roots = JournalRoots.Create(journalPath, paths, roots) };
@@ -29,6 +32,7 @@ internal sealed class JournalFile
     {
         if (!File.Exists(journalPath)) return new JournalFile();
         JournalFile? jf = null;
+        var legacy = new List<JournalEntry>();
         foreach (var l in File.ReadLines(journalPath))
         {
             if (l.Length == 0) continue;
@@ -47,19 +51,30 @@ internal sealed class JournalFile
             }
             JournalEntry? e = null;
             try { e = JsonSerializer.Deserialize<JournalEntry>(l); } catch (JsonException) { }
-            if (e is not null) jf.Add(e, journalPath);
+            if (e is null) continue;
+            if (jf.Roots is null) legacy.Add(e); else jf.Add(e, journalPath, null);
         }
-        return jf ?? new JournalFile();
+        if (jf is null) return new JournalFile();
+        if (legacy.Count > 0)
+        {
+            // Eski günlükte arşivin Windows'taki yolu hedeflerden bulunur (hedefler hep arşivin içindedir); yalnız o
+            // önekle başlayan yollar çözülür, başka sürücüdeki kaynak tahmin edilmez.
+            var prefix = legacy.Select(x => x.Target).Concat(legacy.Select(x => x.Source))
+                .Where(x => !string.IsNullOrEmpty(x)).Select(x => JournalRoots.LegacyPrefix(x, journalPath))
+                .FirstOrDefault(x => x is not null);
+            foreach (var e in legacy) jf.Add(e, journalPath, prefix);
+        }
+        return jf;
     }
 
     static JournalRoots BrokenRoots(string journalPath) =>
         JournalRoots.Resolve(journalPath, new JournalHeader(JournalHeader.Current, [new JournalRoot("0", "")]), null);
 
-    void Add(JournalEntry e, string journalPath)
+    void Add(JournalEntry e, string journalPath, string? legacyPrefix)
     {
         e.RawSource = e.Source; e.RawTarget = e.Target; e.RawKeeper = e.Keeper;
         string? Dec(string? raw) =>
-            string.IsNullOrEmpty(raw) ? raw : Roots is { } r ? r.Decode(raw) : JournalRoots.DecodeLegacy(raw, journalPath);
+            string.IsNullOrEmpty(raw) ? raw : Roots is { } r ? r.Decode(raw) : JournalRoots.DecodeLegacy(raw, journalPath, legacyPrefix);
         var s = Dec(e.Source); var t = Dec(e.Target); var k = Dec(e.Keeper);
         e.Resolved = s is not null && t is not null && (e.Keeper is null || k is not null);
         if (e.Resolved)
@@ -70,16 +85,18 @@ internal sealed class JournalFile
         }
         else if (Roots is null)
         {
-            var dir = LegacyDir(s is null ? e.Source : e.Target);
+            var dir = LegacyDir(s is null ? e.Source : t is null ? e.Target : e.Keeper ?? "");
             if (!_legacyMissing.Contains(dir, StringComparer.OrdinalIgnoreCase)) _legacyMissing.Add(dir);
         }
         Lines.Add(e);
     }
 
+    /// <summary>Raporda klasör başına bir satır yerine kök düzeyi: <c>D:\Kamera</c>.</summary>
     static string LegacyDir(string raw)
     {
-        int i = raw.LastIndexOfAny(['\\', '/']);
-        return i > 0 ? raw[..i] : raw;
+        var sep = raw.Contains('\\') ? '\\' : '/';
+        var parts = raw.Split(sep);
+        return parts.Length > 2 ? string.Join(sep, parts[..2]) : raw;
     }
 
     /// <summary>Her dosyanın son durumu, plandaki sırasıyla; anahtar satırın diskteki yollarıdır.</summary>

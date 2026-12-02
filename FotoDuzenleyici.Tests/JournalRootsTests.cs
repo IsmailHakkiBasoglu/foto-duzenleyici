@@ -141,4 +141,17 @@ public class JournalRootsTests : IDisposable
     [WindowsFact]
     public void Legacy_OnWindows_AsIs() =>
         Assert.Equal(@"D:\Kamera\b.jpg", JournalRoots.DecodeLegacy(@"D:\Kamera\b.jpg", P("Arsiv", "_Gunluk", "x.jsonl")));
+
+    [WindowsFact]
+    public void Resolve_UnixRootOnWindows_Asked()
+    {
+        // Mac'te yazılmış "/Users/…" kökü Windows'ta geçerli sürücüye göre var gibi görünebilir: yine sorulmalı.
+        var kamera = P("Kamera");
+        Directory.CreateDirectory(kamera);
+        var unixLike = kamera[2..].Replace('\\', '/');
+        string? asked = null;
+        var r = JournalRoots.Resolve(P("Arsiv", "_Gunluk", "x.jsonl"), Header(@"Q:\FdArsiv", unixLike), root => { asked = root; return kamera; });
+        Assert.Equal(unixLike, asked);
+        Assert.True(r.WasRelocated("1:a.jpg"));
+    }
 }
