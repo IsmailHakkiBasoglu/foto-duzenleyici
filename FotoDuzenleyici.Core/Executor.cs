@@ -21,12 +21,27 @@ public sealed class JournalEntry
     /// <summary>Taşınan bir kopyanın korunan eşi: taşımadan hemen önce hâlâ yerinde mi diye bakılır.</summary>
     public string? Keeper { get; set; }
     public string? Error { get; set; }
+    /// <summary>Plana alınırken kaynağın boyutu; eski günlükte yok. Kök başka yerde bulunduysa dosyanın o dosya olduğunu doğrular.</summary>
+    public long? Size { get; set; }
+
+    // Günlükteki hâli (kodlanmış ya da eski mutlak yol); yeniden yazılırken aynen kullanılır.
+    [System.Text.Json.Serialization.JsonIgnore] internal string? RawSource { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] internal string? RawTarget { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] internal string? RawKeeper { get; set; }
+    /// <summary>false: yolu bu makinede çözülemedi; satır işlenmez.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] internal bool Resolved { get; set; } = true;
+    /// <summary>Kökü kullanıcının gösterdiği klasörde bulundu.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] internal bool Relocated { get; set; }
+
+    internal JournalEntry Clone() => (JournalEntry)MemberwiseClone();
 }
 
 public sealed class ExecuteResult
 {
     public int Done, Failed, Skipped;
     public List<string> Errors { get; } = new();
+    /// <summary>Bu makinede bulunamayan köklerin günlükteki yolları; o köklerin satırları atlandı (Skipped).</summary>
+    public List<string> NotFoundHere { get; } = new();
 }
 
 /// <summary>
@@ -41,13 +56,20 @@ public sealed class Executor
     public const string KeptNote = "Kopyalandı; kaynak çöpe gönderilemediği için yerinde bırakıldı: ";
     readonly string _journalPath;
     readonly Action<string> _recycle;
+    readonly IEnumerable<string>? _roots;
+    Func<string, string?>? _locate;
 
     /// <param name="recycle">Kaynağı kaldırma adımı; verilmezse bu sistemin çöp kutusu (testler başka klasör verir).</param>
-    public Executor(string journalPath, Action<string>? recycle = null)
+    /// <param name="roots">Yeni günlüğün kökleri (Düzenle: kaynak klasörleri; Temizle: bütün kökler). Arşiv her zaman kök 0'dır.</param>
+    public Executor(string journalPath, Action<string>? recycle = null, IEnumerable<string>? roots = null)
     {
         _journalPath = journalPath;
         _recycle = recycle ?? RecycleWith(RecycleBins.Current);
+        _roots = roots;
     }
+
+    /// <summary>Var olan günlüğün bu makinede bulunamayan kökü için sorulur (null: atlanır).</summary>
+    public Executor WithLocate(Func<string, string?> locate) { _locate = locate; return this; }
 
     /// <summary>
     /// Kutuya gönderen kaldırma adımı. Kutu dosyayı almazsa (çıkarılabilir diskte kutu yok, kutu kapalı) istisna:
@@ -67,18 +89,34 @@ public sealed class Executor
             Source = it.File.Path, Target = it.TargetPath, Action = it.Action.ToString(),
             Sha256 = it.File.Sha256 ?? "", State = "Planned", KeepSource = !recycleSource, Move = move,
             Keeper = move ? it.DuplicateOf?.Path : null,
+            Size = File.Exists(it.File.Path) ? new FileInfo(it.File.Path).Length : null,
         }).ToList();
         Directory.CreateDirectory(Path.GetDirectoryName(_journalPath)!);
+        bool fresh = JournalFile.IsEmpty(_journalPath);
+        var jf = fresh
+            ? JournalFile.New(_journalPath, planned.SelectMany(p => new[] { p.Source, p.Target, p.Keeper }).OfType<string>(), _roots)
+            : JournalFile.Load(_journalPath, _locate);
         using (var jw = OpenJournal())
         {
-            foreach (var p in planned) jw.WriteLine(JsonSerializer.Serialize(p));
+            if (fresh) jw.WriteLine(jf.HeaderLine);
+            foreach (var p in planned) jw.WriteLine(jf.Serialize(p));
         }
-        return Execute(planned, progress, ct);
+        return Execute(planned, jf, progress, ct);
     }
 
-    /// <summary>Günlükte henüz bitmemiş dosyaları işler; yeniden tarama ve hash gerekmez.</summary>
-    public ExecuteResult Resume(IProgress<(int done, int total, string current)>? progress = null, CancellationToken ct = default) =>
-        Execute(Pending(_journalPath), progress, ct);
+    /// <summary>
+    /// Günlükte henüz bitmemiş dosyaları işler; yeniden tarama ve hash gerekmez. Kökü bu makinede bulunamayan satırlar
+    /// atlanır (<see cref="ExecuteResult.NotFoundHere"/>) ve bitmemiş kalır.
+    /// </summary>
+    public ExecuteResult Resume(IProgress<(int done, int total, string current)>? progress = null, CancellationToken ct = default)
+    {
+        var jf = JournalFile.Load(_journalPath, _locate);
+        var final = jf.Final();
+        var res = Execute(final.Where(e => e.Resolved && e.State is "Planned" or "Started").ToList(), jf, progress, ct);
+        res.Skipped += final.Count(e => !e.Resolved && e.State is "Planned" or "Started");
+        res.NotFoundHere.AddRange(jf.Unresolved);
+        return res;
+    }
 
     StreamWriter OpenJournal()
     {
@@ -92,7 +130,7 @@ public sealed class Executor
         return w;
     }
 
-    ExecuteResult Execute(List<JournalEntry> list, IProgress<(int done, int total, string current)>? progress, CancellationToken ct)
+    ExecuteResult Execute(List<JournalEntry> list, JournalFile jf, IProgress<(int done, int total, string current)>? progress, CancellationToken ct)
     {
         var res = new ExecuteResult();
         using var jw = OpenJournal();
@@ -101,14 +139,15 @@ public sealed class Executor
         {
             progress?.Report((n++, list.Count, Path.GetFileName(p.Source)));
             ct.ThrowIfCancellationRequested();
-            var entry = new JournalEntry { Source = p.Source, Target = p.Target, Action = p.Action, Sha256 = p.Sha256, KeepSource = p.KeepSource, Move = p.Move, Keeper = p.Keeper };
+            var entry = p.Clone();
+            entry.Error = null;
             try
             {
                 // Hash'i başlamadan günlüğe yaz: kaynak Geri Dönüşüm Kutusu'na gidip satır yazılamazsa hedef yine doğrulanabilsin.
                 // Taşımada içerik okunmaz: yeniden adlandırma içeriğe dokunmaz.
                 if (!entry.Move && entry.Sha256.Length == 0 && File.Exists(p.Source)) entry.Sha256 = DuplicateFinder.Hash(p.Source);
                 entry.State = "Started";
-                jw.WriteLine(JsonSerializer.Serialize(entry));
+                jw.WriteLine(jf.Serialize(entry));
                 Process(entry);
                 res.Done++;
                 if (entry.Error?.StartsWith(KeptNote, StringComparison.Ordinal) == true) res.Errors.Add($"{p.Source}: {entry.Error}");
@@ -118,7 +157,7 @@ public sealed class Executor
                 entry.Error = ex.Message; entry.State = "Failed";
                 res.Failed++; res.Errors.Add($"{p.Source}: {ex.Message}");
             }
-            jw.WriteLine(JsonSerializer.Serialize(entry));
+            jw.WriteLine(jf.Serialize(entry));
         }
         return res;
     }
@@ -181,6 +220,8 @@ public sealed class Executor
     static void ProcessMove(JournalEntry e)
     {
         if (!File.Exists(e.Source) && File.Exists(e.Target)) { e.State = "Moved"; return; } // önceki turda taşınmış
+        if (e.Relocated && e.Size is { } size && File.Exists(e.Source) && new FileInfo(e.Source).Length != size)
+            throw new IOException("Kaynak beklenen dosya değil; taşınmadı");
         // Plan ile uygulama arasında korunan kopya kaybolduysa ya da değiştiyse son kopya ayıklanmasın.
         if (!string.IsNullOrEmpty(e.Keeper))
         {
@@ -203,15 +244,19 @@ public sealed class Executor
     /// Eski yerde başka bir dosya varsa dokunmaz.
     /// </summary>
     public static ExecuteResult Undo(string journalPath, IProgress<(int done, int total, string current)>? progress = null,
-        CancellationToken ct = default, Action<string>? recycle = null)
+        CancellationToken ct = default, Action<string>? recycle = null, Func<string, string?>? locate = null)
     {
         recycle ??= RecycleWith(RecycleBins.Current);
         if (!File.Exists(journalPath)) return new ExecuteResult(); // tam geri alınmış temizliğin günlüğü silinmiştir
-        var all = FinalStates(journalPath);
+        var jf = JournalFile.Load(journalPath, locate);
+        var final = jf.Final();
+        var all = final.Where(e => e.Resolved).ToList();
         // Taşıma bitmiş ama "Moved" satırı yazılamadan süreç durmuşsa (Planned/Started, kaynak yok, hedef var) o da geri alınır.
         var entries = all.Where(e => e.State is "Copied" or "Recycled" or "Moved" ||
             (e.Move && e.State is "Planned" or "Started" && !File.Exists(e.Source) && File.Exists(e.Target))).ToList();
         var res = new ExecuteResult(); int n = 0;
+        res.NotFoundHere.AddRange(jf.Unresolved);
+        res.Skipped += final.Count(e => !e.Resolved && e.State is "Copied" or "Recycled" or "Moved");
         foreach (var e in entries)
         {
             ct.ThrowIfCancellationRequested();
@@ -220,6 +265,9 @@ public sealed class Executor
             {
                 if (!File.Exists(e.Target)) { res.Skipped++; continue; }
                 if (File.Exists(e.Source)) { res.Skipped++; continue; }
+                // Kök başka yerde bulunduysa (kullanıcı gösterdi) dosya o dosya mı: boyut tutmalı.
+                if (e.Relocated && e.Size is { } size && new FileInfo(e.Target).Length != size)
+                    throw new IOException("beklenen dosya değil; dokunulmadı");
                 if (e.Move)
                 {
                     // Taşınmıştı: aynı diskte geri adlandır; Geri Dönüşüm Kutusu kullanılmaz.
@@ -241,7 +289,7 @@ public sealed class Executor
             }
             catch (Exception ex) { res.Failed++; res.Errors.Add($"{e.Target}: {ex.Message}"); }
         }
-        RemoveLeftovers(journalPath, all, entries, res);
+        RemoveLeftovers(journalPath, all, entries, res, keepJournal: all.Count != final.Count);
         return res;
     }
 
@@ -250,7 +298,7 @@ public sealed class Executor
     /// Temizle'de her şey döndüyse günlük de silinir, böylece <c>_Ayiklananlar</c> kalmaz. Düzenle'de arşiv klasörü ve
     /// günlüğü kalır. Burada çıkan hata geri almayı bozmaz: en kötü boş bir klasör kalır.
     /// </summary>
-    static void RemoveLeftovers(string journalPath, List<JournalEntry> all, List<JournalEntry> undone, ExecuteResult res)
+    static void RemoveLeftovers(string journalPath, List<JournalEntry> all, List<JournalEntry> undone, ExecuteResult res, bool keepJournal)
     {
         var journalDir = Path.GetDirectoryName(Path.GetFullPath(journalPath))!;
         var journalRoot = Path.GetDirectoryName(journalDir);
@@ -261,7 +309,7 @@ public sealed class Executor
             PruneEmpty(dir, RejectsParent(dir) ?? journalRoot);
 
         var parent = RejectsParent(journalDir);
-        if (parent is null || res.Failed > 0 || all.Any(e => File.Exists(e.Target))) return;
+        if (parent is null || keepJournal || res.Failed > 0 || all.Any(e => File.Exists(e.Target))) return;
         try { File.Delete(journalPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
         PruneEmpty(journalDir, parent);
@@ -292,58 +340,54 @@ public sealed class Executor
         }
     }
 
-    /// <summary>Günlüğün tüm satırları. Elektrik kesintisinde yarım kalmış satır atlanır.</summary>
-    public static List<JournalEntry> ReadJournal(string path)
-    {
-        var list = new List<JournalEntry>();
-        foreach (var l in File.ReadLines(path))
-        {
-            if (l.Length == 0) continue;
-            try { if (JsonSerializer.Deserialize<JournalEntry>(l) is { } e) list.Add(e); }
-            catch (JsonException) { }
-        }
-        return list;
-    }
+    /// <summary>
+    /// Günlüğün bu makinede çözülebilen satırları. Elektrik kesintisinde yarım kalmış satır atlanır; başlığı yarım
+    /// günlükte hiç satır yoktur.
+    /// </summary>
+    public static List<JournalEntry> ReadJournal(string path, Func<string, string?>? locate = null) =>
+        JournalFile.Load(path, locate).Lines.Where(e => e.Resolved).ToList();
 
-    /// <summary>Her dosyanın son durumu, plandaki sırasıyla.</summary>
-    public static List<JournalEntry> FinalStates(string path)
-    {
-        var last = new Dictionary<string, JournalEntry>(StringComparer.OrdinalIgnoreCase);
-        var order = new List<string>();
-        foreach (var e in ReadJournal(path))
-        {
-            var key = e.Source + "|" + e.Target;
-            if (!last.ContainsKey(key)) order.Add(key);
-            last[key] = e;
-        }
-        return order.Select(k => last[k]).ToList();
-    }
+    /// <summary>Her dosyanın son durumu, plandaki sırasıyla (yalnız bu makinede çözülebilenler).</summary>
+    public static List<JournalEntry> FinalStates(string path, Func<string, string?>? locate = null) =>
+        JournalFile.Load(path, locate).Final().Where(e => e.Resolved).ToList();
 
     /// <summary>Plana alınmış ama sonucu yazılmamış dosyalar.</summary>
-    public static List<JournalEntry> Pending(string path) =>
-        FinalStates(path).Where(e => e.State is "Planned" or "Started").ToList();
+    public static List<JournalEntry> Pending(string path, Func<string, string?>? locate = null) =>
+        FinalStates(path, locate).Where(e => e.State is "Planned" or "Started").ToList();
+
+    /// <summary>Günlüğün bu makinede bulunamayan kökleri (soru sorulmadan).</summary>
+    public static IReadOnlyList<string> UnresolvedRoots(string journalPath) => JournalFile.Load(journalPath, null).Unresolved;
 
     /// <summary>Hedefin _Gunluk klasöründe bitmemiş dosyası olan günlükler.</summary>
-    public static List<(string Journal, int Remaining)> FindUnfinished(string destinationRoot) =>
-        FindUnfinishedIn(Path.Combine(destinationRoot, "_Gunluk"));
+    public static List<(string Journal, int Remaining)> FindUnfinished(string destinationRoot, Func<string, string?>? locate = null) =>
+        FindUnfinishedIn(Path.Combine(destinationRoot, "_Gunluk"), locate);
 
-    /// <summary>Verilen günlük klasöründe bitmemiş dosyası olan günlükler (Temizle: <c>_Ayiklananlar\_Gunluk</c>).</summary>
-    public static List<(string Journal, int Remaining)> FindUnfinishedIn(string dir)
+    /// <summary>
+    /// Verilen günlük klasöründe bitmemiş dosyası olan günlükler (Temizle: <c>_Ayiklananlar\_Gunluk</c>). Kökü bu
+    /// makinede bulunamayan satırlar da sayılır: iş görünsün, devam ederken kök sorulsun.
+    /// </summary>
+    public static List<(string Journal, int Remaining)> FindUnfinishedIn(string dir, Func<string, string?>? locate = null)
     {
         if (!Directory.Exists(dir)) return new();
         return Directory.GetFiles(dir, "*.jsonl").OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-            .Select(f => (f, Pending(f).Count)).Where(x => x.Count > 0).ToList();
+            .Select(f => (f, JournalFile.Load(f, locate).Final().Count(e => e.State is "Planned" or "Started")))
+            .Where(x => x.Item2 > 0).ToList();
     }
 
-    /// <summary>Yarım işlemden vazgeç: kalan dosyalar Skipped olarak işaretlenir, dosyalara dokunulmaz.</summary>
-    public static void Abandon(string journalPath)
+    /// <summary>
+    /// Yarım işlemden vazgeç: kalan dosyalar Skipped olarak işaretlenir, dosyalara dokunulmaz. Kökü bu makinede
+    /// bulunamayan satırlar da işaretlenir (yolları günlükteki gibi yazılır).
+    /// </summary>
+    public static void Abandon(string journalPath, Func<string, string?>? locate = null)
     {
-        var pending = Pending(journalPath);
+        var jf = JournalFile.Load(journalPath, locate);
+        var pending = jf.Final().Where(e => e.State is "Planned" or "Started").ToList();
+        if (pending.Count == 0) return;
         using var jw = new Executor(journalPath).OpenJournal();
         foreach (var e in pending)
         {
-            if (File.Exists(e.Target + TempSuffix)) File.Delete(e.Target + TempSuffix);
-            e.State = "Skipped"; jw.WriteLine(JsonSerializer.Serialize(e));
+            if (e.Resolved && File.Exists(e.Target + TempSuffix)) File.Delete(e.Target + TempSuffix);
+            e.State = "Skipped"; jw.WriteLine(jf.Serialize(e));
         }
     }
 }

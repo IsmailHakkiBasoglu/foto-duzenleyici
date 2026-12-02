@@ -363,9 +363,11 @@ public class EngineTests : IDisposable
     public void OldFormatJournal_OneLinePerFile_StillWorks()
     {
         var j = Path.Combine(_tmp, "eski.jsonl");
+        // Bu sistemin biçiminde mutlak yollar (Mac'te Windows yolu "bu makinede bulunamadı" sayılır: PortableJournalTests).
+        static string J(string windowsPath) => System.Text.Json.JsonSerializer.Serialize(TestPaths.W(windowsPath));
         File.WriteAllText(j,
-            "{\"Source\":\"C:\\\\a.jpg\",\"Target\":\"D:\\\\x\\\\a.jpg\",\"Action\":\"Move\",\"Sha256\":\"AB\",\"State\":\"Recycled\",\"Error\":null}\n" +
-            "{\"Source\":\"C:\\\\b.jpg\",\"Target\":\"D:\\\\x\\\\b.jpg\",\"Action\":\"Move\",\"Sha256\":\"\",\"State\":\"Failed\",\"Error\":\"Kaynak yok\"}\n");
+            $"{{\"Source\":{J(@"C:\a.jpg")},\"Target\":{J(@"D:\x\a.jpg")},\"Action\":\"Move\",\"Sha256\":\"AB\",\"State\":\"Recycled\",\"Error\":null}}\n" +
+            $"{{\"Source\":{J(@"C:\b.jpg")},\"Target\":{J(@"D:\x\b.jpg")},\"Action\":\"Move\",\"Sha256\":\"\",\"State\":\"Failed\",\"Error\":\"Kaynak yok\"}}\n");
         Assert.Equal(new[] { "Recycled", "Failed" }, Executor.FinalStates(j).Select(e => e.State));
         Assert.Empty(Executor.Pending(j));
     }
