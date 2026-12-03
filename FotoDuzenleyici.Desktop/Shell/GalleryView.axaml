@@ -1,0 +1,115 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.GalleryView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell"
+             x:DataType="vm:GalleryViewModel"
+             Focusable="True">
+    <UserControl.Styles>
+        <!-- Satır kapsayıcısı: seçim görünümü yok, yalnız içerik -->
+        <Style Selector="ListBox#List ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.tile.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- Küçük resim: ThumbTracker yalnız görünürken ister (ay görünümündekiyle aynı) -->
+        <DataTemplate x:Key="Thumb" x:DataType="vm:MonthPhoto">
+            <Panel>
+                <Border CornerRadius="4" ClipToBounds="True" Loaded="Thumb_Loaded"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <Image Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Text="🎬" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           IsVisible="{Binding IsVideo}" Opacity="0.8" />
+                <TextBlock Text="Önizleme yok" Classes="Small" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                           IsVisible="{Binding NoPreview}" />
+            </Panel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.DataTemplates>
+        <!-- Ay başlığı: "Ekim 2026 · 1.001" ve Ayıkla ▶ -->
+        <DataTemplate DataType="vm:GalleryHeaderRow">
+            <DockPanel Height="{x:Static local:GalleryView.HeaderHeight}" Margin="4,0,16,0" LastChildFill="True">
+                <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="0,0,0,4" Padding="10,3"
+                        Command="{Binding $parent[local:GalleryView].((vm:GalleryViewModel)DataContext).OpenMonthCommand}" CommandParameter="{Binding Month}"
+                        ToolTip.Tip="Bu ayı ay görünümünde aç: Izgara, Takvim, Ayıkla">
+                    <TextBlock Text="Ayıkla ▶" />
+                </Button>
+                <TextBlock Text="{Binding Month.Title}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Bir sıra karo -->
+        <DataTemplate DataType="vm:GalleryTileRow">
+            <ItemsControl ItemsSource="{Binding Photos}" Focusable="False" Height="{x:Static local:GalleryView.RowHeight}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MonthPhoto">
+                        <Border Classes="tile" Classes.selected="{Binding IsSelected}"
+                                Width="{x:Static local:GalleryView.TileWidth}" Height="{x:Static local:GalleryView.TileHeight}" Margin="2"
+                                CornerRadius="6" BorderThickness="2" Padding="1" Background="Transparent" Cursor="Hand"
+                                ToolTip.Tip="{Binding Name}" PointerPressed="Tile_PointerPressed">
+                            <Border.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Görüntüleyicide aç" InputGesture="Enter" Click="ViewMenu_Click" />
+                                    <MenuItem Header="Varsayılan uygulamayla aç" Click="OpenMenu_Click" />
+                                    <MenuItem Header="Bu ayı ay görünümünde aç" Click="MonthMenu_Click" />
+                                </ContextMenu>
+                            </Border.ContextMenu>
+                            <Panel>
+                                <!-- Yığın: arkada üst üste kart gölgesi -->
+                                <Border CornerRadius="4" Margin="5,-3,-3,5" Background="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                        IsVisible="{Binding IsStack}" />
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Thumb}" />
+                                <Border Background="#CC000000" CornerRadius="8" Padding="6,0" Margin="4" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        IsVisible="{Binding IsStack}" ToolTip.Tip="Seri çekim">
+                                    <TextBlock Text="{Binding StackText}" FontSize="11" FontWeight="Bold" Foreground="White" />
+                                </Border>
+                                <Border Width="8" Height="8" CornerRadius="2" Margin="5" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Background="#FFD43B" ToolTip.Tip="Seri çekim karesi" IsVisible="{Binding ShowBurstDot}" />
+                                <Border Background="#99000000" CornerRadius="3" Padding="4,0" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        IsVisible="{Binding HasRaw}">
+                                    <TextBlock Text="+RAW" FontSize="9" FontWeight="Bold" Foreground="White" />
+                                </Border>
+                            </Panel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid ColumnDefinitions="*,52">
+        <!-- Yalnız görünen satırlar kurulur; kaydırma piksel piksel (zaman çubuğu konumu birebir) -->
+        <ListBox Name="List" BorderThickness="0" Background="Transparent" Focusable="False"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Hidden">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+        </ListBox>
+
+        <local:TimeScrubber Name="Scrubber" Grid.Column="1" Margin="0,0,4,8" />
+
+        <TextBlock Classes="Muted" Margin="12,16,0,0" Text="Gösterilecek dosya yok (süzgeci ya da klasörü değiştir)."
+                   IsVisible="{Binding IsEmpty, FallbackValue=False}" />
+    </Grid>
+</UserControl>

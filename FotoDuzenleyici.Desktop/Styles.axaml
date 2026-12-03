@@ -84,4 +84,14 @@
     <Style Selector="RadioButton.NavItem:checked /template/ Border#Bar">
         <Setter Property="IsVisible" Value="True" />
     </Style>
+    <!-- Tehlikeli eylem (WPF-UI Appearance="Danger") -->
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
 </Styles>

@@ -42,7 +42,7 @@ public sealed class MessageDialog : Window
             Spacing = 20,
             Children =
             {
-                new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 500 },
+                new TextBlock { Text = Words.Platform(message), TextWrapping = TextWrapping.Wrap, MaxWidth = 500 },
                 row,
             },
         };

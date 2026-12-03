@@ -46,4 +46,15 @@ public class ConvertersTests
         Assert.Equal(true, c.Convert("Review", typeof(bool), "Review", CultureInfo.InvariantCulture));
         Assert.Equal(false, c.Convert("Review", typeof(bool), "!Review", CultureInfo.InvariantCulture));
     }
+
+    [Fact]
+    public void Words_Platform_MacSaysTrash()
+    {
+        Assert.Equal("3 dosyayı Çöp Sepeti'ne at", Words.Platform("3 dosyayı Geri Dönüşüm Kutusu'na at", mac: true));
+        Assert.Equal("Çöp Sepeti'nden geri koy; Çöp Sepeti'ni boşalt; Çöp Sepeti'nde; Çöp Sepeti",
+            Words.Platform("Geri Dönüşüm Kutusu'ndan geri koy; Geri Dönüşüm Kutusu'nu boşalt; Geri Dönüşüm Kutusu'nda; Geri Dönüşüm Kutusu", mac: true));
+        Assert.Equal("arşivdeki kopyaları Çöp Sepeti'ne gider", Words.Platform("arşivdeki kopyaları Windows'un Geri Dönüşüm Kutusu'na gider", mac: true));
+        Assert.Equal("3 dosyayı Geri Dönüşüm Kutusu'na at", Words.Platform("3 dosyayı Geri Dönüşüm Kutusu'na at", mac: false));
+        Assert.Null(Words.Platform(null, mac: true));
+    }
 }

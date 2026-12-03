@@ -9,6 +9,7 @@
         <DataTemplate DataType="vm:HomeViewModel"><s:HomePage /></DataTemplate>
         <DataTemplate DataType="vm:OrganizeFlowViewModel"><s:OrganizeFlowView /></DataTemplate>
         <DataTemplate DataType="vm:BackupFlowViewModel"><s:BackupPage /></DataTemplate>
+        <DataTemplate DataType="vm:TimelineViewModel"><s:TimelinePage /></DataTemplate>
     </Application.DataTemplates>
 
     <Application.Resources>
@@ -32,6 +33,7 @@
             <s:DoneTitleConverter x:Key="DoneTitle" />
             <s:MonthDirConverter x:Key="MonthDir" />
             <s:DecodedImageConverter x:Key="Img" />
+            <s:PlatformWordsConverter x:Key="Bin" />
         </ResourceDictionary>
     </Application.Resources>
 

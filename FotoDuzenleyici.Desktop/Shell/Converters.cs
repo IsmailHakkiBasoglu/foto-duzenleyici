@@ -190,9 +190,42 @@ public sealed class MonthDirConverter : IValueConverter
 }
 
 /// <summary>Sistemin çöp kutusunun adı: Windows'ta Geri Dönüşüm Kutusu, Mac'te Çöp Sepeti.</summary>
+/// <summary>Bağlamada <see cref="Words.Platform(string?)"/>: VM metni Mac'te Çöp Sepeti der.</summary>
+public sealed class PlatformWordsConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => Words.Platform(value as string);
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 public static class Words
 {
     static bool Mac => OperatingSystem.IsMacOS();
     public static string ToBin => Mac ? "Çöp Sepeti'ne" : "Geri Dönüşüm Kutusu'na";
     public static string RecycleSourceOption => $"Kaynaktaki eski dosyalar {ToBin} alınsın (önerilir)";
+
+    /// <summary>
+    /// VM ve Core metinleri Windows'un çöp kutusunu anar; Mac'te ekrana ve iletişim kutularına Çöp Sepeti olarak
+    /// çıkar (ekler ünlü uyumuyla). VM metinleri değişmez.
+    /// </summary>
+    public static string? Platform(string? text, bool mac)
+    {
+        if (!mac || text is null) return text;
+        return text.Replace("Windows'un Geri Dönüşüm Kutusu", "Geri Dönüşüm Kutusu")
+            .Replace("Geri Dönüşüm Kutusu'ndan", "Çöp Sepeti'nden")
+            .Replace("Geri Dönüşüm Kutusu'na", "Çöp Sepeti'ne")
+            .Replace("Geri Dönüşüm Kutusu'nu", "Çöp Sepeti'ni")
+            .Replace("Geri Dönüşüm Kutusu'nda", "Çöp Sepeti'nde")
+            .Replace("Geri Dönüşüm Kutusu", "Çöp Sepeti");
+    }
+
+    public static string? Platform(string? text) => Platform(text, Mac);
+
+    /// <summary>Gözden geçir ekranının alt notu (WPF metni; Mac'te Çöp Sepeti karşılığı).</summary>
+    public static string BinNote => Mac
+        ? "Dosyalar Çöp Sepeti'ne gider; oradan 'Geri Koy' ile dönebilirsin. Disk yeri, Çöp Sepeti'ni boşaltınca açılır."
+        : "Dosyalar Windows'un Geri Dönüşüm Kutusu'na gider; oradan 'Geri yükle' ile dönebilirsin. Disk yeri, Geri Dönüşüm Kutusu'nu boşaltınca açılır.";
+
+    public static string RejectRouteNote => Mac
+        ? "\"_Ayiklananlar\" etiketli dosyalar Çöp Sepeti'ne gidemiyor (bu diskte çöp sepeti yok ya da dosya taşınamıyor). Silinmezler; zaman çizelgesi klasöründeki _Ayiklananlar klasörüne taşınırlar."
+        : "\"_Ayiklananlar\" etiketli dosyalar Geri Dönüşüm Kutusu'na gidemiyor (bu sürücüde kutu yok, kutu kapalı ya da dosya kutudan büyük). Silinmezler; zaman çizelgesi klasöründeki _Ayiklananlar klasörüne taşınırlar.";
 }
