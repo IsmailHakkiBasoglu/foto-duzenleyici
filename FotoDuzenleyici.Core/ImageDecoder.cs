@@ -69,8 +69,7 @@ public static class ImageDecoder
         {
             if (UsesSkia(Path.GetExtension(path)))
             {
-                using var fs = Open(path);
-                using var codec = SKCodec.Create(fs);
+                using var codec = OpenCodec(path);
                 return codec is null ? null : (codec.Info.Width, codec.Info.Height);
             }
             using var img = new MagickImage();
@@ -82,13 +81,23 @@ public static class ImageDecoder
 
     static FileStream Open(string path) => new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
+    /// <summary>
+    /// Çözücü dosyanın bellekteki kopyasından açılır, .NET akışından değil: Windows'ta SkiaSharp akıştan okurken resim
+    /// verisi olmayan bir JPEG'de (yalnız EXIF) süreci çökertiyordu (0xC0000005, sk_codec_new_from_stream).
+    /// </summary>
+    static SKCodec? OpenCodec(string path)
+    {
+        using var fs = Open(path);
+        using var data = SKData.Create(fs);
+        return data is null ? null : SKCodec.Create(data);
+    }
+
     static int TargetWidth(int width, int maxWidth) =>
         maxWidth <= 0 || maxWidth >= width ? width : maxWidth;
 
     static DecodedImage? DecodeSkia(string path, int maxWidth)
     {
-        using var fs = Open(path);
-        using var codec = SKCodec.Create(fs);
+        using var codec = OpenCodec(path);
         if (codec is null) return null;
         int w = codec.Info.Width, h = codec.Info.Height, tw = TargetWidth(w, maxWidth);
         int th = Math.Max(1, (int)Math.Round((double)h * tw / w));
