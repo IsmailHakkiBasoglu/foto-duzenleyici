@@ -1,0 +1,177 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.ConfirmPage"
+             x:DataType="vm:OrganizeFlowViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" Margin="20,4,20,24">
+            <TextBlock Text="Uygulamadan önce son bakış" Classes="H1" />
+            <TextBlock Classes="Muted" Margin="0,0,0,18"
+                       Text="Aşağıdakiler yapılacak. Hiçbir dosya silinmez; her adım günlüğe yazılır ve Geri Al ile tersine çevrilebilir." />
+
+            <Border Classes="Panel">
+                <StackPanel>
+                    <DockPanel Margin="16,11" IsVisible="{Binding Confirm.Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                        <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Confirm.Summary.MoveCount, StringFormat='{}{0:N0}'}" />
+                        <TextBlock DockPanel.Dock="Right" Classes="Mono" MaxWidth="320" VerticalAlignment="Center"
+                                   Text="{Binding Confirm.Archive, Converter={StaticResource MonthDir}}" />
+                        <StackPanel>
+                            <TextBlock Text="Aylık klasörlere taşınacak" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <TextBlock Classes="Small" Text="{Binding Confirm.Summary.MoveBytes, Converter={StaticResource Bytes}, StringFormat='{}{0} · kopyalanır, hash ile doğrulanır, sonra kaynaktaki eski dosya kaldırılır'}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Classes="Row">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Confirm.Summary.DupCount, StringFormat='{}{0:N0}'}" />
+                            <TextBlock DockPanel.Dock="Right" Classes="Mono" MaxWidth="320" VerticalAlignment="Center" Text="{Binding Confirm.DupTarget}" />
+                            <StackPanel>
+                                <TextBlock Text="Birebir kopya ayrılacak" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="{Binding Confirm.Summary.DupBytes, Converter={StaticResource Bytes}, StringFormat='{}{0} · her grubun bir kopyası kalır'}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.Summary.SimilarCount, Converter={StaticResource Has}}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Confirm.Summary.SimilarCount, StringFormat='{}{0:N0}'}" />
+                            <TextBlock DockPanel.Dock="Right" Classes="Mono" MaxWidth="320" VerticalAlignment="Center" Text="{Binding Confirm.SimilarTarget}" />
+                            <StackPanel>
+                                <TextBlock Text="_Benzerler'e ayrılacak" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="Benzerler'de ayıkladığın kareler; silinmez" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.Summary.FlawedCount, Converter={StaticResource Has}}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Confirm.Summary.FlawedCount, StringFormat='{}{0:N0}'}" />
+                            <TextBlock DockPanel.Dock="Right" Classes="Mono" MaxWidth="320" VerticalAlignment="Center" Text="{Binding Confirm.FlawedTarget}" />
+                            <StackPanel>
+                                <TextBlock Text="_Kusurlu'ya ayrılacak" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="Kusurlu'da ayıkladığın bulanık / karanlık kareler; silinmez" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Confirm.Summary.Undated, StringFormat='{}{0:N0}'}" />
+                            <TextBlock DockPanel.Dock="Right" Classes="Mono" MaxWidth="320" VerticalAlignment="Center" Text="→ Tarihsiz" />
+                            <StackPanel>
+                                <TextBlock Text="Tarihi bulunamayanlar" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="EXIF'te ya da adında tarih yok (yukarıdaki taşınacaklara dahil)" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Confirm.Summary.Renamed, StringFormat='{}{0:N0}'}" />
+                            <StackPanel>
+                                <TextBlock Text="Adı değişecek" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="Aynı adlı dosya olduğu için başına tarih eklenir" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Width="90" TextAlignment="Right" Margin="0,0,14,0" FontSize="20"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Confirm.Summary.InPlace, StringFormat='{}{0:N0}'}" />
+                            <TextBlock Classes="Muted" VerticalAlignment="Center" Text="Zaten yerinde · dokunulmayacak" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Temizle: taşıma notu -->
+            <Border Classes="Safe" Margin="0,14,0,0" IsVisible="{Binding Confirm.MoveOnly}">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                    <Run FontWeight="SemiBold" Text="{Binding Confirm.RejectBytes, Converter={StaticResource Bytes}, StringFormat='Kazanılacak alan: {0}.', Mode=OneWay}" />
+                    <Run Text="Dosyalar kopyalanmaz; aynı disk içinde yeri değişir, hiçbir şey silinmez." />
+                </TextBlock>
+            </Border>
+
+            <!-- Denetimler -->
+            <Border Classes="Panel" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel Margin="16,10" IsVisible="{Binding Confirm.ShowSpace}">
+                        <PathIcon Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource CheckmarkCircle24}" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                       IsVisible="{Binding Confirm.SpaceOk}" />
+                        <PathIcon Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource ErrorCircle24}" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                       IsVisible="{Binding Confirm.SpaceOk, Converter={StaticResource Has}, ConverterParameter=!}" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   IsVisible="{Binding Confirm.SpaceKnown}">
+                            <Run FontWeight="SemiBold" Text="Yer:" />
+                            <Run Text="{Binding Confirm.FreeBytes, Converter={StaticResource Bytes}, Mode=OneWay}" />
+                            <Run Text="boş; gereken en fazla" />
+                            <Run Text="{Binding Confirm.NeedBytes, Converter={StaticResource Bytes}, Mode=OneWay}" /><Run Text="." />
+                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                   IsVisible="{Binding Confirm.SpaceKnown, Converter={StaticResource Has}, ConverterParameter=!}">
+                            <Run FontWeight="SemiBold" Text="Yer: bilinmiyor." />
+                            <Run Text="Arşivin bulunduğu diskin boş alanı okunamadı (ağ paylaşımı ya da çıkarılmış disk). Gereken en fazla" />
+                            <Run Text="{Binding Confirm.NeedBytes, Converter={StaticResource Bytes}, Mode=OneWay}" /><Run Text="; yer biterse işlem güvenle durur." />
+                        </TextBlock>
+                    </DockPanel>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.OtherDriveSources, Converter={StaticResource Has}}">
+                        <DockPanel>
+                            <PathIcon Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource Info24}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Text="Başka diskteki kaynaklar: dosyalar kopyalanıp doğrulanır, sonra asılları kaldırılır. Disk çıkarılırsa işlem güvenle durur." />
+                                <ItemsControl ItemsSource="{Binding Confirm.OtherDriveSources}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="Mono" /></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" IsVisible="{Binding Confirm.Unfinished, Converter={StaticResource Has}, ConverterParameter=!}">
+                        <DockPanel>
+                            <PathIcon Margin="0,0,12,0" Data="{StaticResource CheckmarkCircle24}" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                            <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Yarım kalmış işlem yok." />
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                            IsVisible="{Binding Confirm.Unfinished, Converter={StaticResource Has}}">
+                        <DockPanel>
+                            <PathIcon Margin="0,0,12,0" VerticalAlignment="Top" Data="{StaticResource Warning24}" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <Button Content="Devam et" Classes="accent" Command="{Binding Confirm.ResumeCommand}" Margin="0,0,8,0" />
+                                <Button Content="Vazgeç" Command="{Binding Confirm.AbandonCommand}" />
+                            </StackPanel>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                <Run FontWeight="SemiBold" Text="Yarım kalmış bir işlem var:" />
+                                <Run Text="{Binding Confirm.UnfinishedRemaining, StringFormat='{}{0:N0} dosya henüz işlenmedi.', Mode=OneWay}" />
+                                <Run Text="Önce devam et ya da vazgeç." Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </TextBlock>
+                        </DockPanel>
+                    </Border>
+                    <Border Classes="Row">
+                        <DockPanel>
+                            <PathIcon Margin="0,0,12,0" Data="{StaticResource DocumentText24}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="{Binding Confirm.JournalPath, StringFormat='Günlük: {0}'}" Classes="Mono" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <CheckBox Margin="0,14,0,0" IsVisible="{Binding Confirm.ShowSpace}" IsChecked="{Binding Confirm.RecycleSource}"
+                      Content="{x:Static local:Words.RecycleSourceOption}" />
+
+            <DockPanel Margin="0,18,0,0">
+                <Button DockPanel.Dock="Left" Content="← İncelemeye dön" Command="{Binding BackCommand}" />
+                <Button DockPanel.Dock="Right" Classes="accent" FontSize="15" Padding="22,10"
+                           Command="{Binding Confirm.ApplyCommand}">
+                    <TextBlock Text="{Binding Confirm.Summary.ApplyCount, StringFormat='Uygula · {0:N0} işlem'}" />
+                </Button>
+                <TextBlock />
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

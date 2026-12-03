@@ -1,0 +1,68 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.SimilarSection"
+             x:DataType="vm:SimilarReviewViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <CheckBox Content="Yalnız incelenmemişler" IsChecked="{Binding OnlyUnreviewed}" />
+                <TextBlock Text="{Binding CounterText}" Classes="Small" HorizontalAlignment="Right" />
+            </StackPanel>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Benzerler" Classes="H2" />
+                <TextBlock Classes="Small"
+                           Text="Kareye tıkla: kalsın ↔ ayıkla. Ayıklananlar ayrı klasöre gider, silinmez. Çift tıkla ya da Enter: tam ekran karşılaştır. ★ önerilen kopya, ◎ seri çekimde en net kare." />
+                <WrapPanel Margin="0,8,0,0" IsVisible="{Binding Total, Converter={StaticResource Has}}">
+                    <Button Content="Önerileri uygula (yalnız ★ kalsın)" Command="{Binding ApplySuggestionsCommand}" Margin="0,0,8,4" />
+                    <Button Content="Bulanıkları ayıkla" Command="{Binding ReleaseSoftCommand}" Margin="0,0,8,4"
+                               ToolTip.Tip="Seri çekimlerde BULANIK rozetli kareleri ayıklar; en net kareye ve incelenmiş gruplara dokunmaz" />
+                    <Button Content="Hepsini koru" Command="{Binding KeepAllCommand}" Margin="0,0,8,4" />
+                </WrapPanel>
+            </StackPanel>
+        </DockPanel>
+        <Border Classes="Panel">
+            <Grid>
+                <!-- Boş durum: arama yapılmadı ya da benzer bulunmadı -->
+                <StackPanel Margin="16,14" IsVisible="{Binding Total, Converter={StaticResource Has}, ConverterParameter=!}">
+                    <TextBlock Text="{Binding EmptyText}" Classes="Muted" />
+                    <Button Content="Klasörlere ve Düzen seçeneklerine dön" Classes="subtle" Margin="-10,6,0,0"
+                               IsVisible="{Binding Done, Converter={StaticResource Has}, ConverterParameter=!}"
+                               Command="{Binding $parent[local:ReviewPage].((vm:OrganizeFlowViewModel)DataContext).BackCommand}" />
+                </StackPanel>
+                <ListBox Name="List" ItemsSource="{Binding Visible}" SelectedItem="{Binding Selected}"
+                         BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="core:SimilarGroupState">
+                            <StackPanel Margin="6,8">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border CornerRadius="9" Padding="8,1" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                                        <TextBlock Text="{Binding KindText}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <TextBlock Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                               Text="{Binding Rows.Count, StringFormat='{}{0} kare'}" />
+                                    <TextBlock Margin="8,0,0,0" Classes="Small" VerticalAlignment="Center"
+                                               Text="{Binding Rows[0].Taken}" />
+                                    <TextBlock Margin="10,0,0,0" Text="✓ incelendi" FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                               IsVisible="{Binding Reviewed}" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="core:SimilarRow"><local:FrameCard Margin="0,0,8,8" /></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

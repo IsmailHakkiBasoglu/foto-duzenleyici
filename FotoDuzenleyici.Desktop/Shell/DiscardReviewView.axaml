@@ -1,0 +1,121 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.DiscardReviewView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell"
+             x:DataType="vm:MarkSession"
+             Background="{DynamicResource PageBackgroundBrush}">
+    <UserControl.Styles>
+        <!-- Düz düğme: yalnız içerik, üstüne gelince hafif çerçeve -->
+        <Style Selector="Button.plain">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="B" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.plain:pointerover /template/ Border#B">
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Gözden geçir: ay görünümünden ve galeriden aynı ekran (DataContext: MarkSession) -->
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+            <Button DockPanel.Dock="Left" Content="← Geri" Classes="subtle" Command="{Binding CancelReviewCommand}" Margin="0,0,12,0"
+                    IsEnabled="{Binding !IsDiscarding}" Focusable="False" />
+            <TextBlock DockPanel.Dock="Right" Classes="Small" VerticalAlignment="Center" Text="Bir resme tıkla: listeden çıkar" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="H2" Margin="0" Text="{Binding ReviewTitle}" />
+                <TextBlock Text="{Binding ReviewTotal}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </StackPanel>
+        </DockPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,12">
+            <TextBlock Classes="Muted" TextWrapping="Wrap" Margin="0,0,0,8" Text="{x:Static local:Words.BinNote}" />
+            <Border Classes="Warn" Margin="0,0,0,8" IsVisible="{Binding HasRejectRoute}">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{x:Static local:Words.RejectRouteNote}" />
+            </Border>
+            <StackPanel IsVisible="{Binding IsDiscarding}" Margin="0,0,0,8">
+                <ProgressBar Height="4" IsIndeterminate="True" />
+                <TextBlock Classes="Small" Margin="0,4,0,0" Text="{Binding DiscardProgress}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="İşaretleri bırak" Command="{Binding DropMarksCommand}" Margin="0,0,8,0" Focusable="False"
+                        ToolTip.Tip="Hiçbir dosya atılmaz, işaretler kalkar" IsEnabled="{Binding !IsDiscarding}" />
+                <Button Content="Vazgeç" Command="{Binding CancelReviewCommand}" Margin="0,0,8,0" Focusable="False"
+                        IsEnabled="{Binding !IsDiscarding}" />
+                <!-- Metin TextBlock'ta: "_" erişim tuşu sayılıp kaybolmasın (_Ayiklananlar) -->
+                <Button Classes="danger" Command="{Binding DiscardCommand}" Focusable="False" IsEnabled="{Binding !IsDiscarding}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource Delete24}" />
+                        <TextBlock Text="{Binding DiscardButtonText, Converter={StaticResource Bin}}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="12,0">
+            <ItemsControl ItemsSource="{Binding ReviewGroups}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ReviewGroup">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" Margin="4,10,0,2"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" IsVisible="{Binding ShowHeader}" />
+                            <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReviewLine">
+                                        <StackPanel Width="140" Margin="4">
+                                            <Button Classes="plain" Height="100" ToolTip.Tip="Listeden çıkar" HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                                    Command="{Binding $parent[local:DiscardReviewView].((vm:MarkSession)DataContext).UnmarkCommand}"
+                                                    CommandParameter="{Binding Photo}">
+                                                <Panel>
+                                                    <Panel DataContext="{Binding Photo}">
+                                                        <Border x:DataType="vm:MonthPhoto" CornerRadius="4" ClipToBounds="True" Loaded="Thumb_Loaded"
+                                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                                            <Image Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
+                                                        </Border>
+                                                        <TextBlock x:DataType="vm:MonthPhoto" Text="🎬" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   IsVisible="{Binding IsVideo}" Opacity="0.8" />
+                                                    </Panel>
+                                                    <Border Background="#99000000" CornerRadius="3" Padding="4,1" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                                                        <TextBlock Text="{Binding Photo.ShortDay}" FontSize="10" Foreground="White" />
+                                                    </Border>
+                                                    <Border Background="{DynamicResource SystemFillColorCautionBrush}" CornerRadius="3" Padding="4,1" Margin="4"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding ToRejects}">
+                                                        <TextBlock Text="_Ayiklananlar" FontSize="10" FontWeight="SemiBold" Foreground="Black" />
+                                                    </Border>
+                                                </Panel>
+                                            </Button>
+                                            <DockPanel Margin="0,3,0,0">
+                                                <Button DockPanel.Dock="Right" Classes="plain" ToolTip.Tip="RAW eşi gitsin ↔ yerinde kalsın"
+                                                        Command="{Binding $parent[local:DiscardReviewView].((vm:MarkSession)DataContext).ToggleKeepRawCommand}"
+                                                        CommandParameter="{Binding Photo}" IsVisible="{Binding Photo.HasRaw}">
+                                                    <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="3" Padding="5,1">
+                                                        <TextBlock Text="{Binding Photo.RawLabel}" FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    </Border>
+                                                </Button>
+                                                <TextBlock Text="{Binding Photo.Name}" Classes="Small" VerticalAlignment="Center" TextWrapping="NoWrap"
+                                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Photo.Name}" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

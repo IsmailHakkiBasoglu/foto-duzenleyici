@@ -1,0 +1,14 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.VideoPlayer"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Video denetimleri: oynat / duraklat, geçen süre, sarma çubuğu, toplam süre, ses -->
+    <DockPanel Margin="12,4,12,8">
+        <Button Name="PlayButton" DockPanel.Dock="Left" Content="▶" Width="40" HorizontalContentAlignment="Center"
+                Click="Play_Click" Focusable="False" ToolTip.Tip="Oynat / duraklat (Space)" />
+        <TextBlock Name="ElapsedText" DockPanel.Dock="Left" Text="0:00" Classes="Small" VerticalAlignment="Center" Margin="8,0" />
+        <Slider Name="Volume" DockPanel.Dock="Right" Width="90" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" Focusable="False" />
+        <Button Name="MuteButton" DockPanel.Dock="Right" Content="🔊" Classes="subtle" Click="Mute_Click" Focusable="False" Margin="8,0,4,0" ToolTip.Tip="Ses" />
+        <TextBlock Name="TotalText" DockPanel.Dock="Right" Text="0:00" Classes="Small" VerticalAlignment="Center" Margin="8,0" />
+        <Slider Name="Seek" Minimum="0" Maximum="1" VerticalAlignment="Center" Focusable="False" IsSnapToTickEnabled="False" />
+    </DockPanel>
+</UserControl>

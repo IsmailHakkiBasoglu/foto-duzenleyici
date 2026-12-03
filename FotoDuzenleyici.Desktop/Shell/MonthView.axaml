@@ -1,0 +1,265 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.MonthView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell"
+             x:DataType="vm:MonthViewModel"
+             Focusable="True">
+    <UserControl.Styles>
+        <Style Selector="ListBox#GridList ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Name="Row" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.tile.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style Selector="ContentControl.marked">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <!-- Düz düğme: yalnız içerik, üstüne gelince hafif çerçeve -->
+        <Style Selector="Button.plain">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="B" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.plain:pointerover /template/ Border#B">
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Border.day.empty"><Setter Property="Opacity" Value="0.45" /></Style>
+        <Style Selector="Border.day.outside"><Setter Property="Opacity" Value="0.25" /></Style>
+        <Style Selector="Border.result"><Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" /></Style>
+        <Style Selector="Border.result.failures"><Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" /></Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- Küçük resim (Izgara, Takvim): ThumbTracker yalnız görünürken ister -->
+        <DataTemplate x:Key="Thumb" x:DataType="vm:MonthPhoto">
+            <Panel>
+                <Border CornerRadius="4" ClipToBounds="True" Loaded="Thumb_Loaded"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <Image Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Text="🎬" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           IsVisible="{Binding IsVideo}" Opacity="0.8" />
+                <TextBlock Text="Önizleme yok" Classes="Small" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                           IsVisible="{Binding NoPreview}" />
+            </Panel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.DataTemplates>
+        <!-- Izgara satırları: gün başlığı ya da bir sıra karo -->
+        <DataTemplate DataType="local:MonthHeaderRow">
+            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" Margin="4,14,0,6"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        </DataTemplate>
+        <DataTemplate DataType="local:MonthTileRow">
+            <ItemsControl ItemsSource="{Binding Photos}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MonthPhoto">
+                        <Border Classes="tile" Classes.selected="{Binding IsSelected}"
+                                Width="{x:Static local:GalleryView.TileWidth}" Height="{x:Static local:GalleryView.TileHeight}" Margin="2"
+                                CornerRadius="6" BorderThickness="2" Padding="1" Background="Transparent" Cursor="Hand"
+                                ToolTip.Tip="{Binding Name}" PointerPressed="Tile_PointerPressed">
+                            <Border.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Atılsın / işareti kaldır" InputGesture="Delete" Click="MarkMenu_Click" />
+                                    <MenuItem Header="Ayıkla'da aç" Click="TriageMenu_Click" />
+                                    <MenuItem Header="Varsayılan uygulamada aç" Click="OpenMenu_Click" />
+                                </ContextMenu>
+                            </Border.ContextMenu>
+                            <Panel>
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Thumb}" Classes.marked="{Binding Marked}" />
+                                <Border Background="#99000000" CornerRadius="3" Padding="4,0" Margin="4" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                        IsVisible="{Binding HasRaw}">
+                                    <TextBlock Text="RAW" FontSize="9" FontWeight="Bold" Foreground="White" />
+                                </Border>
+                                <Border Background="{DynamicResource SystemFillColorCriticalBrush}" CornerRadius="10" Width="20" Height="20" Margin="4"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding Marked}">
+                                    <TextBlock Text="✕" FontSize="11" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Panel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Panel>
+        <!-- ═══ Ay görünümü (Izgara / Takvim) ═══ -->
+        <DockPanel Name="Browse">
+            <!-- Üst çubuk -->
+            <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+                <Button DockPanel.Dock="Left" Content="← Zaman çizelgesi" Classes="subtle" Command="{Binding BackCommand}" Margin="0,0,12,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" CornerRadius="6" Padding="2" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Content="▦ Izgara" Padding="10,4" Focusable="False"
+                                          IsChecked="{Binding Mode, Converter={StaticResource EnumBool}, ConverterParameter=Grid}" />
+                            <ToggleButton Content="📅 Takvim" Padding="10,4" Focusable="False"
+                                          IsChecked="{Binding Mode, Converter={StaticResource EnumBool}, ConverterParameter=Calendar}" />
+                        </StackPanel>
+                    </Border>
+                    <Button Content="Ayıkla ▶" Classes="accent" Command="{Binding StartTriageCommand}" Margin="0,0,6,0" Focusable="False" />
+                    <Button Content="⋯" Classes="subtle" ToolTip.Tip="Diğer" Click="More_Click" Focusable="False" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" Classes="H2" Margin="0" />
+                    <TextBlock Text="{Binding Summary}" Classes="Small" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Alt şerit: işaretliler -->
+            <Border DockPanel.Dock="Bottom" Classes="Panel" CornerRadius="0" BorderThickness="0,1,0,0" Padding="16,10"
+                    IsVisible="{Binding HasMarked}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Gözden geçir" Command="{Binding OpenReviewCommand}" Margin="0,0,8,0" Focusable="False" />
+                        <Button Classes="danger" Focusable="False" Command="{Binding OpenReviewCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{StaticResource Delete24}" />
+                                <TextBlock Text="{x:Static local:Words.BinButton}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="{Binding MarkedText}" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </DockPanel>
+            </Border>
+
+            <StackPanel DockPanel.Dock="Top" Margin="16,0,16,6">
+                <!-- Okunuyor -->
+                <StackPanel IsVisible="{Binding IsLoading}">
+                    <ProgressBar Height="4" Maximum="{Binding Total}" Value="{Binding Done}"
+                                 IsIndeterminate="{Binding Total, Converter={StaticResource Has}, ConverterParameter=!}" />
+                    <DockPanel Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Command="{Binding StopCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource Stop24}" /><TextBlock Text="Durdur" /></StackPanel>
+                        </Button>
+                        <TextBlock Classes="Muted" VerticalAlignment="Center" Text="{Binding ProgressText}" />
+                    </DockPanel>
+                </StackPanel>
+                <DockPanel IsVisible="{Binding Stopped}">
+                    <Button DockPanel.Dock="Right" Command="{Binding ReloadCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><PathIcon Data="{StaticResource ArrowClockwise24}" /><TextBlock Text="Yeniden oku" /></StackPanel>
+                    </Button>
+                    <TextBlock Classes="Muted" VerticalAlignment="Center" Text="Okuma durduruldu." />
+                </DockPanel>
+                <!-- Atma sonucu -->
+                <Border Padding="12,8" CornerRadius="8" Classes="result" Classes.failures="{Binding HasFailures}"
+                        IsVisible="{Binding ResultMessage, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding ResultMessage, Converter={StaticResource Bin}}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap" />
+                </Border>
+                <TextBlock Classes="Small" Margin="0,4,0,0" IsVisible="{Binding Errors, Converter={StaticResource Has}}"
+                           Text="{Binding Errors.Count, StringFormat='{}{0:N0} dosya ya da klasör okunamadı'}" ToolTip.Tip="{Binding ErrorsText}" />
+                <TextBlock Classes="Muted" Margin="0,16,0,0" Text="Bu ayda bu türde gösterilecek dosya yok."
+                           IsVisible="{Binding IsEmpty}" />
+            </StackPanel>
+
+            <Panel>
+                <!-- Izgara: gün başlıkları + karo sıraları; yalnız görünen sıralar kurulur -->
+                <ListBox Name="GridList" BorderThickness="0" Background="Transparent" Margin="12,0,4,8" Focusable="False"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         IsVisible="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=Grid}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                </ListBox>
+
+                <!-- Takvim -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="16,0,16,12"
+                              IsVisible="{Binding Mode, Converter={StaticResource Eq}, ConverterParameter=Calendar}">
+                    <StackPanel MaxWidth="1100">
+                        <UniformGrid Columns="7" Margin="0,4,0,4">
+                            <TextBlock Text="Pzt" Classes="Small" HorizontalAlignment="Center" />
+                            <TextBlock Text="Sal" Classes="Small" HorizontalAlignment="Center" />
+                            <TextBlock Text="Çar" Classes="Small" HorizontalAlignment="Center" />
+                            <TextBlock Text="Per" Classes="Small" HorizontalAlignment="Center" />
+                            <TextBlock Text="Cum" Classes="Small" HorizontalAlignment="Center" />
+                            <TextBlock Text="Cmt" Classes="Small" HorizontalAlignment="Center" />
+                            <TextBlock Text="Paz" Classes="Small" HorizontalAlignment="Center" />
+                        </UniformGrid>
+                        <ItemsControl ItemsSource="{Binding Weeks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:Object">
+                                    <ItemsControl ItemsSource="{Binding}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CalendarDay">
+                                                <Button Classes="plain" Margin="2" Height="118"
+                                                        Command="{Binding $parent[local:MonthView].((vm:MonthViewModel)DataContext).OpenDayCommand}" CommandParameter="{Binding}">
+                                                    <Border Classes="day" Classes.empty="{Binding IsEmpty}" Classes.outside="{Binding !InMonth}"
+                                                            CornerRadius="6" Padding="6,4" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                                            BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                                                        <DockPanel>
+                                                            <DockPanel DockPanel.Dock="Top">
+                                                                <TextBlock DockPanel.Dock="Right" Classes="Small"
+                                                                           Text="{Binding Count, StringFormat='{}{0:N0}'}" IsVisible="{Binding Count, Converter={StaticResource Has}}" />
+                                                                <TextBlock Text="{Binding Day}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                            </DockPanel>
+                                                            <Panel Margin="0,4,0,0">
+                                                                <ItemsControl ItemsSource="{Binding Preview}" Focusable="False">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate><UniformGrid Columns="2" Rows="2" /></ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:MonthPhoto">
+                                                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Thumb}" Margin="1" />
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#99000000" CornerRadius="3" Padding="4,0" Margin="2"
+                                                                        IsVisible="{Binding More, Converter={StaticResource Has}}">
+                                                                    <TextBlock Text="{Binding MoreText}" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+                                                                </Border>
+                                                            </Panel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Panel>
+        </DockPanel>
+
+        <!-- ═══ Ayıkla: görüntüleyici (o ayın fotoğrafları) ═══ -->
+        <Panel IsVisible="{Binding IsTriage}">
+            <local:ViewerView Name="ViewerHost" DataContext="{Binding Viewer}" BackText="← Ay görünümü (Esc)" />
+        </Panel>
+
+        <!-- ═══ Gözden geçir ═══ -->
+        <Panel IsVisible="{Binding IsReview}">
+            <local:DiscardReviewView DataContext="{Binding Marks}" />
+        </Panel>
+    </Panel>
+</UserControl>

@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FotoDuzenleyici.Desktop.Shell.OptionsDialog"
+        Title="Düzen seçenekleri" Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20,16,20,20">
+        <TextBlock Name="LayoutNote" Text="Klasörler her zaman yyyy-MM › yyyy-MM-Foto / -Video düzeninde açılır." TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,12" />
+        <CheckBox Name="SubFolder" Margin="0,4" />
+        <CheckBox Name="RenameWithDate" Content="Dosya adının başına tarih ekle" Margin="0,4" />
+        <CheckBox Name="AppendSource" Content="Dosya adına kaynak (kamera) adını ekle" Margin="0,4" />
+        <CheckBox Name="RawSeparate" Content="RAW dosyaları ayrı klasörde" Margin="0,4" />
+        <TextBlock Text="Tarama" FontWeight="SemiBold" Margin="0,14,0,2" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <CheckBox Name="FindSimilar" Content="Benzer fotoğrafları ara (küçültülmüş kopya, seri çekim)" Margin="0,4" />
+        <CheckBox Name="MarkFlawed" Content="Bulanık / karanlık kareleri işaretle" Margin="0,4" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0" Spacing="8">
+            <Button Content="Vazgeç" IsCancel="True" Click="Cancel_Click" />
+            <Button Content="Kaydet" Classes="accent" IsDefault="True" Click="Save_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

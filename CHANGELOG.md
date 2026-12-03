@@ -7,6 +7,12 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Yeni arayüz (Avalonia), Mac'te de çalışır; henüz kurulum yok.** Ana ekran, Düzenle, inceleme bölümleri
+  (Yinelenenler, Benzerler + karşılaştırma penceresi, Kusurlu, Hatalar), Temizle, Yedekle, zaman çizelgesi (sürekli
+  galeri, zaman çubuğu, tablo), ay görünümü (Izgara / Takvim, Ayıkla, Gözden geçir) ve görüntüleyici iki sistemde
+  aynı. Video oynatma ve video küçük resimleri LibVLC ile. Mac'te kısayollar sistemin: ⌫ işaretler, ⌃⌘F tam ekran,
+  "Çöp Sepeti" ve "Finder" denir. `dotnet run --project FotoDuzenleyici.Desktop` ile açılır; Windows kurulumu şimdilik
+  WPF arayüzüyle gelir.
 - **Taşınabilir arşiv:** Düzenle, Temizle, Ayıkla ve döndürme günlükleri yolları arşive göre yazar. Harici diskte bir
   bilgisayarda yapılan işlem öbüründe (Windows ↔ Mac) geri alınabilir ya da kaldığı yerden sürer. Eski günlükler
   okunmaya devam eder.

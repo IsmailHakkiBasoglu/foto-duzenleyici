@@ -95,8 +95,14 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 
 ## Kaynaktan derleme
 
-.NET 10 SDK gerekir. `dotnet test` Windows'ta ve Mac'te çalışır; uygulamanın arayüzü şimdilik yalnız Windows'ta
-(Windows + macOS geçişi sürüyor, bkz. [YOL_HARITASI.md](YOL_HARITASI.md)).
+.NET 10 SDK gerekir. `dotnet test` Windows'ta ve Mac'te çalışır. Yeni arayüz (Avalonia) iki sistemde de açılır:
+
+```bash
+dotnet run --project FotoDuzenleyici.Desktop
+```
+
+Mac'te henüz kurulum (`.app`) yok; Windows'ta kurulumla gelen sürüm şimdilik WPF arayüzüdür. Bu, Aşama 4'te (dağıtım)
+değişir; bkz. [YOL_HARITASI.md](YOL_HARITASI.md). Video, LibVLC ile oynatılır; kitaplıkları NuGet paketiyle gelir.
 
 **Kendi makinelerinden örnek dosyalar:** `testdata/formats/` klasörüne (git'e girmez) her fotoğraf makinesinden ve
 telefondan birer dosya koy (RAW, HEIC, JPG …). Testler her birinin açıldığını denetler. Adında `dikey` geçen dosyanın

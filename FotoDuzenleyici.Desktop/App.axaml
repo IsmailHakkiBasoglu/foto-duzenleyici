@@ -1,0 +1,45 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:s="using:FotoDuzenleyici.Desktop.Shell"
+             x:Class="FotoDuzenleyici.Desktop.App"
+             RequestedThemeVariant="Default">
+    <!-- Kabuktaki sayfa: CurrentPage'in türüne göre görünüm (WPF ShellWindow DataTemplate'leri) -->
+    <Application.DataTemplates>
+        <DataTemplate DataType="vm:HomeViewModel"><s:HomePage /></DataTemplate>
+        <DataTemplate DataType="vm:OrganizeFlowViewModel"><s:OrganizeFlowView /></DataTemplate>
+        <DataTemplate DataType="vm:BackupFlowViewModel"><s:BackupPage /></DataTemplate>
+        <DataTemplate DataType="vm:TimelineViewModel"><s:TimelinePage /></DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://FotoDuzenleyici.Desktop/Icons.axaml" />
+                <ResourceInclude Source="avares://FotoDuzenleyici.Desktop/Theme.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <s:BytesConverter x:Key="Bytes" />
+            <s:PathTailConverter x:Key="PathTail" />
+            <s:EqualsConverter x:Key="Eq" />
+            <s:EnumBoolConverter x:Key="EnumBool" />
+            <s:HasValueConverter x:Key="Has" />
+            <s:InverseBoolConverter x:Key="Not" />
+            <s:ActionNameConverter x:Key="ActionName" />
+            <s:StepBrushConverter x:Key="StepBrush" />
+            <s:PercentConverter x:Key="Percent" />
+            <s:EtaConverter x:Key="Eta" />
+            <s:HeatBrushConverter x:Key="Heat" />
+            <s:ApplyTitleConverter x:Key="ApplyTitle" />
+            <s:DoneTitleConverter x:Key="DoneTitle" />
+            <s:MonthDirConverter x:Key="MonthDir" />
+            <s:DecodedImageConverter x:Key="Img" />
+            <s:PlatformWordsConverter x:Key="Bin" />
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <StyleInclude Source="avares://FotoDuzenleyici.Desktop/Styles.axaml" />
+    </Application.Styles>
+</Application>

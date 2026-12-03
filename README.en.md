@@ -99,8 +99,15 @@ The old window is available as **Classic view** in the ⚙ menu at the top right
 
 ## Building from source
 
-Requires the .NET 10 SDK. `dotnet test` runs on Windows and macOS; the app's user interface is Windows-only for now
-(the Windows + macOS migration is in progress, see [YOL_HARITASI.md](YOL_HARITASI.md)).
+Requires the .NET 10 SDK. `dotnet test` runs on Windows and macOS. The new user interface (Avalonia) opens on both:
+
+```bash
+dotnet run --project FotoDuzenleyici.Desktop
+```
+
+There is no installer (`.app`) on the Mac yet; the version the Windows installer ships is still the WPF interface. This
+changes in stage 4 (distribution), see [YOL_HARITASI.md](YOL_HARITASI.md). Video plays through LibVLC; its libraries come
+from a NuGet package.
 
 **Samples from your own cameras:** put one file from each camera and phone (RAW, HEIC, JPG …) into `testdata/formats/`
 (ignored by git). The tests check that each one decodes, and that a file whose name contains `dikey` ("portrait",

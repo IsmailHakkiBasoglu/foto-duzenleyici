@@ -1,0 +1,187 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.BackupPage"
+             x:DataType="vm:BackupFlowViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid MaxWidth="760" Margin="20,16,20,24">
+
+            <!-- Seçim -->
+            <StackPanel IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Select}">
+                <TextBlock Text="Yedekle" Classes="H1" />
+                <TextBlock Classes="Muted" Margin="0,0,0,18" TextWrapping="Wrap"
+                           Text="Arşivi ikinci bir diske kopyalar. Hiçbir şey silinmez; başlamadan önce ne yapılacağını görürsün." />
+                <Border Classes="Panel" Padding="18">
+                    <StackPanel>
+                        <TextBlock Text="Arşiv klasörü" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <DockPanel Margin="0,4,0,14">
+                            <Button DockPanel.Dock="Right" Content="Gözat…" Command="{Binding PickArchiveCommand}" IsEnabled="{Binding IsScanning, Converter={StaticResource Not}}" Margin="10,0,0,0" />
+                            <TextBlock Classes="Mono" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{Binding Archive, TargetNullValue='Seçilmedi'}" />
+                        </DockPanel>
+                        <TextBlock Text="Yedek klasörü" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <DockPanel Margin="0,4,0,14">
+                            <Button DockPanel.Dock="Right" Content="Gözat…" Command="{Binding PickBackupCommand}" IsEnabled="{Binding IsScanning, Converter={StaticResource Not}}" Margin="10,0,0,0" />
+                            <TextBlock Classes="Mono" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="{Binding Backup, TargetNullValue='Seçilmedi'}" />
+                        </DockPanel>
+                        <CheckBox Content="Tekrarları da yedekle (_Tekrarlar)" IsChecked="{Binding IncludeDuplicates}" IsEnabled="{Binding IsScanning, Converter={StaticResource Not}}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Bad" Margin="0,12,0,0" Padding="12"
+                        IsVisible="{Binding ErrorMessage, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0"
+                            IsVisible="{Binding IsScanning, Converter={StaticResource Has}, ConverterParameter=!}">
+                    <Button Classes="accent" Margin="0,0,8,0"
+                               Command="{Binding ScanCommand}" IsEnabled="{Binding CanScan}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Search24}" /><TextBlock Text="Tara" /></StackPanel></Button>
+                    <Button
+                               Command="{Binding VerifyCommand}" IsEnabled="{Binding CanVerify}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource ShieldCheckmark24}" /><TextBlock Text="Yedeği doğrula" /></StackPanel></Button>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0"
+                            IsVisible="{Binding IsScanning}">
+                    <ProgressBar IsIndeterminate="True" Width="60" MinWidth="0" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Text="Arşiv taranıyor…" Classes="Muted" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <Button Command="{Binding StopCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Stop24}" /><TextBlock Text="Durdur" /></StackPanel></Button>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Özet -->
+            <StackPanel IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Preview}">
+                <TextBlock Text="Yedekleme özeti" Classes="H1" />
+                <TextBlock Classes="Muted" Margin="0,0,0,18" Text="Henüz hiçbir dosya kopyalanmadı." />
+                <Border Classes="Panel" Padding="18" IsVisible="{Binding Surveyed}">
+                    <UniformGrid Columns="4">
+                        <StackPanel><TextBlock Classes="TileValue" Text="{Binding Preview.New, StringFormat='{}{0:N0}'}" /><TextBlock Classes="Small" Text="yeni" /></StackPanel>
+                        <StackPanel><TextBlock Classes="TileValue" Text="{Binding Preview.Changed, StringFormat='{}{0:N0}'}" /><TextBlock Classes="Small" Text="değişmiş" /></StackPanel>
+                        <StackPanel><TextBlock Classes="TileValue" Text="{Binding Preview.Unchanged, StringFormat='{}{0:N0}'}" /><TextBlock Classes="Small" Text="aynı" /></StackPanel>
+                        <StackPanel><TextBlock Classes="TileValue" Text="{Binding Preview.MissingInArchive, StringFormat='{}{0:N0}'}" /><TextBlock Classes="Small" Text="arşivde yok (yedekte kalır)" TextWrapping="Wrap" /></StackPanel>
+                    </UniformGrid>
+                </Border>
+                <Border Classes="Panel" Padding="18" Margin="0,10,0,0">
+                    <StackPanel>
+                        <WrapPanel IsVisible="{Binding Surveyed}">
+                            <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Gereken alan: " />
+                            <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding NeededText}" FontWeight="SemiBold" />
+                            <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="   ·   Diskte boş: " />
+                            <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding FreeText}" FontWeight="SemiBold" />
+                        </WrapPanel>
+                        <TextBlock Classes="Mono" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding Backup}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Bad" Margin="0,12,0,0" Padding="12"
+                        IsVisible="{Binding Preview.Blocked, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding Preview.Blocked}" TextWrapping="Wrap" />
+                </Border>
+                <Border Classes="Safe" Margin="0,12,0,0" Padding="12"
+                        IsVisible="{Binding UpToDate}">
+                    <TextBlock Text="Yedek güncel, kopyalanacak dosya yok." TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Margin="0,12,0,0" IsVisible="{Binding Preview.Errors.Count, Converter={StaticResource Has}}">
+                    <TextBlock Text="Okunamayanlar (atlanacak)" Classes="H2" FontSize="14" />
+                    <ListBox ItemsSource="{Binding Preview.Errors}" MaxHeight="180" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="Small" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                    <Button Classes="accent" Margin="0,0,8,0"
+                               Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource HardDrive20}" /><TextBlock Text="Yedeklemeyi başlat" /></StackPanel></Button>
+                    <Button Content="Geri" Command="{Binding BackCommand}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Çalışıyor -->
+            <StackPanel IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Running}">
+                <Grid>
+                    <TextBlock Text="Yedekleniyor" Classes="H1" IsVisible="{Binding Activity, Converter={StaticResource Eq}, ConverterParameter=Backup}" />
+                    <TextBlock Text="Yedek doğrulanıyor" Classes="H1" IsVisible="{Binding Activity, Converter={StaticResource Eq}, ConverterParameter=Verify}" />
+                    <TextBlock Text="Onarılıyor" Classes="H1" IsVisible="{Binding Activity, Converter={StaticResource Eq}, ConverterParameter=Repair}" />
+                </Grid>
+                <TextBlock Classes="Muted" Margin="0,0,0,18" Text="Pencereyi küçültebilirsin." />
+                <Border Classes="Panel" Padding="20">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Classes="Muted" VerticalAlignment="Bottom" Text="{Binding RemainingText}" />
+                            <TextBlock Classes="TileValue" Text="{Binding Percent, StringFormat='%{0:N0}'}" Margin="0,0,12,0"
+                                       IsVisible="{Binding IsPreparing, Converter={StaticResource Has}, ConverterParameter=!}" />
+                            <TextBlock Classes="Muted" VerticalAlignment="Bottom" Margin="0,0,0,4" Text="{Binding ProgressText}" />
+                        </DockPanel>
+                        <ProgressBar Height="8" Maximum="100" Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding IsPreparing, Mode=OneWay}" />
+                        <TextBlock Classes="Small" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"
+                                   Text="{Binding Current, StringFormat='Şu an: {0}'}"
+                                   IsVisible="{Binding Current, Converter={StaticResource Has}}" />
+                    </StackPanel>
+                </Border>
+                <Button Command="{Binding StopCommand}" Margin="0,18,0,0"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Stop24}" /><TextBlock Text="Durdur" /></StackPanel></Button>
+            </StackPanel>
+
+            <!-- Sonuç -->
+            <StackPanel IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Finished}">
+                <TextBlock Text="{Binding FinishedTitle}" Classes="H1" />
+
+                <Border Classes="Panel" Padding="18" Margin="0,8,0,0" IsVisible="{Binding Result, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding FinishedSummary}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+                <StackPanel Margin="0,12,0,0" IsVisible="{Binding FinishedErrors.Count, Converter={StaticResource Has}}">
+                    <TextBlock Text="Yapılamayanlar" Classes="H2" FontSize="14" />
+                    <ListBox ItemsSource="{Binding FinishedErrors}" MaxHeight="240" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="Small" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <Border Classes="Panel" Padding="18" Margin="0,8,0,0" IsVisible="{Binding Verification, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding VerifySummary}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+                <StackPanel Margin="0,12,0,0" IsVisible="{Binding ProblemRows.Count, Converter={StaticResource Has}}">
+                    <TextBlock Text="Sorunlu dosyalar" Classes="H2" FontSize="14" />
+                    <ListBox ItemsSource="{Binding ProblemRows}" MaxHeight="240" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BackupProblemRow">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Reason}" Classes="Small" Margin="12,0,0,0" />
+                                    <TextBlock Text="{Binding Path}" Classes="Small" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <StackPanel Margin="0,12,0,0" IsVisible="{Binding VerifyIssues.Count, Converter={StaticResource Has}}">
+                    <TextBlock Text="Okunamayanlar" Classes="H2" FontSize="14" />
+                    <ListBox ItemsSource="{Binding VerifyIssues}" MaxHeight="180" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="Small" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <Border Classes="Panel" Padding="18" Margin="0,8,0,0" IsVisible="{Binding Repairs, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding RepairSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+                <StackPanel Margin="0,12,0,0" IsVisible="{Binding RepairIssues.Count, Converter={StaticResource Has}}">
+                    <TextBlock Text="Onarılamayanlar" Classes="H2" FontSize="14" />
+                    <ListBox ItemsSource="{Binding RepairIssues}" MaxHeight="240" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="Small" TextWrapping="Wrap" /></DataTemplate></ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <WrapPanel Margin="0,18,0,0">
+                    <Button Content="Kaldığı yerden devam et" Classes="accent" Command="{Binding ResumeCommand}" Margin="0,0,8,8"
+                               IsVisible="{Binding CanResume}" />
+                    <Button Classes="accent" Command="{Binding RepairCommand}" Margin="0,0,8,8"
+                               IsVisible="{Binding CanRepair}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Wrench24}" /><TextBlock Text="Onar" /></StackPanel></Button>
+                    <Button Command="{Binding VerifyCommand}" IsEnabled="{Binding CanVerify}" Margin="0,0,8,8"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource ShieldCheckmark24}" /><TextBlock Text="Yedeği doğrula" /></StackPanel></Button>
+                    <Button Content="Yedek klasörünü aç" Command="{Binding OpenBackupCommand}" Margin="0,0,8,8" />
+                    <Button Content="Yeni işlem" Command="{Binding ResetCommand}" Margin="0,0,8,8" />
+                    <Button Content="Ana ekrana dön" Classes="subtle" Margin="0,0,8,8"
+                               Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).GoHomeCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

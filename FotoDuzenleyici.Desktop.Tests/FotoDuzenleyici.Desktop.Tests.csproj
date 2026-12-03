@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Avalonia görünümlerinin başsız (pencere açmadan) testleri. Avalonia.Headless.XUnit xunit v3 ister: ayrı proje. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>FotoDuzenleyici.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FotoDuzenleyici.Desktop\FotoDuzenleyici.Desktop.csproj" />
+  </ItemGroup>
+
+  <!-- ViewModel testleriyle aynı sahteler; xunit 2 ↔ 3 çakışmasın diye proje başvurusu yerine bağlantı. -->
+  <ItemGroup>
+    <Compile Include="..\FotoDuzenleyici.Tests\UiFakes.cs" Link="Shared\UiFakes.cs" />
+    <Compile Include="..\FotoDuzenleyici.Tests\TestMedia.cs" Link="Shared\TestMedia.cs" />
+    <Compile Include="..\FotoDuzenleyici.Tests\TestPaths.cs" Link="Shared\TestPaths.cs" />
+    <Compile Include="..\FotoDuzenleyici.Tests\TestImages.cs" Link="Shared\TestImages.cs" />
+  </ItemGroup>
+
+  <!-- Test verisi: tools/test-video.swift ile üretilen 1 sn'lik kırmızı video -->
+  <ItemGroup>
+    <None Include="Data\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

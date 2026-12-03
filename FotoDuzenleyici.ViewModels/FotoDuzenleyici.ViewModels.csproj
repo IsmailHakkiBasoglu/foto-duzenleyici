@@ -11,6 +11,7 @@
     <ProjectReference Include="..\FotoDuzenleyici.Core\FotoDuzenleyici.Core.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <InternalsVisibleTo Include="FotoDuzenleyici.Tests" />
+    <InternalsVisibleTo Include="FotoDuzenleyici.Desktop.Tests" />
   </ItemGroup>
 
   <ItemGroup>

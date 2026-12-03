@@ -17,5 +17,6 @@
   <ItemGroup>
     <Using Include="System.IO" />
     <InternalsVisibleTo Include="FotoDuzenleyici.Tests" />
+    <InternalsVisibleTo Include="FotoDuzenleyici.Desktop.Tests" />
   </ItemGroup>
 </Project>
