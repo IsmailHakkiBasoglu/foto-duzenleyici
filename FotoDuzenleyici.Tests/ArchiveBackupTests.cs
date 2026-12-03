@@ -250,7 +250,7 @@ public class ArchiveBackupTests : IDisposable
         Assert.Equal(2, v.Ok);
         Assert.Equal(1, v.NotInManifest);
         Assert.Contains(v.Problems, p => p.Entry.Path == "a.jpg" && p.Status == VerifyStatus.Corrupt);
-        Assert.Contains(v.Problems, p => p.Entry.Path == TestPaths.W(@"x\b.jpg") && p.Status == VerifyStatus.Missing);
+        Assert.Contains(v.Problems, p => p.Entry.Path == "x/b.jpg" && p.Status == VerifyStatus.Missing);
         Assert.Equal(2, v.Problems.Count);
     }
 
