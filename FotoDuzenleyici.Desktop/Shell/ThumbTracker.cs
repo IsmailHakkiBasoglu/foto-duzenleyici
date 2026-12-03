@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 using FotoDuzenleyici.Core;
 
 namespace FotoDuzenleyici.Desktop.Shell;
@@ -12,7 +13,24 @@ namespace FotoDuzenleyici.Desktop.Shell;
 public static class ThumbTracker
 {
     static ThumbnailLoader? _loader;
-    static ThumbnailLoader Loader => _loader ??= new ThumbnailLoader(ThumbnailLoader.DefaultDecoder(AvaloniaImages.VideoThumb));
+    static ThumbnailLoader Loader => _loader ??= Create();
+
+    /// <summary>
+    /// Yükleyici sonuçları kurulduğu bağlama gönderir. Kurulduğu anın bağlamı yerine gönderim anındaki arayüz
+    /// dispatcher'ı kullanılır, Normal öncelikle: kart Loaded'dan (düşük öncelikli işten) kurulsa da sonuçlar gecikmez.
+    /// </summary>
+    static ThumbnailLoader Create()
+    {
+        var prev = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new UiPost());
+        try { return new ThumbnailLoader(ThumbnailLoader.DefaultDecoder(AvaloniaImages.VideoThumb)); }
+        finally { SynchronizationContext.SetSynchronizationContext(prev); }
+    }
+
+    sealed class UiPost : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) => Dispatcher.UIThread.Post(() => d(state), DispatcherPriority.Normal);
+    }
 
     /// <summary>Kartın Loaded olayından çağrılır; kartın DataContext'i bir <see cref="IThumbTarget"/> olmalı.</summary>
     public static void Attach(Control card)
@@ -25,11 +43,23 @@ public static class ThumbTracker
         Track(card, card.DataContext as IThumbTarget);
     }
 
+    // Satırı gösteren kart sayısı: sanallaştırmada eski kart kaldırılmadan yenisi aynı satırla yüklenebilir; istek
+    // ancak son kart da gidince iptal edilir.
+    static readonly Dictionary<IThumbTarget, int> Cards = new(ReferenceEqualityComparer.Instance);
+
     static void Track(Control card, IThumbTarget? row)
     {
-        if (card.Tag is IThumbTarget old && old != row) Loader.Cancel(old);
+        var old = card.Tag as IThumbTarget;
+        if (old == row) { if (row is not null) Loader.Request(row); return; }
+        if (old is not null && Cards.TryGetValue(old, out var n))
+        {
+            if (n <= 1) { Cards.Remove(old); Loader.Cancel(old); }
+            else Cards[old] = n - 1;
+        }
         card.Tag = row ?? (object)false; // false: olaylar bağlandı ama satır yok
-        if (row is not null) Loader.Request(row);
+        if (row is null) return;
+        Cards[row] = Cards.GetValueOrDefault(row) + 1;
+        Loader.Request(row);
     }
 
     /// <summary>Dosya döndürüldü: eski küçük resim düşer, yenisi istenir.</summary>

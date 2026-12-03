@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using FotoDuzenleyici.Core;
 using FotoDuzenleyici.Desktop.Shell;
 using FotoDuzenleyici.ViewModels;
@@ -93,5 +94,32 @@ public class ReviewSectionsTests : IDisposable
         Ui.WaitUntil(() => row.Thumb is not null || row.ThumbFailed);
         Assert.NotNull(row.Thumb);
         Ui.WaitUntil(() => Ui.All<Image>(card).Any(i => i.Source is not null));
+    }
+
+    /// <summary>
+    /// Aynı satırı iki kart gösterirken (sanallaştırmada eski kart henüz kaldırılmadan yenisi yüklenir) biri kaldırılınca
+    /// istek öbürü için sürmeli.
+    /// </summary>
+    [AvaloniaFact]
+    public void ThumbTracker_SharedRow_SurvivesOneCardUnload()
+    {
+        var row = Flawed("ortak.jpg").Groups[0].Rows[0];
+        var a = new Border { DataContext = row, Width = 20, Height = 20 };
+        var b = new Border { DataContext = row, Width = 20, Height = 20 };
+        a.Loaded += (_, _) => ThumbTracker.Attach(a);
+        b.Loaded += (_, _) => ThumbTracker.Attach(b);
+        var panel = new StackPanel();
+        ThumbTracker.Pause(true);
+        try
+        {
+            panel.Children.Add(a);
+            panel.Children.Add(b);
+            Host(panel);
+            panel.Children.Remove(a);
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally { ThumbTracker.Pause(false); }
+        Ui.WaitUntil(() => row.Thumb is not null || row.ThumbFailed);
+        Assert.NotNull(row.Thumb);
     }
 }
