@@ -103,6 +103,13 @@ public class MonthViewTests : IDisposable
         Key(w, Avalonia.Input.Key.Enter);
         Assert.True(month.IsTriage);
         Assert.Same(first, month.Current);
+        Ui.WaitUntil(() => Ui.All<ViewerView>(w).Any(v => v.IsEffectivelyVisible));
+        Assert.Contains("← Ay görünümü (Esc)", Ui.Texts(w));
+
+        Key(w, Avalonia.Input.Key.Right); // tuşlar görüntüleyiciye
+        Assert.NotSame(first, month.Current);
+        Key(w, Avalonia.Input.Key.Escape);
+        Assert.False(month.IsTriage);
     }
 
     [AvaloniaFact]

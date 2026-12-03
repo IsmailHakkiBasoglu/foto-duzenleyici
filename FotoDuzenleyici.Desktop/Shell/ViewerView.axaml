@@ -1,0 +1,200 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.ViewerView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell"
+             x:DataType="vm:ViewerViewModel"
+             Focusable="True" Background="{DynamicResource PageBackgroundBrush}">
+    <UserControl.Styles>
+        <!-- Üst çubuktaki simge düğmeleri -->
+        <Style Selector="Button.tool">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+        </Style>
+        <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Image#Big.marked">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <!-- Seri şeridi: seçili kare vurgulu çerçeve -->
+        <Style Selector="ListBox#Strip ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="B" Width="64" Height="46" Margin="2" CornerRadius="4" BorderThickness="2" BorderBrush="Transparent" Cursor="Hand">
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox#Strip ListBoxItem:selected /template/ Border#B">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="Thumb" x:DataType="vm:MonthPhoto">
+            <Border CornerRadius="3" ClipToBounds="True" Loaded="Thumb_Loaded" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                <Image Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- ═══ Üst çubuk ═══ -->
+        <DockPanel Name="TopBar" DockPanel.Dock="Top" Margin="12,8,12,6">
+            <Button Name="BackButton" DockPanel.Dock="Left" Content="← Geri (Esc)" Classes="subtle"
+                    Command="{Binding CloseCommand}" Margin="0,0,12,0" Focusable="False" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Name="RotLeft" Classes="tool" Content="⟲" Command="{Binding RotateLeftCommand}" IsEnabled="{Binding CanRotate}" />
+                <Button Name="RotRight" Classes="tool" Content="⟳" Command="{Binding RotateRightCommand}" IsEnabled="{Binding CanRotate}" />
+                <Button Name="MirrorBtn" Classes="tool" Content="⇋" Command="{Binding MirrorCommand}" IsEnabled="{Binding CanRotate}" />
+                <Button Classes="tool" Content="⛶" Click="Fullscreen_Click" ToolTip.Tip="{x:Static local:Words.FullscreenTip}" />
+                <Button Classes="tool" Content="ⓘ" Command="{Binding ToggleInfoCommand}" ToolTip.Tip="Bilgi (I)" />
+                <Button Classes="tool" Content="⋯" Click="More_Click" ToolTip.Tip="Diğer" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Current.TakenText, FallbackValue=''}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text=" · " FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text="{Binding DisplayFile.FileName, FallbackValue=''}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Text="{Binding Position}" Classes="Small" />
+                    <TextBlock Text="{Binding RotateError}" Classes="Small" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                               IsVisible="{Binding RotateError, Converter={StaticResource Has}}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ═══ Bilgi paneli (tam ekranda gizli) ═══ -->
+        <Panel Name="InfoHost" DockPanel.Dock="Right">
+            <Border Width="260" Padding="14,10" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" IsVisible="{Binding IsInfoOpen}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="✕" Classes="tool" Padding="6,2" FontSize="12"
+                                    Command="{Binding ToggleInfoCommand}" ToolTip.Tip="Kapat (I)" />
+                            <TextBlock Text="Bilgi" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding InfoRows}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InfoLine">
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding Label}" Classes="Small" />
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Margin="0,0,0,8" IsVisible="{Binding Coordinates, Converter={StaticResource Has}}">
+                            <TextBlock Text="Konum" Classes="Small" />
+                            <TextBlock Text="{Binding Coordinates}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Button Content="Haritada aç ↗" Command="{Binding OpenMapCommand}" Margin="0,4,0,0" Focusable="False"
+                                    ToolTip.Tip="Konumu varsayılan tarayıcıda OpenStreetMap'te açar" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,8" IsVisible="{Binding Folder, Converter={StaticResource Has}}">
+                            <TextBlock Text="Klasör" Classes="Small" />
+                            <Button Command="{Binding RevealFileCommand}" Cursor="Hand" Focusable="False" ToolTip.Tip="{x:Static local:Words.RevealFileTip}"
+                                    Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Left">
+                                <Button.Template>
+                                    <ControlTemplate><ContentPresenter Content="{TemplateBinding Content}" /></ControlTemplate>
+                                </Button.Template>
+                                <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" TextDecorations="Underline"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            </Button>
+                        </StackPanel>
+                        <Border Padding="8,6" CornerRadius="5" Background="{DynamicResource SubtleFillColorSecondaryBrush}" IsVisible="{Binding HasRaw}">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Text="{Binding RawName, StringFormat='+ RAW eşi var ({0})'}" />
+                                <TextBlock Classes="Small" Text="Space: JPG ↔ RAW önizlemesi" />
+                                <ToggleButton Content="RAW'ı tut" Padding="10,3" Margin="0,6,0,0" Focusable="False" HorizontalAlignment="Left"
+                                              ToolTip.Tip="Bu fotoğraf atılırsa RAW eşi yerinde kalsın"
+                                              IsChecked="{Binding Current.KeepRaw, Mode=OneWay, FallbackValue=False}" Command="{Binding ToggleKeepRawCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Panel>
+
+        <!-- ═══ Alt: seri şeridi / video denetimleri ═══ -->
+        <StackPanel Name="BottomBar" DockPanel.Dock="Bottom">
+            <DockPanel Margin="12,4,12,8" IsVisible="{Binding HasBurst}">
+                <TextBlock DockPanel.Dock="Left" Text="Seri" Classes="Small" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <TextBlock Classes="Small" Text="{Binding BurstPosition}" />
+                    <TextBlock Classes="Small" Text=" · ↑ ↓ seri içinde" />
+                </StackPanel>
+                <ListBox Name="Strip" ItemsSource="{Binding Current.Burst, FallbackValue={x:Null}}" SelectedItem="{Binding Current, Mode=OneWay}" Height="58"
+                         BorderThickness="0" Background="Transparent" Focusable="False"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MonthPhoto">
+                            <Panel Background="Transparent" PointerPressed="StripItem_PointerPressed">
+                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Thumb}" />
+                                <Border Background="#88000000" CornerRadius="3" IsVisible="{Binding Marked}">
+                                    <TextBlock Text="✕" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Panel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- Video denetimleri (Görev 9) -->
+            <ContentControl Name="VideoBarHost" IsVisible="{Binding IsVideo}" Focusable="False" />
+        </StackPanel>
+
+        <!-- ═══ Orta: resim / video ═══ -->
+        <Grid Name="Stage" ClipToBounds="True" Background="Transparent" Cursor="Hand">
+            <Grid Name="Card" Margin="16,0" RenderTransformOrigin="50%,100%">
+                <Image Name="Big" Stretch="Uniform" RenderTransformOrigin="0%,0%" Classes.marked="{Binding Current.Marked, FallbackValue=False}" />
+                <!-- Video: oynatıcı yalnız video gösterilince kurulur (Görev 9) -->
+                <ContentControl Name="VideoHost" Focusable="False" />
+                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="10,4" CornerRadius="6"
+                        Background="{DynamicResource SystemFillColorCriticalBrush}"
+                        IsVisible="{Binding Current.Marked, FallbackValue=False}">
+                    <TextBlock Text="{x:Static local:Words.MarkedBanner}" Foreground="White" FontWeight="SemiBold" />
+                </Border>
+            </Grid>
+            <TextBlock Name="BigMissing" Text="Önizleme yok" Classes="Muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding VideoFailed}">
+                <TextBlock Name="VideoFailedText" Text="Bu video burada oynatılamıyor" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                           HorizontalAlignment="Center" Margin="0,0,0,10" />
+                <Button Content="Varsayılan uygulamayla aç" Command="{Binding OpenDefaultCommand}" HorizontalAlignment="Center" Focusable="False" />
+            </StackPanel>
+            <Border Name="ZoomBadge" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,8" Padding="8,2"
+                    Background="#99000000" IsVisible="False">
+                <TextBlock Name="ZoomText" Foreground="White" FontSize="12" />
+            </Border>
+            <Button Content="‹" FontSize="28" Classes="tool" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0"
+                    Command="{Binding PreviousCommand}" ToolTip.Tip="Önceki (←)" Opacity="0.7" />
+            <Button Content="›" FontSize="28" Classes="tool" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="2,0"
+                    Command="{Binding NextCommand}" ToolTip.Tip="Sonraki (→)" Opacity="0.7" />
+            <!-- Sürüklerken ipucu (Ayıkla) -->
+            <Border Name="HintLeft" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="48,0" Padding="14,8" CornerRadius="8" Opacity="0"
+                    Background="{DynamicResource SystemFillColorCriticalBrush}" IsHitTestVisible="False">
+                <TextBlock Text="🗑 Atılsın" Foreground="White" FontWeight="SemiBold" FontSize="16" />
+            </Border>
+            <Border Name="HintRight" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="48,0" Padding="14,8" CornerRadius="8" Opacity="0"
+                    Background="{DynamicResource SystemFillColorSuccessBrush}" IsHitTestVisible="False">
+                <TextBlock Text="✓ Kalsın" Foreground="White" FontWeight="SemiBold" FontSize="16" />
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

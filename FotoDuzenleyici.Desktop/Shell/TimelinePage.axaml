@@ -234,7 +234,10 @@
             <local:MonthView Name="MonthHost" DataContext="{Binding Month}" />
         </Panel>
 
-        <!-- Galeriden açılan görüntüleyici (Görev 8) ve onun Gözden geçir ekranı: sayfanın üstünü kaplar -->
+        <!-- Galeriden açılan görüntüleyici ve onun Gözden geçir ekranı: sayfanın üstünü kaplar -->
+        <Panel IsVisible="{Binding Viewer, Converter={StaticResource Has}}">
+            <local:ViewerView Name="ViewerHost" DataContext="{Binding Viewer}" BackText="← Galeri (Esc)" />
+        </Panel>
         <Panel IsVisible="{Binding IsGalleryReview}">
             <local:DiscardReviewView DataContext="{Binding GalleryMarks}" />
         </Panel>

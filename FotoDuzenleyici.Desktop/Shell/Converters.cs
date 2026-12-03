@@ -226,6 +226,17 @@ public static class Words
     /// <summary>Klasörü dosya yöneticisinde aç.</summary>
     public static string OpenInFileManager => Mac ? "Finder'da aç" : "Gezgin'de aç";
 
+    /// <summary>Görüntüleyicide dosyayı dosya yöneticisinde göster.</summary>
+    public static string RevealInFileManager => Mac ? "Finder'da göster" : "Gezgin'de göster";
+    public static string RevealFileTip => Mac ? "Finder'da dosyayı göster" : "Gezgin'de dosyayı göster";
+
+    /// <summary>Tam ekran kısayolu: Windows'ta F11, Mac'te ⌃⌘F.</summary>
+    public static string FullscreenTip => Mac ? "Tam ekran (⌃⌘F)" : "Tam ekran (F11)";
+
+    /// <summary>İşaretleme tuşunun adı: Mac'te ⌫.</summary>
+    public static string DeleteKey => Mac ? "⌫" : "Delete";
+    public static string MarkedBanner => $"Atılacak · geri almak için {DeleteKey}";
+
     /// <summary>Gözden geçir ekranının alt notu (WPF metni; Mac'te Çöp Sepeti karşılığı).</summary>
     public static string BinNote => Mac
         ? "Dosyalar Çöp Sepeti'ne gider; oradan 'Geri Koy' ile dönebilirsin. Disk yeri, Çöp Sepeti'ni boşaltınca açılır."

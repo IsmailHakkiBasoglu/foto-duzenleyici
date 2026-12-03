@@ -51,9 +51,6 @@ public partial class MonthView : UserControl
         };
     }
 
-    /// <summary>Ayıkla görüntüleyicisi (Görev 8): tuşları ona iletilir; yoksa tuş işlenmez.</summary>
-    internal Func<KeyEventArgs, bool>? TriageKeys { get; set; }
-
     void Attach(MonthViewModel? vm)
     {
         if (_vm is not null) _vm.PropertyChanged -= Vm_PropertyChanged;
@@ -75,7 +72,8 @@ public partial class MonthView : UserControl
                 Dispatcher.UIThread.Post(ScrollToTarget, DispatcherPriority.Loaded);
                 break;
             case nameof(MonthViewModel.IsTriage):
-                if (!_vm!.IsTriage)
+                if (_vm!.IsTriage) Dispatcher.UIThread.Post(() => ViewerHost.Focus(), DispatcherPriority.Loaded);
+                else
                 {
                     if (_vm.Current is { } last) { Select(last); ScrollToPhoto(last); }
                     Focus();
@@ -196,7 +194,7 @@ public partial class MonthView : UserControl
         }
         if (_vm.IsTriage)
         {
-            if (TriageKeys?.Invoke(e) == true) e.Handled = true;
+            if (ViewerHost.HandleKey(e)) e.Handled = true;
             return;
         }
         if (KeyMap.IsDelete(e) && _selected is not null) { _vm.ToggleMarkCommand.Execute(_selected); e.Handled = true; }

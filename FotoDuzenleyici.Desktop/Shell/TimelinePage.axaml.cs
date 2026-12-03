@@ -39,7 +39,9 @@ public partial class TimelinePage : UserControl
 
     void Vm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TimelineViewModel.LastViewed))
+        if (e.PropertyName == nameof(TimelineViewModel.Viewer) && _vm?.Viewer is not null)
+            Dispatcher.UIThread.Post(() => ViewerHost.Focus(), DispatcherPriority.Loaded);
+        else if (e.PropertyName == nameof(TimelineViewModel.LastViewed))
         {
             var last = _vm?.LastViewed;
             Dispatcher.UIThread.Post(() => GalleryHost.Reveal(last), DispatcherPriority.Loaded);
@@ -53,6 +55,8 @@ public partial class TimelinePage : UserControl
         if (_vm.IsGalleryReview)
         {
             if (e.Key == Key.Escape && _vm.GalleryMarks is { IsDiscarding: false } m) { m.CancelReviewCommand.Execute(null); e.Handled = true; }
+            return;
         }
+        if (_vm.Viewer is not null && !ViewerHost.IsKeyboardFocusWithin && ViewerHost.HandleKey(e)) e.Handled = true;
     }
 }

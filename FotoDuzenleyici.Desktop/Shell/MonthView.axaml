@@ -252,7 +252,10 @@
             </Panel>
         </DockPanel>
 
-        <!-- ═══ Ayıkla: görüntüleyici (Görev 8) ═══ -->
+        <!-- ═══ Ayıkla: görüntüleyici (o ayın fotoğrafları) ═══ -->
+        <Panel IsVisible="{Binding IsTriage}">
+            <local:ViewerView Name="ViewerHost" DataContext="{Binding Viewer}" BackText="← Ay görünümü (Esc)" />
+        </Panel>
 
         <!-- ═══ Gözden geçir ═══ -->
         <Panel IsVisible="{Binding IsReview}">
