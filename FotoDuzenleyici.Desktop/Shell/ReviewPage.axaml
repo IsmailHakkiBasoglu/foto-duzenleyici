@@ -213,6 +213,15 @@
             <local:ErrorsSection DataContext="{Binding Review}" />
         </Panel>
         <!-- Yinelenenler, Benzerler, Kusurlu: bölümler -->
+        <Panel Grid.Column="1" IsVisible="{Binding Review.Section, Converter={StaticResource Eq}, ConverterParameter=Duplicates, FallbackValue=False}">
+            <local:DuplicatesSection DataContext="{Binding Review.Duplicates}" />
+        </Panel>
+        <Panel Grid.Column="1" IsVisible="{Binding Review.Section, Converter={StaticResource Eq}, ConverterParameter=Similar, FallbackValue=False}">
+            <local:SimilarSection DataContext="{Binding Review.Similar}" />
+        </Panel>
+        <Panel Grid.Column="1" IsVisible="{Binding Review.Section, Converter={StaticResource Eq}, ConverterParameter=Flawed, FallbackValue=False}">
+            <local:FlawedSection DataContext="{Binding Review.Flawed}" />
+        </Panel>
 
         <!-- Alt çubuk -->
         <Border Grid.Column="1" Grid.Row="1" Classes="Panel" Padding="16,12" Margin="0,12,0,0">

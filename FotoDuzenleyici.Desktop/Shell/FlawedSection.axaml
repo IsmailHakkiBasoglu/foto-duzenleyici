@@ -1,0 +1,45 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.FlawedSection"
+             x:DataType="vm:FlawedReviewViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                <CheckBox Content="Bulanıklar" IsChecked="{Binding ShowBlurry}" Margin="0,0,12,0" />
+                <CheckBox Content="Karanlıklar" IsChecked="{Binding ShowDark}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Kusurlu" Classes="H2" />
+                <TextBlock Classes="Small"
+                           Text="Bulanık ya da çok karanlık kareler. Öntanımlı: hepsi kalır. Kareye tıkla: kalsın ↔ ayıkla; ayıkladıkların ayrı klasöre gider, silinmez. Çift tıkla: tam ekran." />
+                <TextBlock Classes="Small" Margin="0,6,0,0" Text="{Binding CounterText}" />
+            </StackPanel>
+        </DockPanel>
+        <Border Classes="Panel">
+            <Grid>
+                <StackPanel Margin="16,14" IsVisible="{Binding Total, Converter={StaticResource Has}, ConverterParameter=!}">
+                    <TextBlock Text="{Binding EmptyText}" Classes="Muted" />
+                    <Button Content="Klasörlere ve Düzen seçeneklerine dön" Classes="subtle" Margin="-10,6,0,0"
+                               IsVisible="{Binding Done, Converter={StaticResource Has}, ConverterParameter=!}"
+                               Command="{Binding $parent[local:ReviewPage].((vm:OrganizeFlowViewModel)DataContext).BackCommand}" />
+                </StackPanel>
+                <ScrollViewer Name="Scroller" Margin="8" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsRepeater Name="List" ItemsSource="{Binding Visible}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout MinItemWidth="152" MinItemHeight="160" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <!-- Her kusurlu kare tek kareli bir grup. ItemsRepeater kökün DataContext'ini öğeye ayarlar: satır bir iç panelde -->
+                            <DataTemplate x:DataType="core:SimilarGroupState">
+                                <Panel><Panel DataContext="{Binding Rows[0]}"><local:FrameCard Margin="4" /></Panel></Panel>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,71 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.DuplicatesSection"
+             x:DataType="vm:DuplicatesReviewViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="Öneriye dön" Command="{Binding ResetCommand}" VerticalAlignment="Top" />
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="Yinelenenler" Classes="H2" />
+                <TextBlock Classes="Small" Text="{Binding Description}" />
+                <TextBlock Classes="Small" Margin="0,6,0,0" Text="{Binding CounterText}" />
+            </StackPanel>
+        </DockPanel>
+        <Border Classes="Panel">
+            <ListBox Classes="plain" ItemsSource="{Binding Groups}" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="core:DuplicateGroupState">
+                        <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="16,12">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="72" Height="72" CornerRadius="6" Margin="0,0,14,0" ClipToBounds="True"
+                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                        DataContext="{Binding Preview}" Loaded="Thumb_Loaded">
+                                    <Image x:DataType="core:SimilarRow" Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel>
+                                    <TextBlock Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                        <Run FontWeight="SemiBold" Text="{Binding Rows[0].Name, Mode=OneWay}" />
+                                        <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"
+                                             Text="{Binding SizeText, StringFormat='· {0}', Mode=OneWay}" />
+                                        <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"
+                                             Text="{Binding CountText, StringFormat='· {0}', Mode=OneWay}" />
+                                        <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12"
+                                             Text="{Binding WastedText, StringFormat='· {0}', Mode=OneWay}" />
+                                    </TextBlock>
+                                    <Border HorizontalAlignment="Left" CornerRadius="9" Padding="8,1" Margin="0,4,0,2"
+                                            Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                            IsVisible="{Binding UserChosen}">
+                                        <TextBlock Text="elle seçildi" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Rows}" Margin="0,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="core:DuplicateRow">
+                                                <DockPanel Margin="0,1" Background="Transparent" DoubleTapped="Row_DoubleTapped">
+                                                    <Border DockPanel.Dock="Right" CornerRadius="9" Padding="8,1" Margin="8,0,0,0"
+                                                            Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}"
+                                                            IsVisible="{Binding Organized}">
+                                                        <TextBlock Text="{Binding $parent[UserControl].((vm:DuplicatesReviewViewModel)DataContext).PreferredLabel}" FontSize="11" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                    </Border>
+                                                    <!-- GroupName yok: öbür düğmeyi VM kaldırır (Avalonia grubu önce eskiyi kaldırıp korunanı geri işaretlettiriyor) -->
+                                                    <RadioButton IsChecked="{Binding IsKeeper, Mode=TwoWay}"
+                                                                 MinWidth="0" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding File.Path}" Classes="Mono" VerticalAlignment="Center"
+                                                               ToolTip.Tip="{Binding File.Path}" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</UserControl>

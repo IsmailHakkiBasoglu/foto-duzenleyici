@@ -28,6 +28,7 @@
     <Compile Include="..\FotoDuzenleyici.Tests\UiFakes.cs" Link="Shared\UiFakes.cs" />
     <Compile Include="..\FotoDuzenleyici.Tests\TestMedia.cs" Link="Shared\TestMedia.cs" />
     <Compile Include="..\FotoDuzenleyici.Tests\TestPaths.cs" Link="Shared\TestPaths.cs" />
+    <Compile Include="..\FotoDuzenleyici.Tests\TestImages.cs" Link="Shared\TestImages.cs" />
   </ItemGroup>
 
   <ItemGroup>
