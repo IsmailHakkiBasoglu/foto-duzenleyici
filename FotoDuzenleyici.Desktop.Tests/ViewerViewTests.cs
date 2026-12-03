@@ -119,6 +119,21 @@ public class ViewerViewTests : IDisposable
         Assert.Null(vm.Viewer);
     }
 
+    /// <summary>Tam ekrandan sistemin yoluyla çıkılınca (Mac'te yeşil düğme) üst çubuk geri gelir, Esc görüntüleyiciyi kapatır.</summary>
+    [AvaloniaFact]
+    public void Viewer_FullscreenLeftBySystem_RestoresBars()
+    {
+        KeyMap.MacOverride = true;
+        var (w, vm, _) = Open();
+        var top = Ui.All<DockPanel>(w).Single(d => d.Name == "TopBar");
+        Key(w, Avalonia.Input.Key.F, RawInputModifiers.Control | RawInputModifiers.Meta);
+        Assert.False(top.IsVisible);
+        w.WindowState = WindowState.Normal;
+        Assert.True(top.IsVisible);
+        Key(w, Avalonia.Input.Key.Escape);
+        Assert.Null(vm.Viewer);
+    }
+
     [AvaloniaFact]
     public void Viewer_ReadOnlyDisk_RotateTooltipShowsMessage()
     {

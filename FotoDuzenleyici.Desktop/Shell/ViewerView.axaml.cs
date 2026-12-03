@@ -41,6 +41,7 @@ public partial class ViewerView : UserControl
     double _scale = 1;
     int _decodedWidth;
     WindowState? _beforeFullscreen;
+    Window? _fullscreenWindow;
 
     public ViewerView()
     {
@@ -337,17 +338,33 @@ public partial class ViewerView : UserControl
         if (_beforeFullscreen is not null) { ExitFullscreen(); return; }
         if (_vm is null || TopLevel.GetTopLevel(this) is not Window w) return;
         _beforeFullscreen = w.WindowState;
+        _fullscreenWindow = w;
         w.WindowState = WindowState.FullScreen;
+        w.PropertyChanged += Window_PropertyChanged;
         TopBar.IsVisible = false;
         InfoHost.IsVisible = false;
         Focus();
     }
 
-    void ExitFullscreen()
+    /// <summary>Tam ekrandan sistemin yoluyla çıkıldı (Mac'te yeşil düğme): çubuklar geri gelir.</summary>
+    void Window_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.WindowStateProperty && sender is Window { WindowState: not WindowState.FullScreen })
+            EndFullscreen(restoreState: false);
+    }
+
+    void ExitFullscreen() => EndFullscreen(restoreState: true);
+
+    void EndFullscreen(bool restoreState)
     {
         if (_beforeFullscreen is not { } before) return;
         _beforeFullscreen = null;
-        if (TopLevel.GetTopLevel(this) is Window w) w.WindowState = before;
+        if (_fullscreenWindow is { } w)
+        {
+            w.PropertyChanged -= Window_PropertyChanged;
+            if (restoreState) w.WindowState = before;
+        }
+        _fullscreenWindow = null;
         TopBar.IsVisible = true;
         InfoHost.IsVisible = true;
     }
