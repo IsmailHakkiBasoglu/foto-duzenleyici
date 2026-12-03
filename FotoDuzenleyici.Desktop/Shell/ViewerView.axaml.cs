@@ -53,10 +53,11 @@ public partial class ViewerView : UserControl
             if (e.Property == IsVisibleProperty)
             {
                 if (IsVisible) Dispatcher.UIThread.Post(() => Focus());
-                else ExitFullscreen();
+                else { ExitFullscreen(); _player?.Stop(); }
             }
             else if (e.Property == BackTextProperty) BackButton.Content = BackText;
         };
+        Unloaded += (_, _) => _player?.Stop();
         _sharpen.Tick += (_, _) => { _sharpen.Stop(); Sharpen(); };
         AddHandler(KeyDownEvent, (_, e) => { if (!e.Handled && HandleKey(e)) e.Handled = true; }, RoutingStrategies.Tunnel);
         Stage.PointerPressed += Stage_PointerPressed;
@@ -67,8 +68,21 @@ public partial class ViewerView : UserControl
         Stage.SizeChanged += Stage_SizeChanged;
     }
 
-    /// <summary>Video oynatıcı (Görev 9): görüntüleyici videoyu ona bırakır.</summary>
-    internal IVideoSurface? Video { get; private set; }
+    VideoPlayer? _player;
+
+    /// <summary>İlk videoda kurulur: ağaçta boş bir oynatıcı durmasın.</summary>
+    VideoPlayer Video
+    {
+        get
+        {
+            if (_player is not null) return _player;
+            _player = new VideoPlayer();
+            _player.Failed += () => { if (_vm is not null) _vm.VideoFailed = true; };
+            VideoHost.Content = _player.Surface;
+            VideoBarHost.Content = _player;
+            return _player;
+        }
+    }
 
     void Attach(ViewerViewModel? vm)
     {
@@ -137,7 +151,7 @@ public partial class ViewerView : UserControl
         UpdateRotateTips();
         if (_vm is not { Current: { } c, DisplayFile: { } file })
         {
-            Video?.Stop();
+            _player?.Stop();
             Big.Source = null;
             BigMissing.IsVisible = false;
             return;
@@ -146,10 +160,10 @@ public partial class ViewerView : UserControl
         {
             Big.Source = null;
             BigMissing.IsVisible = false;
-            Video?.Load(file.Path);
+            Video.Load(file.Path);
             return;
         }
-        Video?.Stop();
+        _player?.Stop();
         Big.Source = AvaloniaImages.ToBitmap(c.Thumb); // önce küçük resim: anında bir şey görünsün
         BigMissing.IsVisible = false;
         int w = StageWidth();
@@ -299,7 +313,7 @@ public partial class ViewerView : UserControl
             case Key.Up: _vm.BurstPreviousCommand.Execute(null); break;
             case Key.Down: _vm.BurstNextCommand.Execute(null); break;
             case Key.Space:
-                if (_vm.IsVideo) Video?.TogglePlay(); else _vm.ToggleRawCommand.Execute(null);
+                if (_vm.IsVideo) _player?.TogglePlay(); else _vm.ToggleRawCommand.Execute(null);
                 break;
             case Key.R when shift: _vm.RotateLeftCommand.Execute(null); break;
             case Key.R: _vm.RotateRightCommand.Execute(null); break;
@@ -357,12 +371,4 @@ public partial class ViewerView : UserControl
         menu.Items.Add(mark);
         menu.Open(target);
     }
-}
-
-/// <summary>Görüntüleyicinin video yüzeyi (Görev 9'da LibVLC ile).</summary>
-internal interface IVideoSurface
-{
-    void Load(string path);
-    void Stop();
-    void TogglePlay();
 }

@@ -26,8 +26,8 @@ public static class AvaloniaImages
         return b;
     }
 
-    /// <summary>Video küçük resmi; LibVLC bağlanana kadar yok.</summary>
-    public static Func<string, int, DecodedImage?> VideoThumb { get; set; } = (_, _) => null;
+    /// <summary>Video küçük resmi (LibVLC); testler değiştirebilir.</summary>
+    public static Func<string, int, DecodedImage?> VideoThumb { get; set; } = Video.VlcThumbnails.Get;
 }
 
 /// <summary>XAML'de <c>{Binding Thumb, Converter={StaticResource Img}}</c>.</summary>
