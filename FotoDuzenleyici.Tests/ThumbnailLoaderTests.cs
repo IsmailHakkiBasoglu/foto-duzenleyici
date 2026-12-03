@@ -8,6 +8,19 @@ public class ThumbnailLoaderTests
 {
     static readonly DecodedImage Pixel = new(1, 1, new byte[] { 128, 128, 128, 255 });
 
+    /// <summary>
+    /// Yükleyici kurulduğu bağlama teslim eder. xunit'in bağlamı aynı anda koşan test sayısını sınırlar: CI'da öbür
+    /// testler beklerken teslim kuyrukta kalıp 5 sn'yi aşıyordu. Testlerde bağlamsız kurulur, teslim çözen iş
+    /// parçacığında olur.
+    /// </summary>
+    static ThumbnailLoader Loader(Func<MediaFile, DecodedImage?> decode, int capacity = 600, int parallelism = 4)
+    {
+        var prev = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        try { return new ThumbnailLoader(decode, capacity, parallelism); }
+        finally { SynchronizationContext.SetSynchronizationContext(prev); }
+    }
+
     static SimilarRow Row(string name) => new()
     {
         Group = 1, Kind = SimilarKind.Burst,
@@ -43,7 +56,7 @@ public class ThumbnailLoaderTests
     public void Request_SetsThumb_AndCaches()
     {
         var d = new FakeDecoder();
-        var loader = new ThumbnailLoader(d.Decode);
+        var loader = Loader(d.Decode);
         var a = Row("a.jpg");
         loader.Request(a);
         WaitFor(() => a.Thumb is not null);
@@ -59,7 +72,7 @@ public class ThumbnailLoaderTests
     public void Forget_RemovesFromCache_NextRequestDecodesAgain()
     {
         var d = new FakeDecoder();
-        var loader = new ThumbnailLoader(d.Decode);
+        var loader = Loader(d.Decode);
         var a = Row("a.jpg");
         loader.Request(a);
         WaitFor(() => a.Thumb is not null);
@@ -77,7 +90,7 @@ public class ThumbnailLoaderTests
     public void NeverMoreThanParallelismAtOnce()
     {
         var d = new FakeDecoder();
-        var loader = new ThumbnailLoader(d.Decode, parallelism: 4);
+        var loader = Loader(d.Decode, parallelism: 4);
         var rows = Enumerable.Range(0, 10).Select(i => Row($"{i}.jpg")).ToList();
         foreach (var r in rows) loader.Request(r);
         WaitFor(() => rows.All(r => r.Thumb is not null));
@@ -88,7 +101,7 @@ public class ThumbnailLoaderTests
     public void Lru_EvictsOldest()
     {
         var d = new FakeDecoder();
-        var loader = new ThumbnailLoader(d.Decode, capacity: 2, parallelism: 1);
+        var loader = Loader(d.Decode, capacity: 2, parallelism: 1);
         var a = Row("a.jpg"); var b = Row("b.jpg"); var c = Row("c.jpg");
         foreach (var r in new[] { a, b, c }) { loader.Request(r); WaitFor(() => r.Thumb is not null); }
 
@@ -107,7 +120,7 @@ public class ThumbnailLoaderTests
     {
         using var gate = new SemaphoreSlim(0);
         var d = new FakeDecoder(gate);
-        var loader = new ThumbnailLoader(d.Decode, parallelism: 1);
+        var loader = Loader(d.Decode, parallelism: 1);
         var first = Row("first.jpg"); var second = Row("second.jpg");
         loader.Request(first);
         WaitFor(() => d.CountOf("first.jpg") == 1);
@@ -126,7 +139,7 @@ public class ThumbnailLoaderTests
     {
         using var gate = new SemaphoreSlim(0);
         var d = new FakeDecoder(gate);
-        var loader = new ThumbnailLoader(d.Decode, parallelism: 1);
+        var loader = Loader(d.Decode, parallelism: 1);
         var first = Row("first.jpg");
         loader.Request(first);
         WaitFor(() => d.CountOf("first.jpg") == 1);
@@ -145,7 +158,7 @@ public class ThumbnailLoaderTests
     {
         using var gate = new SemaphoreSlim(0);
         var d = new FakeDecoder(gate);
-        var loader = new ThumbnailLoader(d.Decode, parallelism: 1);
+        var loader = Loader(d.Decode, parallelism: 1);
         var a = Row("a.jpg");
         loader.Request(a);
         WaitFor(() => d.CountOf("a.jpg") == 1);
@@ -161,7 +174,7 @@ public class ThumbnailLoaderTests
     public void DecodeReturnsNull_SetsThumbFailed_NoThrow()
     {
         var d = new FakeDecoder { Result = null };
-        var loader = new ThumbnailLoader(d.Decode);
+        var loader = Loader(d.Decode);
         var a = Row("bozuk.jpg");
         loader.Request(a);
         WaitFor(() => a.ThumbFailed);
@@ -178,7 +191,7 @@ public class ThumbnailLoaderTests
     [Fact]
     public void Request_AcceptsAnyThumbTarget()
     {
-        var loader = new ThumbnailLoader(new FakeDecoder().Decode);
+        var loader = Loader(new FakeDecoder().Decode);
         var t = new Target { File = new MediaFile { Path = TestPaths.W(@"C:\f\t.jpg"), Kind = FileKind.Photo } };
 
         loader.Request(t);
@@ -191,7 +204,8 @@ public class ThumbnailLoaderTests
     public void Paused_QueuesUntilResumed()
     {
         var d = new FakeDecoder();
-        var loader = new ThumbnailLoader(d.Decode) { Paused = true };
+        var loader = Loader(d.Decode);
+        loader.Paused = true;
         var a = Row("a.jpg");
 
         loader.Request(a);

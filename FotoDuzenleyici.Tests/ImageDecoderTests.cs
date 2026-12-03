@@ -85,6 +85,22 @@ public class ImageDecoderTests : IDisposable
         Assert.False(string.IsNullOrEmpty(error));
     }
 
+    /// <summary>
+    /// Resim verisi olmayan JPEG (yalnız EXIF): çökmeden null döner, aynı anda birkaç iş parçacığında da
+    /// (küçük resim yükleyicisi ve görüntüleyici birlikte). Windows'ta SkiaSharp 4.158 bu dosyada süreci çökertiyordu (0xC0000005); 3.119 çökmez.
+    /// </summary>
+    [Fact]
+    public void Decode_ExifOnlyJpeg_ParallelReturnsNull()
+    {
+        var p = Put("bos.jpg", TestMedia.Jpeg("FUJIFILM", new DateTime(2026, 8, 14, 10, 0, 0), model: "X-T5", orientation: 1));
+        Parallel.For(0, 200, new ParallelOptions { MaxDegreeOfParallelism = 8 }, _ =>
+        {
+            Assert.Null(ImageDecoder.Decode(p, 1, 256, out var error));
+            Assert.False(string.IsNullOrEmpty(error));
+            Assert.Null(ImageDecoder.ReadSize(p));
+        });
+    }
+
     [Fact]
     public void Decode_TruncatedTiff_ReturnsNullWithError()
     {

@@ -30,7 +30,7 @@ public class BackupManifestTests : IDisposable
         var again = BackupManifest.Load(_tmp);
         Assert.Equal(1, again.Count);
         Assert.True(again.TryGet(TestPaths.W(@"A\b.JPG"), out var got));
-        Assert.Equal(e, got);
+        Assert.Equal(e with { Path = "a/B.jpg" }, got); // listede ayırıcı her sistemde "/"
     }
 
     [Fact]

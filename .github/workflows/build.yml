@@ -20,6 +20,22 @@ jobs:
           global-json-file: global.json
       - name: Test
         run: dotnet test FotoDuzenleyici.sln -c Release
+      # Arayüz testleri tek tek, adlarıyla ve sırayla: süreç çökerse son başlayan test görünür.
+      - name: Arayüz testleri (ayrıntılı)
+        if: always()
+        env:
+          DOTNET_DbgEnableMiniDump: '1'
+          DOTNET_DbgMiniDumpType: '2'
+          DOTNET_DbgMiniDumpName: ${{ runner.temp }}\fd-%p.dmp
+        run: FotoDuzenleyici.Desktop.Tests\bin\Release\net10.0\FotoDuzenleyici.Desktop.Tests.exe -reporter verbose -parallel none
+      # Çökerse döküm alınır: hangi yerel çağrıda öldüğü iş parçacıklarının yığınından görünür.
+      - name: Çökme yığını
+        if: failure()
+        run: |
+          dotnet tool install -g dotnet-dump
+          Get-ChildItem $env:RUNNER_TEMP -Filter 'fd-*.dmp' | ForEach-Object {
+            dotnet-dump analyze $_.FullName -c "clrthreads" -c "pe -lines" -c "clrstack -all" -c "exit"
+          }
 
   # Mac'te derleme ve çekirdek testleri (WPF uygulaması Mac'te çalışmaz, yalnız derlenir). Mac paketi yayınlanmaz.
   mac:
