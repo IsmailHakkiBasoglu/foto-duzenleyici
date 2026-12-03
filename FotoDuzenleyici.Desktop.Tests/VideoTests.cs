@@ -32,6 +32,25 @@ public class VideoTests : IDisposable
         Assert.True(img.Bgra[i + 2] > 200 && img.Bgra[i + 1] < 60, $"orta piksel B{img.Bgra[i]} G{img.Bgra[i + 1]} R{img.Bgra[i + 2]}");
     }
 
+    /// <summary>
+    /// VLC'ye verilen tampon: satır genişliği ve satır sayısı 32'nin katı (VLC'nin dönüştürücüsü hizalı yazar; Windows'ta
+    /// hizasız tampon taşıp süreci çökertiyordu). Görünen boyut en çok azami genişlik, oran korunur.
+    /// </summary>
+    [Theory]
+    [InlineData(64, 48, 1920, 64, 48)]
+    [InlineData(1920, 1080, 1920, 1920, 1080)]
+    [InlineData(3840, 2160, 1920, 1920, 1080)]
+    [InlineData(1080, 1920, 256, 256, 455)]
+    [InlineData(101, 77, 1920, 101, 77)]
+    public void VlcFrames_Layout_AlignedBuffer(int w, int h, int max, int ew, int eh)
+    {
+        var l = VlcFrames.Layout(w, h, max);
+        Assert.Equal((ew, eh), (l.Width, l.Height));
+        Assert.Equal(0, l.Pitch % 32);
+        Assert.Equal(0, l.Lines % 32);
+        Assert.True(l.Pitch >= l.Width * 4 && l.Lines >= l.Height);
+    }
+
     [Fact]
     public void VlcThumbnail_Broken_Null()
     {

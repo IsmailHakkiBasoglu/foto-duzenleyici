@@ -48,28 +48,39 @@ public sealed class VlcFrames : IDisposable
         mp.SetVideoCallbacks(_lock, null, _display);
     }
 
+    /// <summary>
+    /// Kare düzeni: görünen boyut en çok <paramref name="maxWidth"/> genişlikte (oran korunur); tamponun satır genişliği
+    /// (bayt) ve satır sayısı 32'nin katı. VLC'nin dönüştürücüsü hizalı yazar: hizasız tampon taşar (Windows'ta çökme).
+    /// </summary>
+    public static (int Width, int Height, int Pitch, int Lines) Layout(int width, int height, int maxWidth)
+    {
+        int w = width, h = height;
+        if (w > maxWidth)
+        {
+            h = Math.Max(2, (int)Math.Round(h * (double)maxWidth / w));
+            w = maxWidth;
+        }
+        return (w, h, Align(w * 4), Align(h));
+    }
+
+    static int Align(int n) => (n + 31) / 32 * 32;
+
     uint Format(ref IntPtr opaque, IntPtr chroma, ref uint width, ref uint height, ref uint pitches, ref uint lines)
     {
         Marshal.Copy("RV32"u8.ToArray(), 0, chroma, 4);
-        int w = (int)width, h = (int)height;
-        if (w <= 0 || h <= 0) return 0;
-        if (w > _maxWidth)
-        {
-            h = Math.Max(2, (int)Math.Round(h * (double)_maxWidth / w));
-            w = _maxWidth;
-        }
-        int pitch = w * 4;
+        if (width == 0 || height == 0) return 0;
+        var l = Layout((int)width, (int)height, _maxWidth);
         lock (_gate)
         {
             Free();
-            _buffer = Marshal.AllocHGlobal(pitch * h);
-            _width = w; _height = h; _pitch = pitch;
+            _buffer = Marshal.AllocHGlobal(l.Pitch * l.Lines);
+            _width = l.Width; _height = l.Height; _pitch = l.Pitch;
             _latest = null;
         }
-        width = (uint)w;
-        height = (uint)h;
-        pitches = (uint)pitch;
-        lines = (uint)h;
+        width = (uint)l.Width;
+        height = (uint)l.Height;
+        pitches = (uint)l.Pitch;
+        lines = (uint)l.Lines;
         return 1;
     }
 
