@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FotoDuzenleyici.ViewModels"
+        x:Class="FotoDuzenleyici.Desktop.Shell.ShellWindow"
+        x:DataType="vm:ShellViewModel"
+        Title="Foto Düzenleyici" Width="1180" Height="800" MinWidth="900" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://FotoDuzenleyici.Desktop/Assets/app.ico">
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Sağ üst: akışın dışında kalan işler -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,12,6" Spacing="4">
+            <Button Name="HomeButton" Classes="subtle" Command="{Binding GoHomeCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource Home24}" />
+                    <TextBlock Text="Ana ekran" />
+                </StackPanel>
+            </Button>
+            <Button Name="UndoButton" Classes="subtle" Command="{Binding UndoCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource ArrowUndo24}" />
+                    <TextBlock Text="Geri Al…" />
+                </StackPanel>
+            </Button>
+            <Button Name="MenuButton" Classes="subtle" ToolTip.Tip="Ayarlar">
+                <PathIcon Data="{StaticResource Settings24}" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="Tema: sistem" Tag="Sistem" Click="Theme_Click" />
+                        <MenuItem Header="Tema: açık" Tag="Açık" Click="Theme_Click" />
+                        <MenuItem Header="Tema: koyu" Tag="Koyu" Click="Theme_Click" />
+                        <Separator />
+                        <MenuItem Header="Sürüm" IsEnabled="False" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </StackPanel>
+
+        <Border Name="ErrorBanner" Grid.Row="1" Margin="20,0,20,8" Classes="Bad"
+                IsVisible="{Binding ErrorMessage, Converter={StaticResource Has}}">
+            <DockPanel>
+                <Button Name="ErrorClose" DockPanel.Dock="Right" Classes="subtle" Command="{Binding DismissErrorCommand}" ToolTip.Tip="Kapat">
+                    <PathIcon Data="{StaticResource Dismiss16}" Width="12" Height="12" />
+                </Button>
+                <PathIcon Data="{StaticResource ErrorCircle24}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Row="2" Content="{Binding CurrentPage}" Focusable="False" />
+    </Grid>
+</Window>
