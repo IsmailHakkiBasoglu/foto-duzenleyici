@@ -46,8 +46,12 @@ public class ViewerViewTests : IDisposable
         var w = Ui.Show(new Window { Width = 1100, Height = 800, Content = new TimelinePage { DataContext = vm } });
         Ui.WaitUntil(() => !vm.IsCounting && vm.Gallery is { Months.Count: > 0 });
         if (decodable) // tarihler okunduktan sonra: içerik çözülebilir bir resim olsun
+        {
+            // Küçük resim yükleyicisi dosyaları okurken üzerine yazılmasın (Windows açık dosyaya yazdırmaz).
+            Ui.WaitUntil(() => vm.Gallery.Months[0].Photos.All(p => p.Thumb is not null || p.ThumbFailed));
             foreach (var p in Directory.GetFiles(_root, "*.jpg", SearchOption.AllDirectories))
                 File.WriteAllBytes(p, TestImages.PatternJpeg(320, 240, p.Length));
+        }
         var first = vm.Gallery!.Months[0].Photos[0];
         vm.Gallery.OpenFileCommand.Execute(first);
         Ui.WaitUntil(() => vm.Viewer is not null && Ui.All<ViewerView>(w).Any(v => v.IsEffectivelyVisible));
