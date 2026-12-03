@@ -204,7 +204,8 @@ public class ThumbnailLoaderTests
     public void Paused_QueuesUntilResumed()
     {
         var d = new FakeDecoder();
-        var loader = Loader(d.Decode) { Paused = true };
+        var loader = Loader(d.Decode);
+        loader.Paused = true;
         var a = Row("a.jpg");
 
         loader.Request(a);
