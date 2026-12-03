@@ -40,7 +40,8 @@ Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
   aynı sonuçla; Geri Dönüşüm Kutusu / Çöp Sepeti, Gezgin / Finder; testler Mac'te de koşar
 - ✅ Taşınabilir arşiv (Aşama 2): günlükler köke göre göreli yol tutar; bir makinede yapılan işlem öbüründe geri alınır
   ya da sürer; yazılamayan disk (Mac'te NTFS) işlem başlamadan bildirilir
-- ⬜ Avalonia arayüzü: bütün ekranlar iki sistemde; video LibVLCSharp
+- ✅ Avalonia arayüzü (Aşama 3): bütün ekranlar iki sistemde; video LibVLCSharp. Eşitlik listesi
+  `docs/superpowers/plans/2026-12-02-windows-mac-3-esitlik.md`; kurulum henüz yok
 - ⬜ Dağıtım: Windows'ta Setup.exe sürer, Mac'te `.app`; WPF kaldırılır
 
 ## Aşama 3 — Görsel arayüz
@@ -57,11 +58,13 @@ Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
 - 🔄 **Fotoğraflar uygulaması yerine:** tam ekran görüntüleyici, yakınlaştırma, video oynatma, döndürme,
   klasörler arasında gezinme; Gezgin'e gitmeden taşıma / yeniden adlandırma. Kullanıcı hedefi (2026-11-18);
   ay görünümündeki Ayıkla ekranı ilk parçası. 🔄 1. parça: sürekli galeri, zaman çubuğu, oturum kataloğu,
-  video küçük resimleri (tasarım `docs/superpowers/specs/2026-11-20-surekli-galeri-design.md`). Kalanlar Avalonia'da sürer. ✅ 2. parça
+  video küçük resimleri (tasarım `docs/superpowers/specs/2026-11-20-surekli-galeri-design.md`). Kalanlar Avalonia'da sürer
+  (galeri, ay görünümü ve görüntüleyici Avalonia'da da var). ✅ 2. parça
   (sürüm yok): görüntüleyici, bilgi paneli + Haritada aç, video oynatma, seri çekim yığınları, JPEG yön etiketiyle kayıpsız döndürme / aynalama + Geri Al (tasarım
   `docs/superpowers/specs/2026-11-29-goruntuleyici-design.md`).
 - 🔄 Koyu tema, modern görünüm (WPF-UI / Fluent): 1. parça kabuk + Düzenle akışı (0.2.0); 2. parça
   inceleme ekranları (Yinelenenler, Benzerler, Kusurlu, 0.3.0); Temizle ekranı (0.4.0); Yedekle ekranı (0.5.0); kalanlar Avalonia'da sürer
+  (Avalonia'da Fluent tema, açık / koyu sistemle birlikte; bütün ekranlar taşındı)
 
 - ✅ Setup.exe: Türkçe/İngilizce kurulum, sağ tık "Foto Düzenleyici ile aç", komut satırı PATH'e
   (0.6.0)
