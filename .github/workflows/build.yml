@@ -18,9 +18,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      # --blame: test süreci çökerse o an koşan test adıyla yazılır.
       - name: Test
-        run: dotnet test FotoDuzenleyici.sln -c Release --blame
+        run: dotnet test FotoDuzenleyici.sln -c Release
+      # Arayüz testleri tek tek, adlarıyla ve sırayla: süreç çökerse son başlayan test görünür.
+      - name: Arayüz testleri (ayrıntılı)
+        if: always()
+        run: FotoDuzenleyici.Desktop.Tests\bin\Release\net10.0\FotoDuzenleyici.Desktop.Tests.exe -reporter verbose -parallel none
 
   # Mac'te derleme ve çekirdek testleri (WPF uygulaması Mac'te çalışmaz, yalnız derlenir). Mac paketi yayınlanmaz.
   mac:
