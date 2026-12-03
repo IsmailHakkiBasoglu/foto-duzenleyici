@@ -83,7 +83,7 @@ public sealed class AvaloniaServices : IFolderPicker, IFilePicker, IDialogs, ISh
     public static Services Create()
     {
         var s = new AvaloniaServices();
-        return new Services(s, s, s, s, new JsonSettingsStore(JsonSettingsStore.DefaultPath), FreeSpace, Schedule: Later);
+        return new Services(s, s, s, s, new JsonSettingsStore(JsonSettingsStore.DefaultPath), FreeSpace, Schedule: Later, Compare: new AvaloniaCompare());
     }
 
     /// <summary>Arayüz iş parçacığında, gecikmeyle tek sefer. Dispose bekleyeni iptal eder.</summary>

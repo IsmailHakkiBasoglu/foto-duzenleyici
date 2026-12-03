@@ -1,0 +1,55 @@
+<Window x:Class="FotoDuzenleyici.Desktop.CompareWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="using:FotoDuzenleyici.Core"
+        xmlns:local="using:FotoDuzenleyici.Desktop"
+        x:DataType="local:CompareWindow"
+        Title="Karşılaştır" Icon="avares://FotoDuzenleyici.Desktop/Assets/app.ico"
+        WindowState="Maximized" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#202020" FontSize="13">
+    <Window.Styles>
+        <Style Selector="Border.tile">
+            <Setter Property="BorderBrush" Value="#2E7D32" />
+        </Style>
+        <Style Selector="Border.tile.released">
+            <Setter Property="BorderBrush" Value="#444" />
+        </Style>
+        <Style Selector="Border.tile.released Image">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+    </Window.Styles>
+    <DockPanel Margin="12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Name="Warning" DockPanel.Dock="Right" Foreground="#FF8A80" FontWeight="SemiBold" />
+            <TextBlock Name="Header" Foreground="White" FontSize="16" FontWeight="SemiBold" />
+        </DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="0,8,0,0" Foreground="#AAA" TextWrapping="Wrap"
+                   Text="1–9 / tıklama: Kalsın ↔ Ayıkla · Boşluk: yalnız bu kalsın · Enter: incelendi, sonraki · ← →: grup · Tekerlek / Z: yakınlaştır · 0: sıfırla · Esc: kapat" />
+        <ItemsControl Name="Tiles">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="core:CompareTile">
+                    <Border Classes="tile" Classes.released="{Binding !Row.Keep}" Margin="6" BorderThickness="4" Background="Transparent"
+                            PointerPressed="Tile_PointerPressed" PointerMoved="Tile_PointerMoved"
+                            PointerReleased="Tile_PointerReleased" PointerWheelChanged="Tile_PointerWheelChanged">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Caption}" Foreground="#DDD" Margin="4,4,4,2"
+                                       TextTrimming="CharacterEllipsis" />
+                            <Panel ClipToBounds="True" Background="#111">
+                                <Image Source="{Binding Image, Converter={StaticResource Img}}" Stretch="Uniform"
+                                       RenderTransform="{Binding $parent[local:CompareWindow].SharedTransform}"
+                                       RenderTransformOrigin="{Binding $parent[local:CompareWindow].ZoomOrigin}" />
+                                <TextBlock Text="önizleme yok" Foreground="#888" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding Failed}" />
+                                <TextBlock Text="{Binding Row.Star}" Foreground="#FFD54F" FontSize="26"
+                                           HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,8,0" />
+                                <TextBlock Text="✗" Foreground="#FF5252" FontSize="34" FontWeight="Bold"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,0,0,0"
+                                           IsVisible="{Binding !Row.Keep}" />
+                            </Panel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DockPanel>
+</Window>

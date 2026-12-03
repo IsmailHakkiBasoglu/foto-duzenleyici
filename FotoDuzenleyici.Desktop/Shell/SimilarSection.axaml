@@ -33,7 +33,7 @@
                                Command="{Binding $parent[local:ReviewPage].((vm:OrganizeFlowViewModel)DataContext).BackCommand}" />
                 </StackPanel>
                 <ListBox Name="List" ItemsSource="{Binding Visible}" SelectedItem="{Binding Selected}"
-                         BorderThickness="0" Background="Transparent" KeyDown="List_KeyDown" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                         BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="core:SimilarGroupState">
                             <StackPanel Margin="6,8">

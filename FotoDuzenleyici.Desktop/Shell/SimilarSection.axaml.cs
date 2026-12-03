@@ -14,6 +14,8 @@ public partial class SimilarSection : UserControl
     public SimilarSection()
     {
         InitializeComponent();
+        // ListBox Enter'ı kendisi işleyebilir: işlenmiş olayı da al.
+        List.AddHandler(KeyDownEvent, List_KeyDown, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         DataContextChanged += (_, _) =>
         {
             if (_vm is not null) _vm.PropertyChanged -= OnVmChanged;
