@@ -229,6 +229,11 @@
             </ScrollViewer>
         </Grid>
 
+        <!-- Ay görünümü: zaman çizelgesinin yerini alır -->
+        <Panel IsVisible="{Binding HasMonth}">
+            <local:MonthView Name="MonthHost" DataContext="{Binding Month}" />
+        </Panel>
+
         <!-- Galeriden açılan görüntüleyici (Görev 8) ve onun Gözden geçir ekranı: sayfanın üstünü kaplar -->
         <Panel IsVisible="{Binding IsGalleryReview}">
             <local:DiscardReviewView DataContext="{Binding GalleryMarks}" />

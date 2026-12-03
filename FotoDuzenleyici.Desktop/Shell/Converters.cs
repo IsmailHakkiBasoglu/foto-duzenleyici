@@ -220,6 +220,12 @@ public static class Words
 
     public static string? Platform(string? text) => Platform(text, Mac);
 
+    /// <summary>Ay görünümünün alt şeridindeki düğme.</summary>
+    public static string BinButton => Platform("Geri Dönüşüm Kutusu'na at", Mac)!;
+
+    /// <summary>Klasörü dosya yöneticisinde aç.</summary>
+    public static string OpenInFileManager => Mac ? "Finder'da aç" : "Gezgin'de aç";
+
     /// <summary>Gözden geçir ekranının alt notu (WPF metni; Mac'te Çöp Sepeti karşılığı).</summary>
     public static string BinNote => Mac
         ? "Dosyalar Çöp Sepeti'ne gider; oradan 'Geri Koy' ile dönebilirsin. Disk yeri, Çöp Sepeti'ni boşaltınca açılır."

@@ -5,7 +5,10 @@ namespace FotoDuzenleyici.Desktop.Shell;
 /// <summary>Kısayolların sistemlere göre karşılığı: Windows'taki Ctrl Mac'te ⌘; Delete Mac'te ⌫ ile de; F11 Mac'te ⌃⌘F ile de.</summary>
 public static class KeyMap
 {
-    public static bool Mac => OperatingSystem.IsMacOS();
+    public static bool Mac => MacOverride ?? OperatingSystem.IsMacOS();
+
+    /// <summary>Test kancası: Mac kısayollarını Windows'ta da (ya da tersi) sınamak için.</summary>
+    internal static bool? MacOverride { get; set; }
 
     public static bool IsDelete(Key key, KeyModifiers mods, bool mac) => key == Key.Delete || mac && key == Key.Back;
 
