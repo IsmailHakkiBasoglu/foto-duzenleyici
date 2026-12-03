@@ -1,0 +1,48 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.ErrorsSection"
+             x:DataType="vm:ReviewStepViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Okunamayanlar" Classes="H2" />
+            <TextBlock Classes="Small"
+                       Text="Taranırken, benzerlik izi çıkarılırken ya da netlik ölçülürken okunamayan dosyalar. Bunlara dokunulmaz. Çift tık dosyayı açar." />
+        </StackPanel>
+        <Border Classes="Panel">
+            <Grid>
+                <TextBlock Text="Okunamayan dosya yok." Classes="Muted" Margin="16,12"
+                           IsVisible="{Binding ScanErrors.Count, Converter={StaticResource Has}, ConverterParameter=!}" />
+                <ListBox ItemsSource="{Binding ErrorRows}" BorderThickness="0" Background="Transparent" Margin="8" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         DoubleTapped="List_DoubleTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScanErrorRow">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Left" Width="96" Height="72" Margin="0,0,12,0"
+                                      IsVisible="{Binding Frame, Converter={StaticResource Has}}">
+                                    <Border DataContext="{Binding Frame}" CornerRadius="5" ClipToBounds="True" Loaded="Thumb_Loaded"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                        <Image x:DataType="core:SimilarRow" Source="{Binding Thumb, Converter={StaticResource Img}}" Stretch="UniformToFill" />
+                                    </Border>
+                                    <Panel DataContext="{Binding Frame}"><TextBlock x:DataType="core:SimilarRow" Text="Önizleme yok" Classes="Small"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding ThumbFailed}" /></Panel>
+                                </Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="{Binding Message}" Classes="Small" TextWrapping="Wrap"
+                                               IsVisible="{Binding Frame, Converter={StaticResource Has}}" />
+                                    <TextBlock Text="{Binding Path}" Classes="Small" TextWrapping="Wrap"
+                                               IsVisible="{Binding Path, Converter={StaticResource Has}}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

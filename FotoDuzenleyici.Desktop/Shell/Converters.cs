@@ -180,3 +180,19 @@ public sealed class EtaConverter : IValueConverter
         : "";
     public object? ConvertBack(object? value, Type t, object? p, CultureInfo c) => BindingOperations.DoNothing;
 }
+
+/// <summary>Arşiv → "→ D:\Arsiv\yyyy-MM" (sistemin ayırıcısıyla).</summary>
+public sealed class MonthDirConverter : IValueConverter
+{
+    public object? Convert(object? value, Type t, object? p, CultureInfo c) =>
+        value is string s ? "→ " + s + Path.DirectorySeparatorChar + "yyyy-MM" : "";
+    public object? ConvertBack(object? value, Type t, object? p, CultureInfo c) => BindingOperations.DoNothing;
+}
+
+/// <summary>Sistemin çöp kutusunun adı: Windows'ta Geri Dönüşüm Kutusu, Mac'te Çöp Sepeti.</summary>
+public static class Words
+{
+    static bool Mac => OperatingSystem.IsMacOS();
+    public static string ToBin => Mac ? "Çöp Sepeti'ne" : "Geri Dönüşüm Kutusu'na";
+    public static string RecycleSourceOption => $"Kaynaktaki eski dosyalar {ToBin} alınsın (önerilir)";
+}

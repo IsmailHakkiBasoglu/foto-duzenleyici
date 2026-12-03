@@ -1,0 +1,140 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.ApplyPage"
+             x:DataType="vm:OrganizeFlowViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid MaxWidth="760" Margin="20,4,20,24">
+            <!-- Uygulanıyor -->
+            <StackPanel IsVisible="{Binding Apply.IsRunning}">
+                <TextBlock Classes="H1" Text="{Binding Apply.Mode, Converter={StaticResource ApplyTitle}}" />
+                <TextBlock Classes="Muted" Margin="0,0,0,18"
+                           Text="Pencereyi küçültebilirsin. Bilgisayar kapanırsa ya da durdurursan, kaldığı yerden devam edilebilir." />
+                <Border Classes="Panel" Padding="20">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Classes="Muted" VerticalAlignment="Bottom"
+                                       Text="{Binding Apply.Remaining, Converter={StaticResource Eta}}" />
+                            <TextBlock FontSize="40" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,12,0">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{StaticResource Percent}">
+                                        <Binding Path="Apply.Done" />
+                                        <Binding Path="Apply.Total" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock Classes="Muted" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                                <Run Text="{Binding Apply.Done, StringFormat='{}{0:N0}', Mode=OneWay}" /> / <Run Text="{Binding Apply.Total, StringFormat='{}{0:N0}', Mode=OneWay}" /> işlem
+                            </TextBlock>
+                        </DockPanel>
+                        <ProgressBar Height="8" Maximum="{Binding Apply.Total}" Value="{Binding Apply.Done}" />
+                        <TextBlock Classes="Small" Margin="0,10,0,0" Text="{Binding Apply.Current, StringFormat='Şu an: {0}'}" />
+                    </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                    <Button Command="{Binding Apply.CancelCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Stop24}" /><TextBlock Text="Durdur" /></StackPanel></Button>
+                    <TextBlock Classes="Small" VerticalAlignment="Center" Margin="14,0,0,0"
+                               Text="O anki dosya bitirilir, kalanlar günlükte bekler. Yapılanlar Geri Al ile geri alınabilir." />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Bitti / Durduruldu -->
+            <StackPanel IsVisible="{Binding Apply.IsRunning, Converter={StaticResource Has}, ConverterParameter=!}">
+                <DockPanel Margin="0,0,0,16">
+                    <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="26" Margin="0,0,16,0"
+                            Background="{DynamicResource SystemFillColorSuccessBrush}">
+                        <PathIcon Data="{StaticResource Checkmark24}" Width="26" Height="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="H1" Margin="0">
+                            <TextBlock.Text>
+                                <MultiBinding Converter="{StaticResource DoneTitle}">
+                                    <Binding Path="Apply.Mode" />
+                                    <Binding Path="Apply.Stopped" />
+                                    <Binding Path="Apply.IsClean" />
+                                </MultiBinding>
+                            </TextBlock.Text>
+                        </TextBlock>
+                        <TextBlock Classes="Muted" IsVisible="{Binding Apply.Stopped}"
+                                   Text="{Binding Apply.PendingAfterStop, StringFormat='Durduruldu: kalan {0:N0} dosya günlükte bekliyor; aşağıdan kaldığı yerden devam ettirebilirsin.'}" />
+                        <TextBlock Classes="Muted" Text="{Binding Apply.Journal, StringFormat='Günlük: {0}'}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Classes="Bad" Margin="0,0,0,12" IsVisible="{Binding Apply.ErrorMessage, Converter={StaticResource Has}}">
+                    <TextBlock Text="{Binding Apply.ErrorMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Border>
+
+                <UniformGrid Columns="3" Margin="0,0,0,12">
+                    <Border Classes="Panel" Padding="14,10" Margin="0,0,5,0">
+                        <StackPanel>
+                            <TextBlock Text="Başarılı" Classes="Small" />
+                            <TextBlock Text="{Binding Apply.DoneCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="doğrulandı" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="Atlandı" Classes="Small" />
+                            <TextBlock Text="{Binding Apply.SkippedCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="dokunulmadı" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Yapılamadı" Classes="Small" />
+                            <TextBlock Text="{Binding Apply.FailedCount, StringFormat='{}{0:N0}'}" Classes="TileValue"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                            <TextBlock Text="dosyalar yerinde duruyor" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <Border Classes="Panel" Margin="0,0,0,12" IsVisible="{Binding Apply.Errors, Converter={StaticResource Has}}">
+                    <StackPanel>
+                        <TextBlock Text="Yapılamayanlar" Classes="H2" Margin="16,12,16,6" />
+                        <ItemsControl ItemsSource="{Binding Apply.Errors}" Margin="16,0,16,12">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" Classes="Mono" TextWrapping="Wrap" Margin="0,2" /></DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <UniformGrid Columns="3">
+                    <Border Classes="Panel" Padding="14" Margin="0,0,5,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Apply.OpenTitle}" Classes="H2" />
+                            <TextBlock Classes="Small" Text="{Binding Apply.Archive}" Margin="0,4,0,10" />
+                            <Button Content="Aç" Command="{Binding Apply.OpenArchiveCommand}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="Geri Al" Classes="H2" />
+                            <TextBlock Classes="Small" Text="Bu işlemin tamamını geri al." Margin="0,4,0,10" />
+                            <Button Content="Geri Al…" Command="{Binding Apply.UndoCommand}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14" Margin="5,0,0,0"
+                            IsVisible="{Binding Apply.IsClean, Converter={StaticResource Has}, ConverterParameter=!}">
+                        <StackPanel>
+                            <TextBlock Text="Yedekle" Classes="H2" />
+                            <TextBlock Classes="Small" Text="Arşivi ikinci diske al." Margin="0,4,0,10" />
+                            <Button Content="Yedekle…" Command="{Binding BackupFromDoneCommand}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                    <Button Content="Kaldığı yerden devam et" Classes="accent" Command="{Binding Apply.ResumeCommand}" Margin="0,0,8,0"
+                               IsVisible="{Binding Apply.Stopped}" />
+                    <Button Content="Yeni işlem" Command="{Binding BackCommand}" Margin="0,0,8,0" />
+                    <Button Content="Ana ekrana dön" Classes="subtle"
+                               Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).GoHomeCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

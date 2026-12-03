@@ -7,6 +7,7 @@
     <!-- Kabuktaki sayfa: CurrentPage'in türüne göre görünüm (WPF ShellWindow DataTemplate'leri) -->
     <Application.DataTemplates>
         <DataTemplate DataType="vm:HomeViewModel"><s:HomePage /></DataTemplate>
+        <DataTemplate DataType="vm:OrganizeFlowViewModel"><s:OrganizeFlowView /></DataTemplate>
     </Application.DataTemplates>
 
     <Application.Resources>
@@ -28,11 +29,14 @@
             <s:HeatBrushConverter x:Key="Heat" />
             <s:ApplyTitleConverter x:Key="ApplyTitle" />
             <s:DoneTitleConverter x:Key="DoneTitle" />
+            <s:MonthDirConverter x:Key="MonthDir" />
+            <s:DecodedImageConverter x:Key="Img" />
         </ResourceDictionary>
     </Application.Resources>
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <StyleInclude Source="avares://FotoDuzenleyici.Desktop/Styles.axaml" />
     </Application.Styles>
 </Application>

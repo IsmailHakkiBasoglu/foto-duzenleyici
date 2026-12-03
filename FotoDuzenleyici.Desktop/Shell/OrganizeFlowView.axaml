@@ -1,0 +1,43 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.OrganizeFlowView"
+             x:DataType="vm:OrganizeFlowViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Adım çubuğu -->
+        <StackPanel Orientation="Horizontal" Margin="20,0,20,10">
+            <TextBlock Text="1  Klasörler" FontWeight="SemiBold" Foreground="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=0}" />
+            <TextBlock Text="   ›   " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <TextBlock Text="2  Tara ve incele" FontWeight="SemiBold" Foreground="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=1}" />
+            <TextBlock Text="   ›   " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+            <TextBlock Text="3  Onayla ve uygula" FontWeight="SemiBold" Foreground="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=2}" />
+        </StackPanel>
+
+        <!-- Tarama ilerlemesi -->
+        <Border Grid.Row="1" Margin="20,0,20,10" Classes="Panel" Padding="14,10"
+                IsVisible="{Binding IsBusy}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Command="{Binding CancelCommand}" Margin="12,0,0,0"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Stop24}" /><TextBlock Text="Durdur" /></StackPanel></Button>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ProgressText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,6" />
+                    <ProgressBar Maximum="1" Value="{Binding Progress}" Height="6" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <local:FoldersPage IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Folders}" />
+            <local:ReviewPage IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Review}" />
+            <local:ConfirmPage IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Confirm}" />
+            <local:ApplyPage IsVisible="{Binding Step, Converter={StaticResource Eq}, ConverterParameter=Apply}" />
+        </Grid>
+    </Grid>
+</UserControl>

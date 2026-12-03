@@ -1,0 +1,145 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.FoldersPage"
+             x:DataType="vm:OrganizeFlowViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding Folders}">
+        <StackPanel MaxWidth="720" Margin="20,4,20,24" x:DataType="vm:FoldersStepViewModel">
+            <TextBlock Text="{Binding Title}" Classes="H1" />
+            <TextBlock Classes="Muted" Margin="0,0,0,18" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}"
+                       Text="Dağınık klasörlerdeki fotoğraf ve videoları tarihine göre aylık klasörlere yerleştirir, kopyaları ayırır. Sen onaylamadan hiçbir dosyaya dokunulmaz." />
+            <TextBlock Classes="Muted" Margin="0,0,0,18" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}"
+                       Text="Seçtiğin klasörlerdeki birebir kopyaları, benzer kareleri ve bulanık fotoğrafları bulur. Ayıkladıkların klasörün içindeki _Ayiklananlar'a taşınır; düzen olduğu gibi kalır. Sen onaylamadan hiçbir dosyaya dokunulmaz." />
+
+            <Border Classes="Panel">
+                <StackPanel>
+                    <!-- Nereden -->
+                    <DockPanel Margin="16,14">
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Top"
+                                   Command="{Binding AddSourceCommand}" Margin="12,0,0,0"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Add24}" /><TextBlock Text="Klasör ekle" /></StackPanel></Button>
+                        <PathIcon DockPanel.Dock="Left" Data="{StaticResource Folder24}" Width="26" Height="26" VerticalAlignment="Top" Margin="0,0,14,0"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <StackPanel>
+                            <TextBlock Text="Nereden?" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}" />
+                            <TextBlock Classes="Small" Text="Taranacak klasörler: telefon yedeği, SD kart kopyası, eski arşiv… (birden çok)" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}" />
+                            <TextBlock Text="Hangi klasörler?" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}" />
+                            <TextBlock Classes="Small" Text="Temizlenecek klasörler: düzenli arşivin kendisi ya da “Tatil 2024” gibi bir klasör (birden çok)" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}" />
+                            <ItemsControl ItemsSource="{Binding Sources}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SourceEntry">
+                                        <Border Margin="0,4,0,0" Padding="10,4" CornerRadius="6" BorderThickness="1"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="subtle" Padding="4"
+                                                           ToolTip.Tip="Listeden çıkar"
+                                                           Command="{Binding $parent[ItemsControl].((vm:FoldersStepViewModel)DataContext).RemoveSourceCommand}"
+                                                           CommandParameter="{Binding}"><PathIcon Data="{StaticResource Dismiss16}" /></Button>
+                                                <TextBlock DockPanel.Dock="Right" Classes="Small" VerticalAlignment="Center" Margin="8,0"
+                                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="bulunamadı · taranmayacak"
+                                                           IsVisible="{Binding Exists, Converter={StaticResource Has}, ConverterParameter=!}" />
+                                                <TextBlock Text="{Binding Path}" Classes="Mono" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Kopyalarda öncelikli klasörler (Temizle) -->
+                    <Border Classes="Row" Padding="16,14" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Top"
+                                       Command="{Binding AddPriorityCommand}" Margin="12,0,0,0"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource Add24}" /><TextBlock Text="Klasör ekle" /></StackPanel></Button>
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Star24}" Width="26" Height="26" VerticalAlignment="Top" Margin="0,0,14,0"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <StackPanel>
+                                <TextBlock Text="Kopyalarda öncelikli klasörler (isteğe bağlı)" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="Bir kopya grubunda bu klasörlerdeki dosya kalır. Seçmezsen en eski kalır." />
+                                <ItemsControl ItemsSource="{Binding Priority}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SourceEntry">
+                                            <Border Margin="0,4,0,0" Padding="10,4" CornerRadius="6" BorderThickness="1"
+                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Classes="subtle" Padding="4"
+                                                               ToolTip.Tip="Listeden çıkar"
+                                                               Command="{Binding $parent[ItemsControl].((vm:FoldersStepViewModel)DataContext).RemovePriorityCommand}"
+                                                               CommandParameter="{Binding}"><PathIcon Data="{StaticResource Dismiss16}" /></Button>
+                                                    <TextBlock DockPanel.Dock="Right" Classes="Small" VerticalAlignment="Center" Margin="8,0"
+                                                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="bulunamadı"
+                                                               IsVisible="{Binding Exists, Converter={StaticResource Has}, ConverterParameter=!}" />
+                                                    <TextBlock Text="{Binding Path}" Classes="Mono" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Nereye -->
+                    <Border Classes="Row" Padding="16,14" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Seç…" Command="{Binding PickArchiveCommand}" Margin="12,0,0,0" />
+                            <PathIcon DockPanel.Dock="Left" Data="{StaticResource Archive24}" Width="26" Height="26" VerticalAlignment="Top" Margin="0,0,14,0"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <StackPanel>
+                                <TextBlock Text="Nereye?" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Classes="Small" Text="Düzenli arşivin duracağı klasör. Daha önce düzenlediysen aynı klasörü seç." />
+                                <TextBlock Text="{Binding Archive, TargetNullValue='(seçilmedi)'}" Classes="Mono" Margin="0,6,0,0" />
+                                <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="6" Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
+                                    <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                        <Run FontWeight="SemiBold" Text="Arşiv de taranır." />
+                                        <Run Text="Arşivde zaten olan bir fotoğrafın kopyası gelirse tespit edilir; arşive elle atılmış fotoğraflar da aynı adlandırmaya uyar. Tarih ve model adı iki kez yazılmaz." />
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Düzen -->
+                    <Border Classes="Row" Padding="16,12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Değiştir" Classes="subtle" Click="Options_Click" />
+                            <TextBlock Classes="Small" Text="Düzen:" VerticalAlignment="Center" Margin="0,0,10,0" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}" />
+                            <TextBlock Classes="Small" Text="Tarama:" VerticalAlignment="Center" Margin="0,0,10,0" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}" />
+                            <TextBlock Text="{Binding OptionsSummary}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                <Button Classes="accent" Content="Tara ve incele →" FontSize="15" Padding="22,10"
+                           IsEnabled="{Binding CanScan}"
+                           Command="{Binding $parent[UserControl].((vm:OrganizeFlowViewModel)DataContext).ScanCommand}" />
+                <TextBlock Classes="Small" VerticalAlignment="Center" Margin="14,0,0,0"
+                           Text="Tarama yalnızca okur; hiçbir dosya değişmez." />
+            </StackPanel>
+
+            <Border Classes="Safe" Margin="0,22,0,0">
+                <DockPanel>
+                    <PathIcon Data="{StaticResource ShieldCheckmark24}" Margin="0,0,10,0" VerticalAlignment="Top"
+                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                    <StackPanel>
+                        <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                            <Run FontWeight="SemiBold" Text="Güvenli çalışır." />
+                            <Run Text="Uygulama aşamasında her dosya kopyalanıp doğrulanır, eski hali" /> <Run Text="{x:Static local:Words.ToBin}" /> <Run Text="gider ve her işlem Geri Al ile tersine çevrilebilir." />
+                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextFillColorPrimaryBrush}" IsVisible="{Binding Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}">
+                            <Run FontWeight="SemiBold" Text="Güvenli çalışır." />
+                            <Run Text="Hiçbir dosya silinmez ya da kopyalanmaz: ayıklananlar aynı disk içinde _Ayiklananlar'a taşınır ve her işlem Geri Al ile tersine çevrilebilir." />
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

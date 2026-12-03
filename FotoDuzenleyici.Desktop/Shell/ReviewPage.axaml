@@ -1,0 +1,231 @@
+<UserControl x:Class="FotoDuzenleyici.Desktop.Shell.ReviewPage"
+             x:DataType="vm:OrganizeFlowViewModel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FotoDuzenleyici.ViewModels"
+             xmlns:core="using:FotoDuzenleyici.Core"
+             xmlns:local="using:FotoDuzenleyici.Desktop.Shell">
+    <Grid Margin="20,0,20,14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Yan menü: bölümler -->
+        <StackPanel Grid.RowSpan="2" Margin="0,0,14,0">
+            <Button Content="‹ Klasörler" Classes="subtle" Command="{Binding BackCommand}" Margin="0,0,0,4" />
+            <Button Classes="subtle" Command="{Binding RescanCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource ArrowSync24}" /><TextBlock Text="Yeniden tara" /></StackPanel></Button>
+            <RadioButton Classes="NavItem" GroupName="sec" Margin="0,14,0,1"
+                         IsChecked="{Binding Review.Section, Converter={StaticResource EnumBool}, ConverterParameter=Summary}">
+                <TextBlock Text="Özet ve Plan" />
+            </RadioButton>
+            <TextBlock Text="KARAR BEKLEYENLER" Classes="Small" Margin="10,14,0,4" />
+            <RadioButton Classes="NavItem" GroupName="sec"
+                         IsChecked="{Binding Review.Section, Converter={StaticResource EnumBool}, ConverterParameter=Duplicates}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Review.DuplicateGroups, StringFormat='{}{0:N0}'}" Classes="Small" />
+                    <TextBlock Text="Yinelenenler" />
+                </DockPanel>
+            </RadioButton>
+            <RadioButton Classes="NavItem" GroupName="sec"
+                         IsChecked="{Binding Review.Section, Converter={StaticResource EnumBool}, ConverterParameter=Similar}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="Small">
+                        <Run Text="{Binding Review.Similar.ReviewedCount, StringFormat='{}{0:N0}', Mode=OneWay}" /> / <Run Text="{Binding Review.Similar.Total, StringFormat='{}{0:N0}', Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="Benzerler" />
+                </DockPanel>
+            </RadioButton>
+            <RadioButton Classes="NavItem" GroupName="sec"
+                         IsChecked="{Binding Review.Section, Converter={StaticResource EnumBool}, ConverterParameter=Flawed}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="Small">
+                        <Run Text="{Binding Review.Flawed.ReleasedCount, StringFormat='{}{0:N0}', Mode=OneWay}" /> / <Run Text="{Binding Review.Flawed.Total, StringFormat='{}{0:N0}', Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="Kusurlu" />
+                </DockPanel>
+            </RadioButton>
+            <TextBlock Text="DİĞER" Classes="Small" Margin="10,14,0,4" />
+            <RadioButton Classes="NavItem" GroupName="sec"
+                         IsChecked="{Binding Review.Section, Converter={StaticResource EnumBool}, ConverterParameter=Errors}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Review.ScanErrors.Count, StringFormat='{}{0:N0}'}" Classes="Small" />
+                    <TextBlock Text="Okunamayanlar" />
+                </DockPanel>
+            </RadioButton>
+        </StackPanel>
+
+        <!-- Özet ve Plan -->
+        <Grid Grid.Column="1" IsVisible="{Binding Review.Section, Converter={StaticResource Eq}, ConverterParameter=Summary}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <UniformGrid Columns="4" Margin="0,0,0,12" IsVisible="{Binding Review.Kind, Converter={StaticResource Eq}, ConverterParameter=Clean}">
+                    <Border Classes="Panel" Padding="14,10" Margin="0,0,5,0">
+                        <StackPanel>
+                            <TextBlock Text="Ayıklanacak kopya" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.DupCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="{Binding Review.Summary.DupBytes, Converter={StaticResource Bytes}, StringFormat='{}{0} → Tekrarlar'}" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="Benzer" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.SimilarCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="{Binding Review.Summary.SimilarBytes, Converter={StaticResource Bytes}, StringFormat='{}{0} → Benzerler'}" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="Kusurlu" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.FlawedCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="{Binding Review.Summary.FlawedBytes, Converter={StaticResource Bytes}, StringFormat='{}{0} → Kusurlu'}" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Kazanılacak alan" Classes="Small" />
+                            <TextBlock Text="{Binding Review.RejectBytes, Converter={StaticResource Bytes}}" Classes="TileValue" />
+                            <TextBlock Text="_Ayiklananlar'a taşınacak" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <UniformGrid Columns="4" Margin="0,0,0,12" IsVisible="{Binding Review.Kind, Converter={StaticResource Eq}, ConverterParameter=Organize}">
+                    <Border Classes="Panel" Padding="14,10" Margin="0,0,5,0">
+                        <StackPanel>
+                            <TextBlock Text="Taşınacak" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.MoveCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="{Binding Review.Summary.MoveBytes, Converter={StaticResource Bytes}}" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="Zaten yerinde" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.InPlace, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="dokunulmayacak" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="Birebir kopya" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.DupCount, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="{Binding Review.Summary.DupBytes, Converter={StaticResource Bytes}, StringFormat='{}{0} → _Tekrarlar'}" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="14,10" Margin="5,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Tarih bulunamadı" Classes="Small" />
+                            <TextBlock Text="{Binding Review.Summary.Undated, StringFormat='{}{0:N0}'}" Classes="TileValue" />
+                            <TextBlock Text="→ Tarihsiz klasörü" Classes="Small" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+    
+                <Border Classes="Panel" Margin="0,0,0,12">
+                    <StackPanel>
+                        <!-- Karar bekleyenler: her satır ilgili bölümü açar -->
+                        <Border Padding="16,10" IsVisible="{Binding Review.Similar.Total, Converter={StaticResource Has}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="İncele" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Command="{Binding Review.ShowSectionCommand}" CommandParameter="{x:Static vm:ReviewSection.Similar}" />
+                                <PathIcon Data="{StaticResource Image24}" Margin="0,0,12,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                    <Run FontWeight="SemiBold" Text="{Binding Review.Similar.Total, StringFormat='{}{0:N0} benzer grup:', Mode=OneWay}" />
+                                    <Run Text="{Binding Review.Similar.CounterText, Mode=OneWay}" /><Run Text=". İncelenmeyen gruplarda bütün kareler kalır." />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="Row" IsVisible="{Binding Review.DuplicateGroups, Converter={StaticResource Has}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="İncele" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Command="{Binding Review.ShowSectionCommand}" CommandParameter="{x:Static vm:ReviewSection.Duplicates}" />
+                                <PathIcon Data="{StaticResource Copy24}" Margin="0,0,12,0" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                    <Run FontWeight="SemiBold" Text="{Binding Review.DuplicateGroups, StringFormat='{}{0:N0} yinelenen grup:', Mode=OneWay}" />
+                                    <Run Text="{Binding Review.Duplicates.PreferredLabel, StringFormat='{}{0} klasördeki ya da en eski kopya korunuyor.', Mode=OneWay}" />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="Row" IsVisible="{Binding Review.Flawed.Total, Converter={StaticResource Has}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="İncele" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       Command="{Binding Review.ShowSectionCommand}" CommandParameter="{x:Static vm:ReviewSection.Flawed}" />
+                                <PathIcon Data="{StaticResource EyeOff24}" Margin="0,0,12,0" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                                    <Run FontWeight="SemiBold" Text="{Binding Review.Flawed.Total, StringFormat='{}{0:N0} bulanık ya da çok karanlık kare.', Mode=OneWay}" />
+                                    <Run Text="Öntanımlı: hepsi kalır. Ayıkladıkların ayrı klasöre gider, silinmez." />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="Row" IsVisible="{Binding Review.Summary.Renamed, Converter={StaticResource Has}}">
+                            <DockPanel>
+                                <PathIcon Data="{StaticResource Rename24}" Margin="0,0,12,0" Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Text="{Binding Review.Summary.Renamed, StringFormat='{}{0:N0} dosyanın adı değişecek: aynı adlı dosya olduğu için başına tarih eklenir.'}" />
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="Row" IsVisible="{Binding Review.ScanErrors.Count, Converter={StaticResource Has}}">
+                            <DockPanel>
+                                <PathIcon Data="{StaticResource Warning24}" Margin="0,0,12,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                           Text="{Binding Review.ScanErrors.Count, StringFormat='{}{0:N0} klasör ya da dosya okunamadı; bunlar plana girmedi.'}" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <Border Grid.Row="1" Classes="Panel">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="16,10">
+                        <TextBlock Text="Plan" Classes="H2" VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <TextBox DockPanel.Dock="Right" Width="220" PlaceholderText="Dosya ara…"
+                                    Text="{Binding Review.Search, Delay=250}" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <RadioButton Content="Tümü" GroupName="pf" Margin="0,0,10,0" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=All}" />
+                            <RadioButton Content="Taşı" GroupName="pf" Margin="0,0,10,0" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=Move}" />
+                            <RadioButton Content="Kopya" GroupName="pf" Margin="0,0,10,0" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=Duplicate}" />
+                            <RadioButton Content="Yerinde" GroupName="pf" Margin="0,0,10,0" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=InPlace}" />
+                            <RadioButton Content="Benzer" GroupName="pf" Margin="0,0,10,0" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=Similar}" />
+                            <RadioButton Content="Kusurlu" GroupName="pf" Margin="0,0,10,0" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=Flawed}" />
+                            <RadioButton Content="Adı değişen" GroupName="pf" IsChecked="{Binding Review.Filter, Converter={StaticResource EnumBool}, ConverterParameter=Renamed}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding Review.Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="None"
+                              SelectionMode="Single" BorderThickness="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn x:DataType="core:PlanItem" Header="Eylem" Width="90" Binding="{Binding Action, Converter={StaticResource ActionName}}" />
+                            <DataGridTextColumn x:DataType="core:PlanItem" Header="Kaynak" Width="*" Binding="{Binding File.Path, Converter={StaticResource PathTail}, ConverterParameter=60}" />
+                            <DataGridTextColumn x:DataType="core:PlanItem" Header="Hedef" Width="*" Binding="{Binding TargetPath, Converter={StaticResource PathTail}, ConverterParameter=60}" />
+                            <DataGridTextColumn x:DataType="core:PlanItem" Header="Tarih" Width="130" Binding="{Binding File.Taken, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+        <Panel Grid.Column="1" IsVisible="{Binding Review.Section, Converter={StaticResource Eq}, ConverterParameter=Errors, FallbackValue=False}">
+            <local:ErrorsSection DataContext="{Binding Review}" />
+        </Panel>
+        <!-- Yinelenenler, Benzerler, Kusurlu: bölümler -->
+
+        <!-- Alt çubuk -->
+        <Border Grid.Column="1" Grid.Row="1" Classes="Panel" Padding="16,12" Margin="0,12,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="accent" Content="Onay ekranına →" FontSize="15" Padding="22,10"
+                           Command="{Binding GoToConfirmCommand}" />
+                <Button DockPanel.Dock="Right" Content="Planı CSV kaydet" Margin="0,0,10,0" Command="{Binding Review.SaveCsvCommand}" />
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                    <Run FontWeight="SemiBold" Text="{Binding Review.BarTitle, Mode=OneWay}" />
+                    <LineBreak />
+                    <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Henüz hiçbir dosya değişmedi." />
+                </TextBlock>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

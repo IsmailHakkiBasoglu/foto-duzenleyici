@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FotoDuzenleyici.Desktop;
 
 [assembly: Avalonia.Headless.AvaloniaTestApplication(typeof(FotoDuzenleyici.Tests.TestApp))]
 
@@ -13,7 +14,7 @@ namespace FotoDuzenleyici.Tests;
 public static class TestApp
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<FotoDuzenleyici.Desktop.App>()
-        .UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+        .UseSkia().WithAppFonts().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 static class Ui
@@ -24,6 +25,23 @@ static class Ui
         Dispatcher.UIThread.RunJobs();
         return w;
     }
+
+    /// <summary>Koşul sağlanana kadar arayüz işlerini döndürür (arka plan işleri sürerken); süre dolarsa test düşer.</summary>
+    public static void WaitUntil(Func<bool> done, int seconds = 15)
+    {
+        var end = DateTime.UtcNow.AddSeconds(seconds);
+        while (!done())
+        {
+            if (DateTime.UtcNow > end) throw new TimeoutException("Beklenen durum gelmedi");
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(10);
+        }
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>Görünen TextBlock metinleri.</summary>
+    public static List<string> Texts(Visual root) => All<TextBlock>(root).Where(t => t.IsEffectivelyVisible)
+        .Select(t => t.Inlines is { Count: > 0 } il ? string.Concat(il.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)) : t.Text ?? "").ToList();
 
     public static IEnumerable<T> All<T>(Visual root) where T : Visual => root.GetVisualDescendants().OfType<T>();
 
@@ -37,6 +55,7 @@ static class Ui
     /// <summary>Gerçek fare tıklaması, düğmenin ortasına: devre dışı ya da örtülü düğme tıklanmaz.</summary>
     public static void Click(Control c)
     {
+        c.BringIntoView();
         Dispatcher.UIThread.RunJobs();
         var top = (Window)TopLevel.GetTopLevel(c)!;
         var p = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), top)!.Value;
