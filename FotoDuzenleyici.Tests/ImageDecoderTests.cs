@@ -87,7 +87,7 @@ public class ImageDecoderTests : IDisposable
 
     /// <summary>
     /// Resim verisi olmayan JPEG (yalnız EXIF): çökmeden null döner, aynı anda birkaç iş parçacığında da
-    /// (küçük resim yükleyicisi ve görüntüleyici birlikte). Windows'ta SkiaSharp bu dosyada süreci çökertiyordu.
+    /// (küçük resim yükleyicisi ve görüntüleyici birlikte). Windows'ta SkiaSharp 4.158 bu dosyada süreci çökertiyordu (0xC0000005); 3.119 çökmez.
     /// </summary>
     [Fact]
     public void Decode_ExifOnlyJpeg_ParallelReturnsNull()

@@ -6,7 +6,7 @@
 
 **Architecture:** WPF görüntü tipleri (`ImageSource`, `BitmapSource`) Core'dan çıkar. Yerine platformdan bağımsız `DecodedImage` (BGRA baytları) gelir; WPF bunu bir dönüştürücüyle gösterir. Çözme `ImageDecoder`'da toplanır: JPEG / PNG / WebP / GIF / BMP için SkiaSharp, HEIC / HEIF / TIFF ve bütün RAW biçimleri için Magick.NET (libheif, libtiff, LibRaw). Windows'a özel parçalar (Geri Dönüşüm Kutusu, kabuk küçük resmi) `[SupportedOSPlatform("windows")]` ile Core'da kalır; macOS Çöp Sepeti eklenir. Yollar ve "aynı disk" denetimi iki sistemde doğru çalışacak hale gelir.
 
-**Tech Stack:** .NET 10, SkiaSharp 4.158.0 (+ `SkiaSharp.NativeAssets.macOS`), Magick.NET-Q8-AnyCPU 15.1.1, xUnit 2.5.3, WPF (yalnız App).
+**Tech Stack:** .NET 10, SkiaSharp 3.119.4 (Avalonia ile aynı; 4.158 Windows'ta bozuk JPEG'de çöküyordu) (+ `SkiaSharp.NativeAssets.macOS`), Magick.NET-Q8-AnyCPU 15.1.1, xUnit 2.5.3, WPF (yalnız App).
 
 **Spec:** `docs/superpowers/specs/2026-12-01-windows-mac-design.md` (Aşama 1; Aşama 0 planı: `2026-12-01-windows-mac-0-net10.md`)
 
