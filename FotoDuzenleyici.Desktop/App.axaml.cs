@@ -29,6 +29,7 @@ public partial class App : Application
             };
             var vm = new ShellViewModel(AvaloniaServices.Create(), StartArgs.Folder(d.Args ?? [], Directory.Exists));
             d.MainWindow = new ShellWindow(vm);
+            _ = Video.VlcRuntime.LoadAsync(); // ilk video açılana kadar hazır olsun
         }
         base.OnFrameworkInitializationCompleted();
     }

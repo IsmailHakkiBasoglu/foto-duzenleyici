@@ -73,6 +73,61 @@ public class VideoTests : IDisposable
         w.Close();
     }
 
+    /// <summary>
+    /// VLC'nin ilk yüklenmesi Mac'te 40 sn sürebilir (sistem her kitaplığı denetler): arayüz beklemez, video hazır olunca
+    /// açılır; beklerken basılan oynat geçerli kalır.
+    /// </summary>
+    [AvaloniaFact]
+    public void VideoPlayer_SlowRuntime_DoesNotBlockUi()
+    {
+        var player = new VideoPlayer { Runtime = async () => { await Task.Delay(2000).ConfigureAwait(false); return await VlcRuntime.LoadAsync().ConfigureAwait(false); } };
+        var w = Ui.Show(new Window { Width = 400, Height = 300, Content = new Panel { Children = { player.Surface, player } } });
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        player.Load(Sample);
+        Assert.True(sw.ElapsedMilliseconds < 1000, $"arayüz {sw.ElapsedMilliseconds} ms bekledi");
+        Assert.True(player.IsPreparing);
+        player.TogglePlay();
+        Assert.True(player.IsPlaying);
+        Ui.WaitUntil(() => player.FrameCount > 1, 60);
+        Assert.False(player.IsPreparing);
+        player.Stop();
+        w.Close();
+    }
+
+    /// <summary>VLC yüklenirken başka dosyaya geçilirse bekleyen video sonradan açılmaz.</summary>
+    [AvaloniaFact]
+    public void VideoPlayer_StoppedWhilePreparing_DoesNotStart()
+    {
+        var gate = new TaskCompletionSource<LibVLCSharp.Shared.LibVLC?>();
+        var player = new VideoPlayer { Runtime = () => gate.Task };
+        bool failed = false, prepared = false;
+        player.Failed += () => failed = true;
+        player.Prepared += () => prepared = true;
+        player.Load(Sample);
+        player.Stop();
+        Assert.False(player.IsPreparing);
+        gate.SetResult(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.False(failed || prepared);
+        Assert.False(player.Surface.IsVisible);
+    }
+
+    /// <summary>Beklerken görüntüleyicide nedeni yazar; hazır olunca kalkar.</summary>
+    [AvaloniaFact]
+    public void Video_Preparing_ShowsMessage()
+    {
+        var gate = new TaskCompletionSource<LibVLCSharp.Shared.LibVLC?>();
+        var path = Path.Combine(_root, "kisa.mp4");
+        File.Copy(Sample, path);
+        var vm = Viewer(path);
+        var w = Ui.Show(new Window { Width = 900, Height = 600, Content = new ViewerView { VideoRuntime = () => gate.Task, DataContext = vm } });
+        Assert.Contains(ViewerView.VideoPreparingText, Ui.Texts(w));
+        gate.SetResult(null); // yüklenemedi
+        Ui.WaitUntil(() => vm.VideoFailed);
+        Assert.DoesNotContain(ViewerView.VideoPreparingText, Ui.Texts(w));
+        w.Close();
+    }
+
     ViewerViewModel Viewer(string path)
     {
         var f = new MediaFile

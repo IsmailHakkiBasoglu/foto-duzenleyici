@@ -69,6 +69,11 @@ public partial class ViewerView : UserControl
         Stage.SizeChanged += Stage_SizeChanged;
     }
 
+    public const string VideoPreparingText = "Video oynatıcı hazırlanıyor… (ilk seferde bir dakika sürebilir)";
+
+    /// <summary>VLC'yi veren iş; testler geciktirir.</summary>
+    public Func<Task<LibVLCSharp.Shared.LibVLC?>> VideoRuntime { get; set; } = Desktop.Video.VlcRuntime.LoadAsync;
+
     VideoPlayer? _player;
 
     /// <summary>İlk videoda kurulur: ağaçta boş bir oynatıcı durmasın.</summary>
@@ -77,7 +82,8 @@ public partial class ViewerView : UserControl
         get
         {
             if (_player is not null) return _player;
-            _player = new VideoPlayer();
+            _player = new VideoPlayer { Runtime = VideoRuntime };
+            _player.Prepared += () => BigMissing.IsVisible = false;
             _player.Failed += () => { if (_vm is not null) _vm.VideoFailed = true; };
             VideoHost.Content = _player.Surface;
             VideoBarHost.Content = _player;
@@ -160,8 +166,9 @@ public partial class ViewerView : UserControl
         if (c.IsVideo)
         {
             Big.Source = null;
-            BigMissing.IsVisible = false;
             Video.Load(file.Path);
+            BigMissing.Text = VideoPreparingText;
+            BigMissing.IsVisible = Video.IsPreparing;
             return;
         }
         _player?.Stop();

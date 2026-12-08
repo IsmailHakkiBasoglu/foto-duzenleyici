@@ -13,6 +13,15 @@ public static class VlcRuntime
     public static LibVLC? Lib => State.Value.Lib;
     public static string? Error => State.Value.Error;
 
+    static readonly Lazy<Task<LibVLC?>> Loading = new(() =>
+        Task.Factory.StartNew(() => Lib, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+
+    /// <summary>
+    /// Arka planda kurar; arayüz bunu bekler, <see cref="Lib"/>'i değil. macOS yüzlerce VLC kitaplığını ilk yüklemede tek tek
+    /// denetler (40 sn kadar; sonrakiler yarım saniye).
+    /// </summary>
+    public static Task<LibVLC?> LoadAsync() => Loading.Value;
+
     static (LibVLC?, string?) Create()
     {
         try
