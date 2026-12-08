@@ -105,9 +105,20 @@ Requires the .NET 10 SDK. `dotnet test` runs on Windows and macOS. The new user 
 dotnet run --project FotoDuzenleyici.Desktop
 ```
 
-There is no installer (`.app`) on the Mac yet; the version the Windows installer ships is still the WPF interface. This
+The version the Windows installer ships is still the WPF interface. This
 changes in stage 4 (distribution), see [YOL_HARITASI.md](YOL_HARITASI.md). Video plays through LibVLC; its libraries come
 from a NuGet package.
+
+**The Mac app** (Apple Silicon, macOS 14 or later) is built on your own Mac; there is no ready-made Mac download:
+
+```bash
+./publish.sh         # dist/mac/Foto Düzenleyici.app and dist/mac/fotoduzenle (command line)
+```
+
+Drag `Foto Düzenleyici.app` to the **Applications** folder in Finder. Repeat the same steps for a new version; settings
+are kept. macOS asks for permission on first access to Desktop / Documents / Downloads and external disks, and may ask
+again after a rebuild. To call the command-line tool from anywhere, copy `fotoduzenle` to a folder on your PATH (e.g.
+`/usr/local/bin`).
 
 **Samples from your own cameras:** put one file from each camera and phone (RAW, HEIC, JPG …) into `testdata/formats/`
 (ignored by git). The tests check that each one decodes, and that a file whose name contains `dikey` ("portrait",

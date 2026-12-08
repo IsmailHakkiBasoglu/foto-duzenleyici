@@ -7,10 +7,11 @@ namespace FotoDuzenleyici.Desktop;
 public static class Program
 {
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
+        if (args is ["--vlc-onbellek"]) return Video.VlcRuntime.WritePluginCache() ? 0 : 1; // publish.sh, pencere açılmaz
         RunningMarker.Hold();
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UsePlatformDetect().WithAppFonts().LogToTrace();

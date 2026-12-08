@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Foto Düzenleyici</string>
+    <key>CFBundleDisplayName</key><string>Foto Düzenleyici</string>
+    <key>CFBundleIdentifier</key><string>io.github.ismailhakkibasoglu.fotoduzenleyici</string>
+    <key>CFBundleExecutable</key><string>FotoDuzenleyici.Desktop</string>
+    <key>CFBundleIconFile</key><string>app</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <!-- Sürümü publish.sh yazar (FotoDuzenleyici.Desktop.csproj). -->
+    <key>CFBundleShortVersionString</key><string>0.0.0</string>
+    <key>CFBundleVersion</key><string>0.0.0</string>
+    <!-- Sistem pencereleri (klasör seçme) Türkçe çıksın. -->
+    <key>CFBundleDevelopmentRegion</key><string>tr</string>
+    <key>CFBundleAllowMixedLocalizations</key><true/>
+    <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <!-- macOS bu klasörlere ilk erişimde sorar; pencerede bu neden yazar. -->
+    <key>NSDesktopFolderUsageDescription</key><string>Seçtiğin klasördeki fotoğraf ve videoları göstermek ve düzenlemek için.</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>Seçtiğin klasördeki fotoğraf ve videoları göstermek ve düzenlemek için.</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>Seçtiğin klasördeki fotoğraf ve videoları göstermek ve düzenlemek için.</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>Harici diskteki fotoğraf ve videoları göstermek ve düzenlemek için.</string>
+    <key>NSNetworkVolumesUsageDescription</key><string>Ağ diskindeki fotoğraf ve videoları göstermek ve düzenlemek için.</string>
+</dict>
+</plist>

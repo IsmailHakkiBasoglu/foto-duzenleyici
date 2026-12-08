@@ -7,7 +7,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ## [Yayınlanmamış]
 
 ### Eklendi
-- **Yeni arayüz (Avalonia), Mac'te de çalışır; henüz kurulum yok.** Ana ekran, Düzenle, inceleme bölümleri
+- **Mac uygulaması:** `./publish.sh` Apple Silicon Mac'te `Foto Düzenleyici.app`'i ve `fotoduzenle` komut satırı aracını
+  derler; uygulama Uygulamalar klasörüne sürüklenir. VLC'nin eklenti listesi pakette hazır gelir: ilk video beklemeden
+  açılır.
+- **Yeni arayüz (Avalonia), Mac'te de çalışır.** Ana ekran, Düzenle, inceleme bölümleri
   (Yinelenenler, Benzerler + karşılaştırma penceresi, Kusurlu, Hatalar), Temizle, Yedekle, zaman çizelgesi (sürekli
   galeri, zaman çubuğu, tablo), ay görünümü (Izgara / Takvim, Ayıkla, Gözden geçir) ve görüntüleyici iki sistemde
   aynı. Video oynatma ve video küçük resimleri LibVLC ile. Mac'te kısayollar sistemin: ⌫ işaretler, ⌃⌘F tam ekran,
