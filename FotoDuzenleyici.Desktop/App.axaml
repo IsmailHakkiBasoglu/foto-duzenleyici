@@ -3,6 +3,7 @@
              xmlns:vm="using:FotoDuzenleyici.ViewModels"
              xmlns:s="using:FotoDuzenleyici.Desktop.Shell"
              x:Class="FotoDuzenleyici.Desktop.App"
+             Name="Foto Düzenleyici"
              RequestedThemeVariant="Default">
     <!-- Kabuktaki sayfa: CurrentPage'in türüne göre görünüm (WPF ShellWindow DataTemplate'leri) -->
     <Application.DataTemplates>

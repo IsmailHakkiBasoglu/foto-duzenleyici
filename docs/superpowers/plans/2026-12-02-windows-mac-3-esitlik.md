@@ -31,7 +31,7 @@ olanı yazılamayan disk denemesi için).
 | 15 | Zaman çubuğu: sürükle / tıkla, "Ekim 2026" balonu, yıl etiketleri | ⬜ | ⬜ |
 | 16 | Galeri ↔ Tablo seçimi hatırlanır; sayılar aynı | ⬜ | ⬜ |
 | 17 | Serileri topla: "×12" rozeti; kapalıyken sarı işaret | ⬜ | ⬜ |
-| 18 | Video küçük resimleri görünür (LibVLC) | ⬜ | ⬜ |
+| 18 | Video küçük resimleri görünür (LibVLC) | ⬜ | ✅ |
 | **Ay görünümü** ||||
 | 19 | Ayıkla ▶ ile aya gir; Izgara / Takvim; takvimde güne tıkla → ızgarada o gün | ⬜ | ⬜ |
 | 20 | Seçili karoda Delete (Mac: ⌫) işaretler; Enter Ayıkla'yı açar; Esc zaman çizelgesine döner | ⬜ | ⬜ |
@@ -48,10 +48,10 @@ olanı yazılamayan disk denemesi için).
 | 30 | Tam ekran: F11 (Mac: ⌃⌘F) ya da ⛶; Esc önce tam ekrandan çıkar | ⬜ | ⬜ |
 | 31 | Galeriden açıldıysa kapatınca Gözden geçir; Esc ile geri dön | ⬜ | ⬜ |
 | **Video** ||||
-| 32 | İlk kare görünür, kendiliğinden oynamaz; Space / ▶ oynat-duraklat; sarma çubuğu, süre, ses, sessiz | ⬜ | ⬜ |
-| 33 | Sona gelince başa döner, yeniden oynatılabilir | ⬜ | ⬜ |
+| 32 | İlk kare görünür, kendiliğinden oynamaz; Space / ▶ oynat-duraklat; sarma çubuğu, süre, ses, sessiz | ⬜ | ✅ |
+| 33 | Sona gelince başa döner, yeniden oynatılabilir | ⬜ | ✅ |
 | 34 | Oynatılamayan dosya: "Bu video burada oynatılamıyor" + Varsayılan uygulamayla aç | ⬜ | ⬜ |
-| 35 | Videodan sonraki fotoğrafa geçince ses / oynatma durur, dosya bırakılır (silinebilir) | ⬜ | ⬜ |
+| 35 | Videodan sonraki fotoğrafa geçince ses / oynatma durur, dosya bırakılır (silinebilir) | ⬜ | ✅ |
 | **Diskler ve iki makine** ||||
 | 36 | Yazılamayan disk (Mac'te NTFS): Düzenle, Temizle, Ayıkla, döndürme başlamadan "Bu diske bu bilgisayardan yazılamıyor"; döndür düğmesinin ipucu da bunu söyler | — | ⬜ |
 | 37 | Harici diskte bir makinede Düzenle → öbür makinede Geri Al (gerekirse "Bu klasör bu bilgisayarda nerede?") | ⬜ | ⬜ |
@@ -61,5 +61,7 @@ olanı yazılamayan disk denemesi için).
 | 40 | Türkçe karakterler (ç ğ ı İ ö ş ü) her ekranda doğru | ⬜ | ⬜ |
 
 Notlar:
+- Mac'te `./publish.sh` ile derlenen `Foto Düzenleyici.app` de denenebilir.
+- 34 elle denenmedi; otomatik testi var (`Video_Unplayable_ShowsOpenDefault`).
 - Windows'ta kurulumla gelen sürüm şimdilik WPF; bu liste `FotoDuzenleyici.Desktop` (Avalonia) içindir.
 - Mac'te sistem sözcükleri: Çöp Sepeti, Finder; kısayollar: ⌫ (Delete yerine de), ⌃⌘F (F11 yerine de), ⌘ (Ctrl yerine).

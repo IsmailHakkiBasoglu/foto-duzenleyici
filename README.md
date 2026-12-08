@@ -101,8 +101,19 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 dotnet run --project FotoDuzenleyici.Desktop
 ```
 
-Mac'te henüz kurulum (`.app`) yok; Windows'ta kurulumla gelen sürüm şimdilik WPF arayüzüdür. Bu, Aşama 4'te (dağıtım)
-değişir; bkz. [YOL_HARITASI.md](YOL_HARITASI.md). Video, LibVLC ile oynatılır; kitaplıkları NuGet paketiyle gelir.
+Windows'ta kurulumla gelen sürüm şimdilik WPF arayüzüdür. Bu, Aşama 4'te (dağıtım) değişir; bkz.
+[YOL_HARITASI.md](YOL_HARITASI.md). Video, LibVLC ile oynatılır; kitaplıkları NuGet paketiyle gelir.
+
+**Mac uygulaması** (Apple Silicon, macOS 14 ve üstü) kendi Mac'inde derlenir; hazır indirilen bir Mac paketi yok:
+
+```bash
+./publish.sh         # dist/mac/Foto Düzenleyici.app ve dist/mac/fotoduzenle (komut satırı)
+```
+
+`Foto Düzenleyici.app`'i Finder'da **Uygulamalar** klasörüne sürükle. Yeni sürümde aynı adımları yinele; ayarlar kalır.
+macOS, Masaüstü / Belgeler / İndirilenler ve harici disklere ilk erişimde izin sorar; yeniden derlenen uygulamada bir daha
+sorabilir. Komut satırı aracını her yerden çağırmak için `fotoduzenle`'yi PATH'teki bir klasöre kopyala
+(ör. `/usr/local/bin`).
 
 **Kendi makinelerinden örnek dosyalar:** `testdata/formats/` klasörüne (git'e girmez) her fotoğraf makinesinden ve
 telefondan birer dosya koy (RAW, HEIC, JPG …). Testler her birinin açıldığını denetler. Adında `dikey` geçen dosyanın

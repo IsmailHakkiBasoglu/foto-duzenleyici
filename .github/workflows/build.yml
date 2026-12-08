@@ -21,7 +21,8 @@ jobs:
       - name: Test
         run: dotnet test FotoDuzenleyici.sln -c Release
 
-  # Mac'te derleme ve çekirdek testleri (WPF uygulaması Mac'te çalışmaz, yalnız derlenir). Mac paketi yayınlanmaz.
+  # Mac'te derleme ve çekirdek testleri (WPF uygulaması Mac'te çalışmaz, yalnız derlenir). Mac paketi derlenip
+  # açılır ama yayınlanmaz (imzasız .app indirilince karantinaya takılır).
   mac:
     name: Mac'te derleme ve test
     runs-on: macos-latest
@@ -32,6 +33,15 @@ jobs:
           global-json-file: global.json
       - name: Test
         run: dotnet test FotoDuzenleyici.sln -c Release
+      - name: Paketi derle
+        run: ./publish.sh
+      - name: Paketi aç
+        run: |
+          "dist/mac/Foto Düzenleyici.app/Contents/MacOS/FotoDuzenleyici.Desktop" &
+          pid=$!
+          sleep 15
+          kill -0 $pid   # açılışta çöktüyse başarısız
+          kill $pid
 
   # Setup.exe'yi derler, bu makinede sessizce kurup denetler, kaldırır; Setup.exe'yi yapıt olarak ekler.
   kurulum:

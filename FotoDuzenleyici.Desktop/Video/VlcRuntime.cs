@@ -22,6 +22,30 @@ public static class VlcRuntime
     /// </summary>
     public static Task<LibVLC?> LoadAsync() => Loading.Value;
 
+    /// <summary>
+    /// Paketlemede bir kez: VLC'nin eklenti listesini (plugins.dat) yazar. Liste varken VLC bütün eklentileri değil, yalnız
+    /// gerekenleri yükler.
+    /// </summary>
+    public static bool WritePluginCache()
+    {
+        var start = DateTime.UtcNow.AddSeconds(-2);
+        try
+        {
+            LibVLCSharp.Shared.Core.Initialize();
+            using var lib = new LibVLC("--quiet", "--reset-plugins-cache");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return false;
+        }
+        var dir = Path.Combine(AppContext.BaseDirectory, "libvlc");
+        var cache = Directory.Exists(dir) ? Directory.GetFiles(dir, "plugins.dat", SearchOption.AllDirectories) : [];
+        if (cache.Any(c => File.GetLastWriteTimeUtc(c) >= start)) return true;
+        Console.Error.WriteLine($"plugins.dat yazılmadı: {dir}");
+        return false;
+    }
+
     static (LibVLC?, string?) Create()
     {
         try
