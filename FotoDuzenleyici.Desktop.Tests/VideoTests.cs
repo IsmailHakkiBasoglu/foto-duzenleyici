@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -172,20 +171,5 @@ public class VideoTests : IDisposable
         Assert.False(player.IsPlaying);
         Assert.False(vm.VideoFailed);
         w.Close();
-    }
-
-    /// <summary>Tek dosyalı Windows paketinde LibVLCSharp kendi yerini bulamaz: klasör uygulamanın yanından verilir.</summary>
-    [Fact]
-    public void VlcDirectory_FoundNextToApp_OnlyWhenPresent()
-    {
-        var dir = Directory.CreateTempSubdirectory("fd-vlc-").FullName;
-        try
-        {
-            Assert.Null(VlcRuntime.WindowsDirectory(dir, Architecture.X64));
-            var vlc = Directory.CreateDirectory(Path.Combine(dir, "libvlc", "win-x64")).FullName;
-            Assert.Equal(vlc, VlcRuntime.WindowsDirectory(dir, Architecture.X64));
-            Assert.Null(VlcRuntime.WindowsDirectory(dir, Architecture.Arm64));
-        }
-        finally { Directory.Delete(dir, true); }
     }
 }

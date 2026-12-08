@@ -10,6 +10,7 @@ function Publish-App($dir, $what, [string[]]$extra = @()) {
     dotnet publish FotoDuzenleyici.Desktop -c Release -o $dir -r win-x64 --self-contained true -p:DebugType=none @extra; Check $what
     Rename-Item (Join-Path $dir 'FotoDuzenleyici.Desktop.exe') 'FotoDuzenleyici.exe'
     Get-ChildItem $dir -Filter *.pdb | Remove-Item
+    if (-not (Test-Path (Join-Path $dir 'libvlc\win-x64\libvlc.dll'))) { throw 'libvlc.dll yayın klasöründe yok' }
     Get-ChildItem (Join-Path $dir 'libvlc') -Filter *.lib -Recurse | Remove-Item
 }
 

@@ -30,7 +30,10 @@ echo "VLC eklenti önbelleği hazırlanıyor (bir iki dakika sürebilir)…"
 "$bin/FotoDuzenleyici.Desktop" --vlc-onbellek
 
 # 3) İmza: önce içerideki dosyalar, sonra paket.
-find "$bin" -type f ! -name FotoDuzenleyici.Desktop -print0 | xargs -0 codesign --force --sign - 2>/dev/null
+if ! log=$(find "$bin" -type f ! -name FotoDuzenleyici.Desktop -print0 | xargs -0 codesign --force --sign - 2>&1); then
+    echo "İmzalanamadı:"; grep -v "replacing existing signature" <<< "$log" || true
+    exit 1
+fi
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 

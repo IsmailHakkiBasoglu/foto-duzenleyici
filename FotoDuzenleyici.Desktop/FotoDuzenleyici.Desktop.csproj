@@ -42,6 +42,13 @@
     <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
   </PropertyGroup>
 
+  <!-- Tek dosyalı yayında (zip) VLC exe'ye gömülmez: kitaplıklarını ve eklentilerini libvlc klasöründe arar. -->
+  <Target Name="KeepVlcOutsideSingleFile" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').StartsWith('libvlc'))" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <AvaloniaResource Include="..\FotoDuzenleyici.App\app.ico" Link="Assets\app.ico" />
   </ItemGroup>
