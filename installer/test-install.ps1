@@ -42,6 +42,12 @@ Write-Host "Kuruldu: $app"
 foreach ($f in 'FotoDuzenleyici.exe', 'fotoduzenle.exe', 'README.md', 'LICENSE', 'unins000.exe') {
     if (-not (Test-Path (Join-Path $app $f))) { Fail "$f yok" }
 }
+# VLC kurulan yerde yüklendi ve eklenti listesini yazdı mı (kurulumun son adımı).
+if (-not (Test-Path (Join-Path $app 'libvlc\win-x64\plugins\plugins.dat'))) { Fail 'VLC eklenti listesi yazılmadı' }
+# Eski WPF arayüzünün dosyaları (0.7.0 ve öncesi) üzerine kurulumda temizlenmeli.
+foreach ($f in 'FotoDuzenleyici.dll', 'PresentationFramework.dll', 'Wpf.Ui.dll', 'wpfgfx_cor3.dll', 'System.Windows.Forms.dll', 'tr') {
+    if (Test-Path (Join-Path $app $f)) { Fail "eski sürümden kaldı: $f" }
+}
 if ((Get-ItemProperty $uninstallKey).DisplayVersion -notmatch '^\d+\.\d+\.\d+') { Fail 'DisplayVersion yok' }
 
 foreach ($k in $menuKeys) {
@@ -78,6 +84,7 @@ Start-Sleep 2
 
 if (Test-Path $uninstallKey) { Fail 'kaldırma kaydı silinmedi' }
 if (Test-Path (Join-Path $app 'FotoDuzenleyici.exe')) { Fail 'uygulama dosyası kaldı' }
+if (Test-Path (Join-Path $app 'libvlc')) { Fail 'libvlc klasörü kaldı' }
 foreach ($k in $menuKeys) { if (Test-Path $k) { Fail "sağ tık kaydı kaldı: $k" } }
 if (@((UserPath) -split ';' | Where-Object { $_.TrimEnd('\') -ieq $app }).Count) { Fail 'PATH girdisi kaldı' }
 if (Get-ChildItem $desktop -Filter 'Foto*.lnk') { Fail 'masaüstü kısayolu kaldı' }

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using LibVLCSharp.Shared;
 
 namespace FotoDuzenleyici.Desktop.Video;
@@ -23,7 +24,7 @@ public static class VlcRuntime
     public static Task<LibVLC?> LoadAsync() => Loading.Value;
 
     /// <summary>
-    /// Paketlemede bir kez: VLC'nin eklenti listesini (plugins.dat) yazar. Liste varken VLC bütün eklentileri değil, yalnız
+    /// Mac'te paketlemede, Windows'ta kurulumda bir kez: VLC'nin eklenti listesini (plugins.dat) yazar. Liste varken VLC bütün eklentileri değil, yalnız
     /// gerekenleri yükler.
     /// </summary>
     public static bool WritePluginCache()
@@ -31,7 +32,7 @@ public static class VlcRuntime
         var start = DateTime.UtcNow.AddSeconds(-2);
         try
         {
-            LibVLCSharp.Shared.Core.Initialize();
+            Initialize();
             using var lib = new LibVLC("--quiet", "--reset-plugins-cache");
         }
         catch (Exception ex)
@@ -46,11 +47,23 @@ public static class VlcRuntime
         return false;
     }
 
+    /// <summary>
+    /// Windows'ta VLC'nin klasörü uygulamanın yanından verilir: tek dosyalı pakette (zip) LibVLCSharp kendi yerini bulamaz.
+    /// </summary>
+    static void Initialize() => LibVLCSharp.Shared.Core.Initialize(
+        OperatingSystem.IsWindows() ? WindowsDirectory(AppContext.BaseDirectory, RuntimeInformation.ProcessArchitecture) : null);
+
+    internal static string? WindowsDirectory(string appDir, Architecture arch)
+    {
+        var dir = Path.Combine(appDir, "libvlc", "win-" + arch.ToString().ToLowerInvariant());
+        return Directory.Exists(dir) ? dir : null;
+    }
+
     static (LibVLC?, string?) Create()
     {
         try
         {
-            LibVLCSharp.Shared.Core.Initialize();
+            Initialize();
             return (new LibVLC("--quiet", "--no-video-title-show", "--no-osd", "--no-stats"), null);
         }
         catch (Exception ex)

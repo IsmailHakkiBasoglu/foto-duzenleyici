@@ -9,7 +9,7 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        if (args is ["--vlc-onbellek"]) return Video.VlcRuntime.WritePluginCache() ? 0 : 1; // publish.sh, pencere açılmaz
+        if (args is ["--vlc-onbellek"]) return Video.VlcRuntime.WritePluginCache() ? 0 : 1; // publish.sh ve Setup.exe çağırır, pencere açılmaz
         RunningMarker.Hold();
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }

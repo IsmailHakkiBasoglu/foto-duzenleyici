@@ -2,7 +2,7 @@
 
 [Türkçe](README.md) · **English**
 
-A Windows desktop app that gathers photos and videos from scattered folders into `Year-Month` folders by
+A Windows and macOS desktop app that gathers photos and videos from scattered folders into `Year-Month` folders by
 **capture date** (EXIF / video metadata) and finds files with identical content.
 
 > The app's interface is currently in **Turkish** only. The installer offers Turkish and English.
@@ -18,7 +18,7 @@ _Tekrarlar\       (exact duplicates)
 
 ## Installation
 
-Download one of the two packages from the [Releases](../../releases) page. You don't need .NET or anything else.
+**Windows:** download one of the two packages from the [Releases](../../releases) page. You don't need .NET or anything else.
 
 - **`FotoDuzenleyici-Setup-x.y.z.exe`** (recommended): double-click it. First you choose *just for me* (no
   admin rights needed) or *for all users*. Optional: a desktop shortcut, **Open with Foto Düzenleyici** in the
@@ -28,6 +28,9 @@ Download one of the two packages from the [Releases](../../releases) page. You d
   one; your settings are kept. When uninstalling you are asked whether to delete the settings too (default:
   keep). Installing or uninstalling never touches your photos or the journals in your archive.
 - **`FotoDuzenleyici-win-x64.zip`** (portable): extract it to a folder and double-click `FotoDuzenleyici.exe`.
+  The `libvlc` folder next to it is needed for video playback; if you move the exe, move the folder too.
+
+**Mac:** the app is built on your own Mac, see [Building from source](#building-from-source).
 
 The app never connects to the internet, not even to check for updates.
 
@@ -74,9 +77,6 @@ from there with "Restore"). Files the bin can't take (USB stick, SD card, networ
 bin) are not deleted; they are moved to `_Ayiklananlar\Ayikla` and can be undone with Undo. Back on the
 timeline, that month's count updates without recounting. "Open in Explorer" is in the ⋯ menu.
 
-The old window is available as **Classic view** in the ⚙ menu at the top right. To open it directly:
-`FotoDuzenleyici.exe --klasik`.
-
 ## Safety
 
 - Organize, Clean and Triage **never change** file contents: EXIF/GPS/video metadata stays as it is.
@@ -99,15 +99,13 @@ The old window is available as **Classic view** in the ⚙ menu at the top right
 
 ## Building from source
 
-Requires the .NET 10 SDK. `dotnet test` runs on Windows and macOS. The new user interface (Avalonia) opens on both:
+Requires the .NET 10 SDK. `dotnet test` runs on Windows and macOS. To start the app on either system:
 
 ```bash
 dotnet run --project FotoDuzenleyici.Desktop
 ```
 
-The version the Windows installer ships is still the WPF interface. This
-changes in stage 4 (distribution), see [YOL_HARITASI.md](YOL_HARITASI.md). Video plays through LibVLC; its libraries come
-from a NuGet package.
+Video plays through LibVLC; its libraries come from a NuGet package.
 
 **The Mac app** (Apple Silicon, macOS 14 or later) is built on your own Mac; there is no ready-made Mac download:
 
@@ -137,7 +135,8 @@ uninstalls the installed Foto Düzenleyici).
 
 - `FotoDuzenleyici.Core` – scanning, date reading, duplicate finding, planning, safe applying
 - `FotoDuzenleyici.ViewModels` – screen logic (no WPF, tested): home screen and Organize flow
-- `FotoDuzenleyici.App` – WPF interface: new shell (WPF-UI) and Classic view
+- `FotoDuzenleyici.Desktop` – user interface (Avalonia), Windows and macOS
+- `FotoDuzenleyici.App` – the old WPF interface; no longer packaged, to be removed once the new one has been tried on both systems
 - `FotoDuzenleyici.Cli` – command-line tool (`fotoduzenle.exe`); touches no files unless `--apply` is given, undoes with `--undo <journal>`
 - `FotoDuzenleyici.Tests` – unit tests
 
@@ -150,5 +149,7 @@ Metadata reading: [MetadataExtractor](https://github.com/drewnoakes/metadata-ext
 Image decoding: [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT); [libheif](https://github.com/strukturag/libheif)
 (LGPL-3.0) and [LibRaw](https://www.libraw.org/) (LGPL-2.1 / CDDL-1.0) inside [Magick.NET](https://github.com/dlemstra/Magick.NET) /
 ImageMagick (Apache-2.0).
+User interface: [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT). Video: [LibVLC](https://www.videolan.org/vlc/libvlc.html)
+and [LibVLCSharp](https://github.com/videolan/libvlcsharp) (LGPL-2.1).
 
 This project was developed with the help of Claude (Anthropic).

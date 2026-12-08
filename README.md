@@ -3,7 +3,7 @@
 **Türkçe** · [English](README.en.md)
 
 Dağınık klasörlerdeki fotoğraf ve videoları **çekim tarihine** (EXIF / video metadata) göre
-`Yıl-Ay` klasörlerine toplayan, aynı içerikli kopyaları bulan Windows masaüstü uygulaması.
+`Yıl-Ay` klasörlerine toplayan, aynı içerikli kopyaları bulan Windows ve macOS masaüstü uygulaması.
 
 ```
 2026-01\
@@ -16,7 +16,7 @@ _Tekrarlar\       (birebir aynı içerikli kopyalar)
 
 ## Kurulum
 
-[Releases](../../releases) sayfasından iki biçimden birini indir. .NET veya başka bir şey kurmana gerek yok.
+**Windows:** [Releases](../../releases) sayfasından iki biçimden birini indir. .NET veya başka bir şey kurmana gerek yok.
 
 - **`FotoDuzenleyici-Setup-x.y.z.exe`** (önerilen): çift tıkla. Başta *yalnız benim için* (yönetici izni
   istemez) ya da *tüm kullanıcılar için* seçilir. İsteğe bağlı: masaüstü kısayolu, klasör ve sürücü
@@ -25,7 +25,10 @@ _Tekrarlar\       (birebir aynı içerikli kopyalar)
   aracını (`fotoduzenle`) PATH'e ekleme. Yeni sürüm için yeni Setup.exe'yi eskisinin üzerine kur; ayarlar kalır.
   Kaldırırken ayarların da silinip silinmeyeceği sorulur (varsayılan: kalır). Fotoğraflarına ve arşivdeki
   günlüklere kurulum ya da kaldırma hiçbir durumda dokunmaz.
-- **`FotoDuzenleyici-win-x64.zip`** (taşınabilir): bir klasöre çıkar, `FotoDuzenleyici.exe`'ye çift tıkla.
+- **`FotoDuzenleyici-win-x64.zip`** (taşınabilir): bir klasöre çıkar, `FotoDuzenleyici.exe`'ye çift tıkla. Yanındaki `libvlc`
+  klasörü video oynatmak için gerekir; exe'yi taşırsan onu da taşı.
+
+**Mac:** uygulama kendi Mac'inde derlenir; bkz. [Kaynaktan derleme](#kaynaktan-derleme).
 
 Uygulama güncelleme denetimi de dahil hiçbir şey için internete bağlanmaz.
 
@@ -57,7 +60,7 @@ karoda "×12" gibi görünür.
 Galeride bir karoya çift tıklayınca (ya da Enter) **görüntüleyici** açılır: ← → ile gezinirsin, tekerlekle
 yakınlaştırırsın, F11 tam ekran. **I** bilgi panelini açar: çekim tarihi, makine, objektif, ayarlar, boyut, klasör;
 GPS varsa **Haritada aç** konumu tarayıcıda gösterir. RAW eşi varsa Space JPG ile RAW arasında geçer; seri karesinde
-↑ ↓ serinin içinde gezer. Videolar burada oynar (Windows'un açamadığı biçimde "Varsayılan uygulamayla aç"). **R** /
+↑ ↓ serinin içinde gezer. Videolar burada oynar (oynatılamayan biçimde "Varsayılan uygulamayla aç"). **R** /
 **Shift+R** döndürür, **M** aynalar (yalnız JPEG; aşağıdaki Güvenlik maddesine bak). Delete kareyi "atılsın" diye
 işaretler; kapatınca **Gözden geçir** gelir ve ancak orada onaylarsan Geri Dönüşüm Kutusu'na gider.
 
@@ -69,10 +72,6 @@ JPG atılırsa RAW eşi de onunla gider; istersen **RAW'ı tut** ile RAW yerinde
 (oradan "Geri yükle" ile dönebilirsin). Kutunun alamadığı dosyalar (USB bellek, SD kart, ağ sürücüsü, kutudan
 büyük dosya) silinmez, `_Ayiklananlar\Ayikla` klasörüne taşınır ve Geri Al ile geri alınabilir. Zaman
 çizelgesine dönünce o ayın sayısı yeniden saymadan güncellenir. "Gezgin'de aç" ⋯ menüsünde.
-
-Eski pencere **Klasik görünüm** olarak
-sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
-`FotoDuzenleyici.exe --klasik`.
 
 ## Güvenlik
 
@@ -95,14 +94,13 @@ sağ üstteki ⚙ menüsünde. Eski pencereyi doğrudan açmak için:
 
 ## Kaynaktan derleme
 
-.NET 10 SDK gerekir. `dotnet test` Windows'ta ve Mac'te çalışır. Yeni arayüz (Avalonia) iki sistemde de açılır:
+.NET 10 SDK gerekir. `dotnet test` Windows'ta ve Mac'te çalışır. Uygulama iki sistemde de şöyle açılır:
 
 ```bash
 dotnet run --project FotoDuzenleyici.Desktop
 ```
 
-Windows'ta kurulumla gelen sürüm şimdilik WPF arayüzüdür. Bu, Aşama 4'te (dağıtım) değişir; bkz.
-[YOL_HARITASI.md](YOL_HARITASI.md). Video, LibVLC ile oynatılır; kitaplıkları NuGet paketiyle gelir.
+Video, LibVLC ile oynatılır; kitaplıkları NuGet paketiyle gelir.
 
 **Mac uygulaması** (Apple Silicon, macOS 14 ve üstü) kendi Mac'inde derlenir; hazır indirilen bir Mac paketi yok:
 
@@ -132,7 +130,8 @@ Foto Düzenleyici'yi kaldırır).
 
 - `FotoDuzenleyici.Core` – tarama, tarih okuma, yinelenen bulma, planlama, güvenli uygulama
 - `FotoDuzenleyici.ViewModels` – ekran mantığı (WPF'siz, testli): Ana ekran ve Düzenle akışı
-- `FotoDuzenleyici.App` – WPF arayüzü: yeni kabuk (WPF-UI) ve Klasik görünüm
+- `FotoDuzenleyici.Desktop` – arayüz (Avalonia), Windows ve macOS
+- `FotoDuzenleyici.App` – eski WPF arayüzü; artık paketlenmez, yeni arayüz iki sistemde denenince kaldırılacak
 - `FotoDuzenleyici.Cli` – komut satırı aracı (`fotoduzenle.exe`); `--apply` verilmedikçe hiçbir dosyaya dokunmaz, `--undo <günlük>` ile geri alır
 - `FotoDuzenleyici.Tests` – birim testleri
 
@@ -145,5 +144,7 @@ Metadata okuma: [MetadataExtractor](https://github.com/drewnoakes/metadata-extra
 Görüntü çözme: [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT); [Magick.NET](https://github.com/dlemstra/Magick.NET) /
 ImageMagick (Apache-2.0) içindeki [libheif](https://github.com/strukturag/libheif) (LGPL-3.0) ve
 [LibRaw](https://www.libraw.org/) (LGPL-2.1 / CDDL-1.0).
+Arayüz: [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT). Video: [LibVLC](https://www.videolan.org/vlc/libvlc.html)
+ve [LibVLCSharp](https://github.com/videolan/libvlcsharp) (LGPL-2.1).
 
 Bu proje Claude (Anthropic) yardımıyla geliştirildi.
