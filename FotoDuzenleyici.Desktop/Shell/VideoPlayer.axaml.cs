@@ -38,13 +38,39 @@ public partial class VideoPlayer : UserControl
     /// <summary>Ekrana alınan kare sayısı.</summary>
     public int FrameCount => _shown;
 
+    /// <summary>VLC'yi veren iş; testler geciktirir.</summary>
+    public Func<Task<LibVLC?>> Runtime { get; set; } = VlcRuntime.LoadAsync;
+
+    /// <summary>VLC henüz yükleniyor; bitince video kendiliğinden açılır.</summary>
+    public bool IsPreparing { get; private set; }
+
+    /// <summary>Bekleme bitti (video açılıyor ya da <see cref="Failed"/> gelecek).</summary>
+    public event Action? Prepared;
+
     public event Action? Failed;
 
     public void Load(string path)
     {
         Stop();
-        if (VlcRuntime.Lib is not { } lib) { Failed?.Invoke(); return; }
         int gen = ++_gen;
+        _primed = _wantPlay = _ended = false;
+        ElapsedText.Text = TotalText.Text = "0:00";
+        SetSeek(0);
+        var runtime = Runtime();
+        if (runtime.IsCompleted) { Open(runtime, path, gen); return; }
+        IsPreparing = true;
+        runtime.ContinueWith(t => Dispatcher.UIThread.Post(() =>
+        {
+            if (gen != _gen) return; // bu arada başka dosyaya geçildi
+            IsPreparing = false;
+            Prepared?.Invoke();
+            Open(t, path, gen);
+        }), TaskScheduler.Default);
+    }
+
+    void Open(Task<LibVLC?> runtime, string path, int gen)
+    {
+        if (!runtime.IsCompletedSuccessfully || runtime.Result is not { } lib) { OnFailed(gen); return; }
         try
         {
             _media = new Media(lib, path, FromType.FromPath);
@@ -64,9 +90,6 @@ public partial class VideoPlayer : UserControl
                     TotalText.Text = Time(TimeSpan.FromMilliseconds(ms));
                 });
             };
-            _primed = _wantPlay = _ended = false;
-            ElapsedText.Text = TotalText.Text = "0:00";
-            SetSeek(0);
             Surface.IsVisible = true;
             _mp.Mute = true; // ilk kare sessiz alınır
             if (!_mp.Play()) OnFailed(gen);
@@ -110,11 +133,11 @@ public partial class VideoPlayer : UserControl
 
     public void TogglePlay()
     {
-        if (_mp is null) return;
+        if (_mp is null && !IsPreparing) return;
         if (IsPlaying)
         {
             _wantPlay = false;
-            if (_primed) _mp.SetPause(true);
+            if (_primed) _mp?.SetPause(true);
             _timer.Stop();
             SetPlaying(false);
             return;
@@ -123,10 +146,10 @@ public partial class VideoPlayer : UserControl
         if (_ended)
         {
             _ended = false;
-            _mp.Stop();
-            _mp.Play();
+            _mp?.Stop();
+            _mp?.Play();
         }
-        else if (_primed) _mp.SetPause(false);
+        else if (_primed) _mp?.SetPause(false);
         _timer.Start();
         SetPlaying(true);
     }
@@ -135,6 +158,7 @@ public partial class VideoPlayer : UserControl
     public void Stop()
     {
         _gen++;
+        IsPreparing = false;
         _timer.Stop();
         SetPlaying(false);
         var (mp, media, frames) = (_mp, _media, _frames);
