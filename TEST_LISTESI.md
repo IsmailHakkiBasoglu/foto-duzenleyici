@@ -268,6 +268,22 @@ Beklenen: ses ve oynatma durur; dosya silinebilir.
 - [ ] Windows
 - [x] Mac
 
+## Kart içe aktarma
+
+### 41. Kart takılınca bant
+Uygulama açıkken makinenin SD kartını tak. Sonra × ile kapat, kartı çıkarıp yeniden tak.
+Beklenen: birkaç saniye içinde üstte "<kart adı> takıldı · İçe aktar"; × kapatır; yeniden takınca yine çıkar.
+USB bellek ya da arşiv diski takınca çıkmaz (kökünde `DCIM` yok).
+- [ ] Windows
+- [ ] Mac
+
+### 42. İçe aktar
+Bantta İçe aktar → Tara → Onay → Uygula. Aynı kartla bir kez daha İçe aktar → Tara.
+Beklenen: kaynak kart, arşiv son kullanılan; onayda "kaynağı çöp kutusuna at" kapalı; dosyalar arşive kopyalanır,
+kart olduğu gibi kalır. İkinci taramada aynı dosyalar arşivde kopya sayılır, yeniden kopyalanmaz.
+- [ ] Windows
+- [ ] Mac
+
 ## Diskler ve iki makine
 
 ### 36. Yazılamayan disk (Mac)

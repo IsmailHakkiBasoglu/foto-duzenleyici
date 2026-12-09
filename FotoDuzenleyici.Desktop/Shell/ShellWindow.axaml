@@ -6,7 +6,7 @@
         Title="Foto Düzenleyici" Width="1180" Height="800" MinWidth="900" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Icon="avares://FotoDuzenleyici.Desktop/Assets/app.ico">
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
         <!-- Sağ üst: akışın dışında kalan işler -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,12,6" Spacing="4">
             <Button Name="HomeButton" Classes="subtle" Command="{Binding GoHomeCommand}">
@@ -47,6 +47,24 @@
             </DockPanel>
         </Border>
 
-        <ContentControl Grid.Row="2" Content="{Binding CurrentPage}" Focusable="False" />
+        <!-- Takılan fotoğraf makinesi kartı: tek tıkla Düzenle (kaynak kart, arşiv son kullanılan) -->
+        <Border Name="CardBanner" Grid.Row="2" Margin="20,0,20,8" Classes="Panel" Padding="12,8"
+                IsVisible="{Binding Card, Converter={StaticResource Has}}">
+            <DockPanel>
+                <Button Name="CardClose" DockPanel.Dock="Right" Classes="subtle" Command="{Binding DismissCardCommand}" ToolTip.Tip="Kapat"
+                        VerticalAlignment="Center">
+                    <PathIcon Data="{StaticResource Dismiss16}" Width="12" Height="12" />
+                </Button>
+                <Button Name="CardImport" DockPanel.Dock="Right" Classes="accent" Content="İçe aktar" Margin="0,0,8,0"
+                        Command="{Binding ImportCardCommand}" VerticalAlignment="Center" />
+                <PathIcon Data="{StaticResource HardDrive20}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+                    <Run Text="{Binding CardText}" FontWeight="SemiBold" />
+                    <Run Text=" · fotoğrafları ve videoları arşive aktarabilirsin" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Row="3" Content="{Binding CurrentPage}" Focusable="False" />
     </Grid>
 </Window>

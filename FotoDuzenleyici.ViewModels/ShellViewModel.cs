@@ -82,19 +82,21 @@ public sealed partial class ShellViewModel : ObservableObject
         CurrentPage = f;
     }
 
-    void StartOrganize(RecentPair? p)
+    void StartOrganize(RecentPair? p) => StartOrganize(p, fromCard: false);
+
+    void StartOrganize(RecentPair? p, bool fromCard)
     {
         _startFolder = null;
         Catalogs.Invalidate();
-        var f = NewOrganize();
+        var f = NewOrganize(fromCard);
         if (p is not null) f.Folders.Load(p);
         CurrentPage = f;
     }
 
     /// <summary>Düzenle akışı; Bitti ekranındaki Yedekle… düğmesi kabuğa bağlı.</summary>
-    OrganizeFlowViewModel NewOrganize()
+    OrganizeFlowViewModel NewOrganize(bool fromCard = false)
     {
-        var f = new OrganizeFlowViewModel(_s, _settings);
+        var f = new OrganizeFlowViewModel(_s, _settings) { FromCard = fromCard };
         f.BackupRequested += StartBackup;
         return f;
     }
@@ -176,6 +178,38 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [RelayCommand]
     void DismissError() => ErrorMessage = null;
+
+    readonly CardWatcher _cards = new();
+
+    /// <summary>Takılı olup henüz sorulan kart; null → bant gizli.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CardText))]
+    private CameraCard? card;
+
+    public string? CardText => Card is { } c ? $"{c.Name} takıldı" : null;
+
+    /// <summary>Pencere kart listesini yokladıkça çağırır.</summary>
+    public void CardsChanged(IReadOnlyList<CameraCard> now)
+    {
+        if (_cards.Update(now)) Card = _cards.Offered;
+    }
+
+    [RelayCommand]
+    void DismissCard()
+    {
+        _cards.Dismiss();
+        Card = null;
+    }
+
+    /// <summary>Kaynağı kartın kökü (videolar DCIM dışında da olabilir), arşivi son kullanılan Düzenle akışı.</summary>
+    [RelayCommand]
+    void ImportCard()
+    {
+        if (Card is not { } c || Locked || !MayLeave()) return;
+        Flow?.FlushReviews();
+        DismissCard();
+        StartOrganize(new RecentPair(new() { c.Root }, _settings.Recent.FirstOrDefault()?.Archive ?? "", DateTime.Now), fromCard: true);
+    }
 
     bool _waitingToClose;
 

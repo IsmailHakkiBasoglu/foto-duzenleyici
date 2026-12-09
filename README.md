@@ -14,6 +14,9 @@ Dağınık klasörlerdeki fotoğraf ve videoları **çekim tarihine** (EXIF / vi
 _Tekrarlar\       (birebir aynı içerikli kopyalar)
 ```
 
+Uygulama açıkken fotoğraf makinesi kartı takılınca pencerenin üstünde **İçe aktar** çıkar: kartı kaynak, son arşivi
+hedef alan bir Düzenle başlar. Arşivde zaten olanlar yeniden kopyalanmaz, karttaki dosyalar yerinde kalır.
+
 ## Kurulum
 
 **Windows:** [Releases](../../releases) sayfasından iki biçimden birini indir. .NET veya başka bir şey kurmana gerek yok.

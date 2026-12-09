@@ -151,12 +151,15 @@ public sealed partial class OrganizeFlowViewModel : ObservableObject, ILongRunni
 
     [ObservableProperty] private ConfirmStepViewModel? confirm;
 
+    /// <summary>Takılan karttan içe aktarma: kaynağı çöp kutusuna atma kapalı başlar (kartı makine biçimlendirir).</summary>
+    public bool FromCard { get; init; }
+
     [RelayCommand]
     void GoToConfirm()
     {
         if (IsBusy || Review is null || Step != FlowStep.Review) return;
         if (!Review.PrepareForConfirm()) return;
-        Confirm = new ConfirmStepViewModel(Review.Plan, Review.Job, _s, _settings, DateTime.Now);
+        Confirm = new ConfirmStepViewModel(Review.Plan, Review.Job, _s, _settings, DateTime.Now, FromCard ? false : null);
         Confirm.ApplyRequested += StartApply;
         Confirm.ResumeRequested += StartResume;
         Step = FlowStep.Confirm;

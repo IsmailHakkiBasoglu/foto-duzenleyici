@@ -16,6 +16,10 @@ A Windows and macOS desktop app that gathers photos and videos from scattered fo
 _Tekrarlar\       (exact duplicates)
 ```
 
+When a camera card is inserted while the app is open, an **Import** bar appears at the top of the window: it starts an
+organize run with the card as source and the last archive as destination. Files already in the archive are not copied
+again, and the files on the card stay where they are.
+
 ## Installation
 
 **Windows:** download one of the two packages from the [Releases](../../releases) page. You don't need .NET or anything else.

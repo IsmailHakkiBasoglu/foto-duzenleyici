@@ -7,6 +7,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Kart takılınca içe aktar:** uygulama açıkken fotoğraf makinesi kartı (kökünde `DCIM` olan disk) takılınca
+  pencerenin üstünde "… takıldı · İçe aktar" bandı çıkar. İçe aktar, kartı kaynak ve son arşivi hedef alan Düzenle'yi
+  açar; karttaki dosyaları çöp kutusuna atma bu akışta kapalı başlar. Telefonlar disk olarak görünmediği için henüz yok.
 - **Mac uygulaması:** `./publish.sh` Apple Silicon Mac'te `Foto Düzenleyici.app`'i ve `fotoduzenle` komut satırı aracını
   derler; uygulama Uygulamalar klasörüne sürüklenir. VLC'nin eklenti listesi pakette hazır gelir: ilk video beklemeden
   açılır.
