@@ -23,7 +23,7 @@ public static class VlcRuntime
     public static Task<LibVLC?> LoadAsync() => Loading.Value;
 
     /// <summary>
-    /// Paketlemede bir kez: VLC'nin eklenti listesini (plugins.dat) yazar. Liste varken VLC bütün eklentileri değil, yalnız
+    /// Mac'te paketlemede, Windows'ta kurulumda bir kez: VLC'nin eklenti listesini (plugins.dat) yazar. Liste varken VLC bütün eklentileri değil, yalnız
     /// gerekenleri yükler.
     /// </summary>
     public static bool WritePluginCache()

@@ -43,7 +43,7 @@ jobs:
           kill -0 $pid   # açılışta çöktüyse başarısız
           kill $pid
 
-  # Setup.exe'yi derler, bu makinede sessizce kurup denetler, kaldırır; Setup.exe'yi yapıt olarak ekler.
+  # Zip'i ve Setup.exe'yi derler, bu makinede sessizce kurup denetler, kaldırır; zip'i de açar; Setup.exe'yi yapıt olarak ekler.
   kurulum:
     runs-on: windows-latest
     steps:
@@ -62,6 +62,18 @@ jobs:
         run: gh release download --pattern 'FotoDuzenleyici-Setup-*.exe' --dir onceki
       - name: Kur, denetle, aç, kaldır
         run: ./installer/test-install.ps1 (Get-ChildItem dist -Filter 'FotoDuzenleyici-Setup-*.exe' | Select-Object -First 1).FullName -Previous (Get-ChildItem onceki -Filter 'FotoDuzenleyici-Setup-*.exe' | Select-Object -First 1).FullName
+      - name: Zip'i çıkar, aç
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'zip'
+          Expand-Archive dist/FotoDuzenleyici-win-x64.zip $dir
+          $exe = Join-Path $dir 'FotoDuzenleyici.exe'
+          $vlc = Start-Process $exe -ArgumentList '--vlc-onbellek' -Wait -PassThru
+          if ($vlc.ExitCode -ne 0) { throw "VLC yüklenemedi (çıkış kodu $($vlc.ExitCode))" }
+          $gui = Start-Process $exe -PassThru
+          Start-Sleep 15
+          if ($gui.HasExited) { throw "uygulama açılışta kapandı (çıkış kodu $($gui.ExitCode))" }
+          Stop-Process -Id $gui.Id -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Setup

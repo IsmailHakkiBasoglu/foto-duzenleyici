@@ -14,8 +14,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   (Yinelenenler, Benzerler + karşılaştırma penceresi, Kusurlu, Hatalar), Temizle, Yedekle, zaman çizelgesi (sürekli
   galeri, zaman çubuğu, tablo), ay görünümü (Izgara / Takvim, Ayıkla, Gözden geçir) ve görüntüleyici iki sistemde
   aynı. Video oynatma ve video küçük resimleri LibVLC ile. Mac'te kısayollar sistemin: ⌫ işaretler, ⌃⌘F tam ekran,
-  "Çöp Sepeti" ve "Finder" denir. `dotnet run --project FotoDuzenleyici.Desktop` ile açılır; Windows kurulumu şimdilik
-  WPF arayüzüyle gelir.
+  "Çöp Sepeti" ve "Finder" denir. Windows'ta Setup.exe ve zip bu arayüzle gelir.
 - **Taşınabilir arşiv:** Düzenle, Temizle, Ayıkla ve döndürme günlükleri yolları arşive göre yazar. Harici diskte bir
   bilgisayarda yapılan işlem öbüründe (Windows ↔ Mac) geri alınabilir ya da kaldığı yerden sürer. Eski günlükler
   okunmaya devam eder.
@@ -52,6 +51,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   eskisi gibi 🎬 yer tutucusu.
 
 ### Değişti
+- **Windows kurulumu yeni arayüzü kurar.** Eski sürümün üzerine kurulur; ayarlar, kısayollar, sağ tık menüsü ve PATH
+  girdisi kalır, eski arayüzün dosyaları temizlenir. Video oynatıcı (VLC) pakette geldiği için indirme ve kurulum
+  büyür. Zip'te `FotoDuzenleyici.exe`'nin yanında artık bir `libvlc` klasörü var.
 - **Yedek listesi** (`.fotoduzenleyici-yedek.json`) yolları her zaman `/` ile yazar. Eski liste okunur, yeniden
   yedekleme gerekmez; Mac'te de aynı dosyalar "değişmemiş" sayılır.
 - **Fotoğraf çözme:** fotoğraflar artık Windows'un görüntü bileşeni (WIC) yerine Windows'ta ve Mac'te aynı
@@ -75,6 +77,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
   çalışır; bilgi paneli, yakınlaştırma, seri şeridi ve döndürme de gelir.
 - **Yedekle** döndürülen fotoğrafları yeniden kopyalar (döndürme dosya tarihini değiştirmediği için döndürme
   günlüklerine bakar); Onar'da bu dosyalar "arşivde döndürüldü" diye ayrı yazılır.
+
+### Kaldırıldı
+- **Klasik görünüm** (eski pencere) ve `--klasik` seçeneği: oradaki bütün incelemeler yeni arayüzde var.
 
 ## [0.7.0] - 2026-11-19
 

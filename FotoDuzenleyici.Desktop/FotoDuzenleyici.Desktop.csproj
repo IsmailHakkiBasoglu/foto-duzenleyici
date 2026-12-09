@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>FotoDuzenleyici.Desktop</AssemblyName>
     <RootNamespace>FotoDuzenleyici.Desktop</RootNamespace>
+    <AssemblyTitle>Foto Düzenleyici</AssemblyTitle>
     <Version>0.7.0</Version>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationIcon>..\FotoDuzenleyici.App\app.ico</ApplicationIcon>
@@ -27,13 +28,26 @@
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
   </ItemGroup>
 
-  <!-- Video: LibVLC yerel kitaplıkları derlenen sisteme göre (Aşama 4 yayını RuntimeIdentifier'a göre seçer). -->
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+  <!-- Video: LibVLC yerel kitaplıkları hedef sisteme göre (RuntimeIdentifier yoksa derleyen sistem). -->
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
     <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
   </ItemGroup>
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('osx')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX')))">
     <PackageReference Include="VideoLAN.LibVLC.Mac" Version="3.1.3.2" />
   </ItemGroup>
+
+  <!-- VLC paketi üç Windows mimarisini birden koyar (300 MB); x64 yayınında yalnız x64. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+  </PropertyGroup>
+
+  <!-- Tek dosyalı yayında (zip) VLC exe'ye gömülmez: kitaplıklarını ve eklentilerini libvlc klasöründe arar. -->
+  <Target Name="KeepVlcOutsideSingleFile" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').StartsWith('libvlc'))" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <AvaloniaResource Include="..\FotoDuzenleyici.App\app.ico" Link="Assets\app.ico" />

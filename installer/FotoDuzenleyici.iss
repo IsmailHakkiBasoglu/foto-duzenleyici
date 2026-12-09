@@ -63,6 +63,8 @@ english.OpenWith=Open with Foto Düzenleyici
 turkish.OpenWith=Foto Düzenleyici ile aç
 english.AddToPath=Add the command-line tool (fotoduzenle) to PATH
 turkish.AddToPath=Komut satırı aracını (fotoduzenle) PATH'e ekle
+english.PreparingVideo=Preparing the video player...
+turkish.PreparingVideo=Video oynatıcı hazırlanıyor...
 english.NewerInstalled=A newer version (%1) is already installed. Install the older version {#AppVersion} anyway?
 turkish.NewerInstalled=Daha yeni bir sürüm (%1) zaten kurulu. Yine de eski sürüm {#AppVersion} kurulsun mu?
 english.DeleteSettings=Also delete settings and caches?%n%n%1%n%nYour photos, archive folders and journals (_Gunluk) are never touched.
@@ -72,6 +74,49 @@ turkish.DeleteSettings=Ayarlar ve önbellekler de silinsin mi?%n%n%1%n%nFotoğra
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "contextmenu"; Description: "{cm:ContextMenu}"; GroupDescription: "{cm:Integration}"
 Name: "addtopath"; Description: "{cm:AddToPath}"; GroupDescription: "{cm:Integration}"; Flags: unchecked
+
+[InstallDelete]
+; 0.7.0 ve öncesinin (WPF arayüzü) dosyaları. Yeni dosyalar bundan sonra kopyalanır; yalnız bilinen adlar silinir.
+Type: files; Name: "{app}\FotoDuzenleyici.dll"
+Type: files; Name: "{app}\FotoDuzenleyici.deps.json"
+Type: files; Name: "{app}\FotoDuzenleyici.runtimeconfig.json"
+Type: files; Name: "{app}\System.*.dll"
+Type: files; Name: "{app}\Microsoft.*.dll"
+Type: files; Name: "{app}\Presentation*.dll"
+Type: files; Name: "{app}\*_cor3.dll"
+Type: files; Name: "{app}\UIAutomation*.dll"
+Type: files; Name: "{app}\Wpf.Ui*.dll"
+Type: files; Name: "{app}\mscordaccore_*.dll"
+Type: files; Name: "{app}\Accessibility.dll"
+Type: files; Name: "{app}\DirectWriteForwarder.dll"
+Type: files; Name: "{app}\ReachFramework.dll"
+Type: files; Name: "{app}\WindowsFormsIntegration.dll"
+Type: files; Name: "{app}\cs\*.resources.dll"
+Type: dirifempty; Name: "{app}\cs"
+Type: files; Name: "{app}\de\*.resources.dll"
+Type: dirifempty; Name: "{app}\de"
+Type: files; Name: "{app}\es\*.resources.dll"
+Type: dirifempty; Name: "{app}\es"
+Type: files; Name: "{app}\fr\*.resources.dll"
+Type: dirifempty; Name: "{app}\fr"
+Type: files; Name: "{app}\it\*.resources.dll"
+Type: dirifempty; Name: "{app}\it"
+Type: files; Name: "{app}\ja\*.resources.dll"
+Type: dirifempty; Name: "{app}\ja"
+Type: files; Name: "{app}\ko\*.resources.dll"
+Type: dirifempty; Name: "{app}\ko"
+Type: files; Name: "{app}\pl\*.resources.dll"
+Type: dirifempty; Name: "{app}\pl"
+Type: files; Name: "{app}\pt-BR\*.resources.dll"
+Type: dirifempty; Name: "{app}\pt-BR"
+Type: files; Name: "{app}\ru\*.resources.dll"
+Type: dirifempty; Name: "{app}\ru"
+Type: files; Name: "{app}\tr\*.resources.dll"
+Type: dirifempty; Name: "{app}\tr"
+Type: files; Name: "{app}\zh-Hans\*.resources.dll"
+Type: dirifempty; Name: "{app}\zh-Hans"
+Type: files; Name: "{app}\zh-Hant\*.resources.dll"
+Type: dirifempty; Name: "{app}\zh-Hant"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -95,6 +140,8 @@ Root: HKA; Subkey: "Software\Classes\Directory\shell\FotoDuzenleyici"; ValueType
 Root: HKA; Subkey: "Software\Classes\Drive\shell\FotoDuzenleyici"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
 
 [Run]
+; VLC'nin eklenti listesi (plugins.dat): ilk video beklemeden açılır. Liste dosya tarihlerine baktığı için kurulan yerde yazılır.
+Filename: "{app}\{#AppExe}"; Parameters: "--vlc-onbellek"; StatusMsg: "{cm:PreparingVideo}"; Flags: runhidden
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
@@ -241,7 +288,11 @@ var
   Settings: String;
 begin
   if CurUninstallStep = usUninstall then
+  begin
     RemoveFromPath(ExpandConstant('{app}'));
+    { Kurulumdan sonra yazıldığı için kaldırıcı bilmez; kalırsa klasörler de kalır. }
+    DeleteFile(ExpandConstant('{app}\libvlc\win-x64\plugins\plugins.dat'));
+  end;
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
   begin
     Settings := ExpandConstant('{localappdata}\FotoDuzenleyici');
