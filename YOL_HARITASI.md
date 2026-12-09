@@ -43,7 +43,7 @@ Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
 - ✅ Avalonia arayüzü (Aşama 3): bütün ekranlar iki sistemde; video LibVLCSharp. Eşitlik listesi
   `docs/superpowers/plans/2026-12-02-windows-mac-3-esitlik.md`
 - 🔄 Dağıtım (Aşama 4): ✅ Mac'te `.app` (`publish.sh`); ✅ Windows'ta Setup.exe ve zip yeni arayüzü kurar; ⬜ eşitlik listesi
-  bitince WPF kaldırılır
+  (`TEST_LISTESI.md`) bitince WPF kaldırılır
 
 ## Aşama 3 — Görsel arayüz
 
