@@ -3,6 +3,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using FotoDuzenleyici.Core;
 using FotoDuzenleyici.ViewModels;
 
 namespace FotoDuzenleyici.Desktop.Shell;
@@ -22,6 +24,22 @@ public partial class ShellWindow : Window
             "Sürüm " + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?");
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellViewModel.Theme)) ApplyTheme(); };
         ApplyTheme();
+        _cardTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => PollCards());
+        Opened += (_, _) => { PollCards(); _cardTimer.Start(); };
+        Closed += (_, _) => _cardTimer.Stop();
+    }
+
+    readonly DispatcherTimer _cardTimer;
+    bool _polling;
+
+    /// <summary>Takılı kartlar iş parçacığında listelenir (yavaş disk pencereyi dondurmasın); önceki bitmeden yenisi başlamaz.</summary>
+    async void PollCards()
+    {
+        if (_polling) return;
+        _polling = true;
+        try { _vm.CardsChanged(await Task.Run(CameraCards.Mounted)); }
+        catch (Exception) { }
+        finally { _polling = false; }
     }
 
     void ApplyTheme()

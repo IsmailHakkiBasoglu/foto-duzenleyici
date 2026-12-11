@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FotoDuzenleyici.Desktop.Shell;
 using FotoDuzenleyici.ViewModels;
 
@@ -43,6 +44,30 @@ public class ShellTests
         Ui.Click(w.FindControl<Button>("ErrorClose")!);
         Assert.Null(vm.ErrorMessage);
         Assert.False(banner.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public void CardBanner_ShowsName_ImportOpensFlow()
+    {
+        var w = NewShell();
+        var vm = (ShellViewModel)w.DataContext!;
+        var banner = w.FindControl<Border>("CardBanner")!;
+        Assert.False(banner.IsVisible);
+        var root = Directory.CreateTempSubdirectory("fd_kart_").FullName;
+        try
+        {
+            vm.CardsChanged(new[] { new FotoDuzenleyici.Core.CameraCard(root, "NIKON D750") });
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(banner.IsVisible);
+            Snap.Save(w, "kart");
+            var text = banner.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines?.Count > 0);
+            Assert.Equal("NIKON D750 takıldı", text.Inlines!.OfType<Avalonia.Controls.Documents.Run>().First().Text);
+            Ui.Click(w.FindControl<Button>("CardImport")!);
+            var flow = Assert.IsType<OrganizeFlowViewModel>(vm.CurrentPage);
+            Assert.Equal(new[] { root }, flow.Folders.ExistingSources);
+            Assert.False(banner.IsVisible);
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     [AvaloniaFact]

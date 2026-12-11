@@ -10,7 +10,8 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
     readonly AppSettings _settings;
     readonly IScanJob _job;
 
-    public ConfirmStepViewModel(Plan plan, IScanJob job, Services s, AppSettings settings, DateTime now)
+    /// <param name="recycleSource">null: ayardaki seçim, değişince ayara yazılır. Dolu (kart içe aktarma): bu akışa özgü, ayara yazılmaz.</param>
+    public ConfirmStepViewModel(Plan plan, IScanJob job, Services s, AppSettings settings, DateTime now, bool? recycleSource = null)
     {
         _s = s; _settings = settings; _job = job;
         Plan = plan;
@@ -32,7 +33,8 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
             .Where(p => !Volumes.SameVolume(p, Archive))
             .ToList();
         JournalPath = job.NewJournalPath(now);
-        recycleSource = settings.RecycleSource;
+        _rememberRecycle = recycleSource is null;
+        this.recycleSource = recycleSource ?? settings.RecycleSource;
         RefreshUnfinished();
     }
 
@@ -70,8 +72,11 @@ public sealed partial class ConfirmStepViewModel : ObservableObject
 
     [ObservableProperty] private bool recycleSource;
 
+    readonly bool _rememberRecycle;
+
     partial void OnRecycleSourceChanged(bool value)
     {
+        if (!_rememberRecycle) return;
         _settings.RecycleSource = value;
         _s.Settings.TrySave(_settings);
     }

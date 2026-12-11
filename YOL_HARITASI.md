@@ -43,7 +43,7 @@ Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
 - ✅ Avalonia arayüzü (Aşama 3): bütün ekranlar iki sistemde; video LibVLCSharp. Eşitlik listesi
   `docs/superpowers/plans/2026-12-02-windows-mac-3-esitlik.md`
 - 🔄 Dağıtım (Aşama 4): ✅ Mac'te `.app` (`publish.sh`); ✅ Windows'ta Setup.exe ve zip yeni arayüzü kurar; ⬜ eşitlik listesi
-  bitince WPF kaldırılır
+  (`TEST_LISTESI.md`) bitince WPF kaldırılır
 
 ## Aşama 3 — Görsel arayüz
 
@@ -72,7 +72,9 @@ Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
 
 ## Aşama 4 — Otomatik içe aktarma ve yedek
 
-- ⬜ SD kart veya telefon takılınca "içe aktar" penceresi
+- 🔄 SD kart veya telefon takılınca "içe aktar": ✅ disk olarak bağlanan kart ve makineler (uygulama açıkken bant,
+  İçe aktar → kaynağı kart olan Düzenle; tasarım `docs/superpowers/specs/2026-12-09-kart-ice-aktar-design.md`);
+  ⬜ telefonlar (Windows'ta MTP, Mac'te ImageCaptureCore: disk olarak görünmezler)
 - ⬜ Gelen kutusu klasörünü izleyip yeni dosyaları otomatik yerleştirme
 - ✅ Arşivi ikinci bir diske yedekleme ve yedeği hash ile doğrulama (çekirdek, komut satırı ve yeni
   arayüzde Yedekle ekranı, 0.5.0)

@@ -1,5 +1,8 @@
 # Aşama 3 eşitlik listesi: Avalonia arayüzü, Windows ve Mac
 
+> **İşaretler artık kök dizindeki `TEST_LISTESI.md`'de tutulur** (kurulum maddeleriyle birlikte, adım adım).
+> Aşağıdaki tablo ilk hâliyle kalır.
+
 Yeni arayüz (`dotnet run --project FotoDuzenleyici.Desktop -c Release`) iki sistemde elle denenir. Her satır
 **Windows** ve **Mac** sütununda işaretlenir. Bir madde tutmazsa bu dalda kapanır, sonra Aşama 4 (dağıtım) başlar.
 Karşılaştırma ölçüsü: aynı işlemi WPF sürümünde yapınca görülen (Mac'te sistemin sözcükleri ve kısayolları dışında).
@@ -63,5 +66,5 @@ olanı yazılamayan disk denemesi için).
 Notlar:
 - Mac'te `./publish.sh` ile derlenen `Foto Düzenleyici.app` de denenebilir.
 - 34 elle denenmedi; otomatik testi var (`Video_Unplayable_ShowsOpenDefault`).
-- Windows'ta kurulumla gelen sürüm şimdilik WPF; bu liste `FotoDuzenleyici.Desktop` (Avalonia) içindir.
+- Windows'ta Setup.exe ve zip artık yeni arayüzü (Avalonia) kurar.
 - Mac'te sistem sözcükleri: Çöp Sepeti, Finder; kısayollar: ⌫ (Delete yerine de), ⌃⌘F (F11 yerine de), ⌘ (Ctrl yerine).
