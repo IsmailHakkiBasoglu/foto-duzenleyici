@@ -271,6 +271,8 @@ public sealed partial class ShellViewModel : ObservableObject
     readonly InboxWatcher _inbox = new();
     Task? _inboxRun;
     CancellationTokenSource? _inboxCts;
+    /// <summary>Kutu kapatılınca süren yerleştirmeyi durdurur; yerleşenler bantta geri alınabilir kalır.</summary>
+    CancellationTokenSource? _inboxStop;
 
     /// <summary>Gelen kutusu bandı: sürerken ya da bitince; null → gizli.</summary>
     [ObservableProperty]
@@ -322,8 +324,7 @@ public sealed partial class ShellViewModel : ObservableObject
     void ReleaseInbox(IReadOnlyList<string> returning)
     {
         if (_settings.InboxFolder is not { } folder) return;
-        var inbox = PathUtil.Physical(folder);
-        if (!returning.Any(p => PathUtil.IsUnder(p, folder) || PathUtil.IsUnder(PathUtil.Physical(p), inbox))) return;
+        if (!Inbox.Returns(folder, returning)) return;
         var archive = _settings.InboxArchive;
         (_settings.InboxFolder, _settings.InboxArchive) = (null, null);
         try { _s.Settings.Save(_settings); }
@@ -339,6 +340,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     void TurnOffInbox()
     {
+        _inboxStop?.Cancel(); // süren yerleştirme de durur
         _settings.InboxFolder = null;
         _settings.InboxArchive = null;
         SaveInboxSetting();
@@ -410,17 +412,18 @@ public sealed partial class ShellViewModel : ObservableObject
             AppendSourceToName = _settings.AppendSourceToName,
             SeparateRawFolder = _settings.SeparateRawFolder,
         };
+        using var stop = _inboxStop = new CancellationTokenSource();
         InboxBusy = true;
         InboxText = "Gelen kutusu arşive yerleştiriliyor…";
         InboxJournal = null;
         _inboxDoneArchive = archive;
         try
         {
-            var r = await Task.Run(() => Inbox.Place(folder, settled, opt, _s.Recycle, DateTime.Now, ct));
+            var r = await Task.Run(() => Inbox.Place(folder, settled, opt, _s.Recycle, DateTime.Now, ct, stop.Token));
             _inbox.Placed(settled); // aynı hâliyle kalan dosya (kilitli, bekleyen) değişmedikçe denenmez
             Catalogs.Invalidate();
             InboxJournal = r.Journal;
-            InboxText = r.Journal is null ? null : InboxSummary(r);
+            InboxText = r.Journal is null ? null : InboxSummary(r) + (stop.IsCancellationRequested ? " · gelen kutusu kapatıldı, kalanlara dokunulmadı" : "");
             if (r.Journal is not null && CurrentPage is TimelineViewModel { Month: null, Viewer: null, GalleryMarks: null or { HasMarked: false }, Folder: { } shown } tl
                 && PathUtil.IsUnder(archive, shown))
                 tl.RecountCommand.Execute(null); // açık sayım eskidi
@@ -444,6 +447,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
         finally
         {
+            _inboxStop = null;
             InboxBusy = false;
         }
     }

@@ -61,13 +61,17 @@ public static class Inbox
     /// <summary>Gelen kutusunu arşive yerleştirir: kopyala + doğrula, kaynak <paramref name="recycle"/> ile çöpe.</summary>
     /// <param name="settled">Yazılması bitmiş dosyalar (<see cref="Snapshot"/>): listede olmayan ya da bu arada değişen dosyaya dokunulmaz.</param>
     /// <param name="recycle">null → bu sistemin çöp kutusu.</param>
+    /// <param name="stop">Kullanıcı kutuyu kapattı: kalan dosyalar bırakılır, yerleşenler sonuçta döner (geri alınabilsin).
+    /// <paramref name="ct"/> ise pencere kapanırken: istisna atar, yarım günlüğü sonraki yerleştirme üstlenir.</param>
     public static InboxResult Place(string inbox, IReadOnlyList<InboxEntry> settled, PlanOptions opt, Action<string>? recycle,
-        DateTime now, CancellationToken ct = default)
+        DateTime now, CancellationToken ct = default, CancellationToken stop = default)
     {
         // Bağlantı kurulumdan sonra değişmiş olabilir.
         if (Problem(inbox, opt.DestinationRoot) is { } problem) throw new InvalidOperationException(problem);
         var session = new OrganizeSession([inbox], opt);
-        session.Scan(ct: ct);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(ct, stop);
+        session.Scan(ct: either.Token);
+        either.Token.ThrowIfCancellationRequested();
         var ready = settled.ToDictionary(e => PathUtil.Normalize(e.Path));
         var items = session.BuildPlan().Items
             .Where(i => i.Action is PlanAction.Move or PlanAction.Duplicate
@@ -81,13 +85,55 @@ public static class Inbox
         // Tarama uzun sürer: bu arada çıkarılan ya da adı değişen arşivin yerine boş bir arşiv yaratılmaz.
         if (!Directory.Exists(opt.DestinationRoot)) throw new DirectoryNotFoundException("Arşiv bulunamadı: " + opt.DestinationRoot);
         var journal = Executor.NewJournalPath(opt.DestinationRoot, JournalPrefix, now);
-        var r = new Executor(journal, recycle, [inbox])
-            .WithGuard(p => ready.TryGetValue(PathUtil.Normalize(p), out var e) && Read(e.Path) == e)
-            .Run(items, recycleSource: true, ct: ct);
-        var done = Executor.FinalStates(journal).Where(e => e.State is "Copied" or "Recycled").ToList();
+        var r = new ExecuteResult();
+        try
+        {
+            r = new Executor(journal, recycle, [inbox])
+                .WithGuard(p => ready.TryGetValue(PathUtil.Normalize(p), out var e) && Read(e.Path) == e)
+                .Run(items, recycleSource: true, ct: either.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested && !ct.IsCancellationRequested) { Executor.Abandon(journal); }
+        var final = Executor.FinalStates(journal);
+        var done = final.Where(e => e.State is "Copied" or "Recycled").ToList();
         int Placed(PlanAction a) => done.Count(e => e.Action == a.ToString());
-        return new InboxResult(Placed(PlanAction.Move), Placed(PlanAction.Duplicate), r.Failed,
+        return new InboxResult(Placed(PlanAction.Move), Placed(PlanAction.Duplicate), final.Count(e => e.State == "Failed"),
             done.Count(e => e.Error?.StartsWith(Executor.KeptNote, StringComparison.Ordinal) == true), waiting, journal, r.Errors);
+    }
+
+    /// <summary>Masaüstü uygulamasının ayar dosyası.</summary>
+    public static string SettingsPath => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoDuzenleyici", "ayarlar.json");
+
+    /// <summary>Geri alınan dosyalardan gelen kutusuna dönen var mı (bağlantılar izlenir).</summary>
+    public static bool Returns(string inbox, IEnumerable<string> returning)
+    {
+        var real = PathUtil.Physical(inbox);
+        return returning.Any(p => PathUtil.IsUnder(p, inbox) || PathUtil.IsUnder(PathUtil.Physical(p), real));
+    }
+
+    /// <summary>
+    /// Komut satırından Geri Al: dosyalar gelen kutusuna dönecekse kutu ayar dosyasında kapatılır, yoksa uygulama
+    /// açılınca yeniden yerleşirlerdi. Öbür ayarlara dokunulmaz.
+    /// </summary>
+    /// <returns>Kapatılan gelen kutusu; kapatılacak bir şey yoksa null.</returns>
+    public static string? TurnOffFor(string settingsPath, IEnumerable<string> returning)
+    {
+        if (!File.Exists(settingsPath)) return null;
+        System.Text.Json.Nodes.JsonObject? s;
+        string? inbox;
+        try
+        {
+            s = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(settingsPath)) as System.Text.Json.Nodes.JsonObject;
+            inbox = (string?)s?["InboxFolder"];
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException) { return null; } // uygulama da okuyamaz
+        if (s is null || string.IsNullOrEmpty(inbox) || !Returns(inbox, returning)) return null;
+        s["InboxFolder"] = null;
+        s["InboxArchive"] = null;
+        var tmp = settingsPath + ".tmp";
+        File.WriteAllText(tmp, s.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        File.Move(tmp, settingsPath, overwrite: true);
+        return inbox;
     }
 
     /// <summary>Dosyanın bağlantısız yolu (aynı klasöre iki yoldan bakılıyor olabilir); klasör başına bir kez çözülür.</summary>

@@ -139,6 +139,16 @@ if (backup != null)
 }
 if (undo != null)
 {
+    try
+    {
+        if (Inbox.TurnOffFor(Inbox.SettingsPath, Executor.FinalStates(undo).Select(e => e.Source)) is { } off)
+            Console.WriteLine($"Gelen kutusu kapatıldı ({off}): geri alınan dosyalar yeniden arşive yerleşmesin. Foto Düzenleyici açıksa kapatıp yeniden aç.");
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    {
+        Console.WriteLine("Gelen kutusu kapatılamadığı için geri alma başlamadı: " + ex.Message);
+        return 2;
+    }
     var u = Executor.Undo(undo);
     Console.WriteLine($"Geri alındı: {u.Done}  Atlandı: {u.Skipped}  Hatalı: {u.Failed}");
     u.Errors.ForEach(Console.WriteLine);

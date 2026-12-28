@@ -75,8 +75,7 @@ public sealed class JsonSettingsStore : ISettingsStore
     readonly string _path;
     public JsonSettingsStore(string path) => _path = path;
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FotoDuzenleyici", "ayarlar.json");
+    public static string DefaultPath => Inbox.SettingsPath;
 
     public bool LoadFailed { get; private set; }
 

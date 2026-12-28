@@ -431,4 +431,23 @@ public class InboxTests : IDisposable
         Assert.False(Directory.Exists(_ar));
         Assert.True(File.Exists(x));
     }
+
+    /// <summary>Komut satırından Geri Al: kutu ayarlarda kapanır, öbür ayarlar kalır; ilgisiz iş kutuya dokunmaz.</summary>
+    [Fact]
+    public void TurnOffFor_OnlyWhenFilesReturnToInbox()
+    {
+        var path = Path.Combine(_tmp, "ayarlar.json");
+        var json = System.Text.Json.JsonSerializer.Serialize(new { Theme = "Koyu", InboxFolder = _in, InboxArchive = _ar });
+        File.WriteAllText(path, json);
+
+        Assert.Null(Inbox.TurnOffFor(path, [Path.Combine(_tmp, "baska", "a.jpg")]));
+        Assert.Equal(json, File.ReadAllText(path));
+
+        Assert.Equal(_in, Inbox.TurnOffFor(path, [Path.Combine(_in, "a.jpg")]));
+        var s = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+        Assert.Null(s["InboxFolder"]);
+        Assert.Null(s["InboxArchive"]);
+        Assert.Equal("Koyu", (string?)s["Theme"]);
+        Assert.Null(Inbox.TurnOffFor(Path.Combine(_tmp, "yok.json"), [Path.Combine(_in, "a.jpg")]));
+    }
 }

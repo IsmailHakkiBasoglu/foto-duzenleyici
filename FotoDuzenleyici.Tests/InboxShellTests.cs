@@ -417,4 +417,28 @@ public class InboxShellTests : IDisposable
 
         Assert.False(File.Exists(a));
     }
+
+    /// <summary>Yerleştirme sürerken Kapat: kalan dosyalara dokunulmaz, yerleşen geri alınabilir, yarım iş kalmaz.</summary>
+    [Fact]
+    public async Task TurnOff_WhilePlacing_StopsRest()
+    {
+        foreach (var n in new[] { "a", "b", "c" }) Make(n + ".jpg", n + n);
+        using var first = new ManualResetEventSlim();
+        using var go = new ManualResetEventSlim();
+        _f.Recycle = p => { File.Delete(p); first.Set(); go.Wait(5000); };
+        var vm = Configured();
+        var home = (HomeViewModel)vm.CurrentPage;
+
+        var run = Poll(vm, _in);
+        Assert.True(first.Wait(5000));
+        home.TurnOffInboxCommand.Execute(null);
+        go.Set();
+        await run;
+
+        Assert.Equal(2, Inbox.Snapshot(_in).Count);
+        Assert.Null(_f.Settings.Stored.InboxFolder);
+        Assert.NotNull(vm.InboxJournal);
+        Assert.Contains("1 dosya", vm.InboxText);
+        Assert.Empty(Executor.FindUnfinished(_ar));
+    }
 }

@@ -10,7 +10,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - **Gelen kutusu:** Ana ekranda bir klasör gelen kutusu yapılır; uygulama açıkken oraya gelen fotoğraf ve videolar
   kendiliğinden arşivin tarih klasörlerine yerleşir, arşivde olanlar `_Tekrarlar`'a gider. Yazılması süren dosya
   beklenir. Sonuç üstteki bantta: **Arşivi aç**, **Geri al**. Geri alınca ya da dosyalar çöpe gönderilemiyorsa gelen
-  kutusu kapanır; arşiv diski takılı değilse bekler.
+  kutusu kapanır; arşiv diski takılı değilse bekler. Kapatınca süren yerleştirme de durur.
 - **Kart takılınca içe aktar:** uygulama açıkken fotoğraf makinesi kartı (kökünde `DCIM` olan disk) takılınca
   pencerenin üstünde "… takıldı · İçe aktar" bandı çıkar. İçe aktar, kartı kaynak ve son arşivi hedef alan Düzenle'yi
   açar; karttaki dosyaları çöp kutusuna atma bu akışta kapalı başlar. Telefonlar disk olarak görünmediği için henüz yok.
