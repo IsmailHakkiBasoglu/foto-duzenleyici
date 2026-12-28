@@ -343,4 +343,19 @@ public class InboxTests : IDisposable
         Assert.Equal("A", File.ReadAllText(a));
         Assert.Empty(ArchiveFiles());
     }
+
+    [Fact]
+    public void Undo_AfterCrash_ThenResume_DoesNotMoveAgain()
+    {
+        var a = Make(_in, "a.jpg", "A");
+        var j = Place().Journal!;
+        File.WriteAllLines(j, File.ReadAllLines(j)[..^1]);
+        Executor.Undo(j, recycle: File.Delete);
+
+        Assert.Empty(Executor.Pending(j));
+        new Executor(j, File.Delete).Resume();
+
+        Assert.True(File.Exists(a));
+        Assert.Empty(ArchiveFiles());
+    }
 }

@@ -305,6 +305,15 @@ public sealed class Executor
         var res = new ExecuteResult(); int n = 0;
         res.NotFoundHere.AddRange(jf.Unresolved);
         res.Skipped += final.Count(e => !e.Resolved && e.State is "Copied" or "Recycled" or "Moved");
+        // Yarım satır geri alınınca kapanır: sonra Devam et onu yeniden taşımasın.
+        void Close(JournalEntry e)
+        {
+            if (e.State is not ("Planned" or "Started")) return;
+            var closed = e.Clone();
+            closed.State = "Skipped";
+            using var jw = new Executor(journalPath).OpenJournal();
+            jw.WriteLine(jf.Serialize(closed));
+        }
         foreach (var e in entries)
         {
             ct.ThrowIfCancellationRequested();
@@ -321,6 +330,7 @@ public sealed class Executor
                     // Taşınmıştı: aynı diskte geri adlandır; Geri Dönüşüm Kutusu kullanılmaz.
                     Directory.CreateDirectory(Path.GetDirectoryName(e.Source)!);
                     File.Move(e.Target, e.Source, overwrite: false);
+                    Close(e);
                     res.Done++;
                     continue;
                 }
@@ -331,6 +341,7 @@ public sealed class Executor
                 if (DuplicateFinder.Hash(tmp) != e.Sha256) { File.Delete(tmp); throw new IOException("Doğrulama başarısız"); }
                 File.SetCreationTime(tmp, t.CreationTime); File.SetLastWriteTime(tmp, t.LastWriteTime);
                 File.Move(tmp, e.Source);
+                Close(e);
                 recycle(e.Target);
                 res.Done++;
             }
