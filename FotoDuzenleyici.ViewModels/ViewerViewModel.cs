@@ -322,21 +322,30 @@ public sealed partial class ViewerViewModel : ObservableObject
         }
         var f = c.File;
         int from = f.Orientation, to = Orientation.Compose(from, op);
+        var check = OrientationWriter.Check(f.Path);
+        if (!check.Ok)
+        {
+            RotateError = check.Reason;
+            return;
+        }
+        // Önce günlük: kesinti olsa da değişiklik Geri Al'dan ve yedekten kaçmasın.
+        var journal = JournalPath ?? RotationJournal.NewPath(_root, _now());
+        try
+        {
+            RotationJournal.Append(journal, new RotationEntry(f.Path, check.Offset, from, to, DateTime.UtcNow));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            RotateError = "Günlüğe yazılamadığı için döndürülmedi: " + ex.Message;
+            return;
+        }
+        JournalPath = journal;
         if (OrientationWriter.Write(f.Path, from, to) is { } err)
         {
             RotateError = err;
             return;
         }
         RotateError = null;
-        JournalPath ??= RotationJournal.NewPath(_root, _now());
-        try
-        {
-            RotationJournal.Append(JournalPath, new RotationEntry(f.Path, OrientationWriter.Check(f.Path).Offset, from, to, DateTime.UtcNow));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            RotateError = "Döndürüldü ama günlüğe yazılamadı: " + ex.Message;
-        }
         f.Orientation = to;
         InfoRows = InfoLines.Build(f, _details);
         FileRotated?.Invoke(f);

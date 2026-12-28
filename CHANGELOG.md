@@ -89,6 +89,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 - **Klasik görünüm** (eski pencere) ve `--klasik` seçeneği: oradaki bütün incelemeler yeni arayüzde var.
 
 ### Düzeltildi
+- **Veri güvenliği:** Yedekle, yedekteki `_Gecici` klasöründe yalnız kendi yarım kopyalarını temizler. Ayıkla, gözden
+  geçirildikten sonra değişen dosyayı atmaz. Döndürme önce günlüğe yazılır, yazılamazsa dosyaya dokunulmaz. Komut
+  satırında `--csv` başka bir dosyanın üzerine yazmaz; `--undo` ve `--resume`, klasörü bulunamayan dosya kaldıysa
+  çıkış kodu 2 döner.
 - Uygula ve Geri Al, adı geçici kopyanınkine benzeyen (`….kopya_tmp`, `….geri_tmp`) ve o işe ait olmayan bir dosyayı
   silebiliyordu.
 - Dosya kopyalanırken başka bir uygulama kaynağı değiştirirse yeni hâli çöpe gitmez, yerinde kalır.

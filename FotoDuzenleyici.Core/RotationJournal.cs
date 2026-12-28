@@ -12,7 +12,8 @@ public sealed record RotationUndoResult(int Undone, IReadOnlyList<string> Skippe
 /// Görüntüleyicideki döndürmelerin günlüğü (<c>_Gunluk\Dondur-*.jsonl</c>, satır başına bir JSON). Geri Al satırları
 /// sondan başa gezer; dosyanın yönü hâlâ günlükteki "to" ise "from" yazılır, değilse dosya atlanır.
 /// Yol, günlüğün arşivine göre göreli ve <c>/</c> ile yazılır (arşiv başka makinede, başka yolda da çalışsın);
-/// eski satırlardaki mutlak yollar da okunur. Bellekteki <see cref="RotationEntry.Path"/> mutlaktır.
+/// eski satırlardaki mutlak yollar da okunur. Satır dosyaya yazmadan önce eklenir; yazılamamış döndürmenin satırında dosyanın
+/// yönü "to" olmadığından Geri Al onu atlar. Bellekteki <see cref="RotationEntry.Path"/> mutlaktır.
 /// </summary>
 public static class RotationJournal
 {
@@ -99,12 +100,17 @@ public static class RotationJournal
             var e = line with { Path = path };
             var name = Path.GetFileName(e.Path);
             if (!File.Exists(e.Path)) { skipped.Add($"{name}: artık yok"); continue; }
+            if (OrientationWriter.Check(e.Path) is var c && (!c.Ok || c.Current != e.To))
+            {
+                skipped.Add($"{name}: {(c.Ok ? $"yönü sonradan değişmiş ({c.Current}, beklenen {e.To})" : c.Reason)}");
+                continue;
+            }
+            reverse ??= FreePath(Path.GetDirectoryName(journal)!, now ?? DateTime.Now);
+            try { Append(reverse, new RotationEntry(e.Path, e.Offset, e.To, e.From, DateTime.UtcNow)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped.Add($"{name}: günlüğe yazılamadığı için geri alınmadı ({ex.Message})"); continue; }
             var err = OrientationWriter.Write(e.Path, e.To, e.From);
             if (err is not null) { skipped.Add($"{name}: {err}"); continue; }
             undone++;
-            reverse ??= FreePath(Path.GetDirectoryName(journal)!, now ?? DateTime.Now);
-            try { Append(reverse, new RotationEntry(e.Path, e.Offset, e.To, e.From, DateTime.UtcNow)); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped.Add($"{name}: geri alındı ama günlüğe yazılamadı ({ex.Message})"); }
         }
         return new RotationUndoResult(undone, skipped);
     }

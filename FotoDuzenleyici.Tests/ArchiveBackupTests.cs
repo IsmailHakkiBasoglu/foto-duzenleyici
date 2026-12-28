@@ -165,15 +165,19 @@ public class ArchiveBackupTests : IDisposable
     }
 
     [Fact]
-    public void LeftoverTemp_IsDeletedOnNextRun_UserPartFileUntouched()
+    public void LeftoverTemp_IsDeletedOnNextRun_UserFilesUntouched()
     {
         Arc("a.jpg", "a");
         Directory.CreateDirectory(Bak(ArchiveBackup.TempFolder));
-        File.WriteAllText(Bak(TestPaths.W(@"_Gecici\0123.part")), "yarım");
+        var own = Bak(TestPaths.W(@"_Gecici\0123456789abcdef0123456789abcdef.part"));
+        File.WriteAllText(own, "yarım");
+        foreach (var n in new[] { "a.jpg", "film.part" }) File.WriteAllText(Path.Combine(Bak(ArchiveBackup.TempFolder), n), "kullanicinin");
         Directory.CreateDirectory(Bak("eski"));
         File.WriteAllText(Bak(TestPaths.W(@"eski\x.jpg.part")), "kullanicinin");
         Run();
-        Assert.False(File.Exists(Bak(TestPaths.W(@"_Gecici\0123.part"))));
+        Assert.False(File.Exists(own));
+        Assert.True(File.Exists(Path.Combine(Bak(ArchiveBackup.TempFolder), "a.jpg")));
+        Assert.True(File.Exists(Path.Combine(Bak(ArchiveBackup.TempFolder), "film.part")));
         Assert.True(File.Exists(Bak(TestPaths.W(@"eski\x.jpg.part"))));
     }
 

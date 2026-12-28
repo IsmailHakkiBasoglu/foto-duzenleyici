@@ -121,8 +121,12 @@ public static class OrientationWriter
             File.SetLastWriteTimeUtc(path, written);
             if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(original))
             {
-                var tmp = path + ".fd-geri";
-                File.WriteAllBytes(tmp, original);
+                var tmp = $"{path}.{Guid.NewGuid():N}.fd-geri"; // var olan dosyanın üzerine yazılmaz
+                using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    fs.Write(original);
+                    fs.Flush(true);
+                }
                 File.Replace(tmp, path, null);
                 File.SetCreationTimeUtc(path, created);
                 File.SetLastWriteTimeUtc(path, written);
