@@ -135,7 +135,7 @@ Foto Düzenleyici'yi kaldırır).
 - `FotoDuzenleyici.ViewModels` – ekran mantığı (WPF'siz, testli): Ana ekran ve Düzenle akışı
 - `FotoDuzenleyici.Desktop` – arayüz (Avalonia), Windows ve macOS
 - `FotoDuzenleyici.App` – eski WPF arayüzü; artık paketlenmez, yeni arayüz iki sistemde denenince kaldırılacak
-- `FotoDuzenleyici.Cli` – komut satırı aracı (`fotoduzenle.exe`); `--apply` verilmedikçe hiçbir dosyaya dokunmaz, `--undo <günlük>` ile geri alır
+- `FotoDuzenleyici.Cli` – komut satırı aracı (`fotoduzenle.exe`); Düzenle ve Temizle planı `--apply` verilmedikçe uygulanmaz; `--undo <günlük>` (geri al), `--resume <günlük>` (sürdür) ve `--backup <yedek>` ise `--apply` beklemeden hemen çalışır
 - `FotoDuzenleyici.Tests` – birim testleri
 
 ## Plan ve değişiklikler
