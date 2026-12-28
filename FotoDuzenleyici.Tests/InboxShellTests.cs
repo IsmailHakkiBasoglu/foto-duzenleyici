@@ -459,4 +459,26 @@ public class InboxShellTests : IDisposable
         Assert.False(((HomeViewModel)vm.CurrentPage).HasInbox);
         Assert.Contains("komut satırından", vm.ErrorMessage);
     }
+
+    /// <summary>Dışarıdan kapatılan kutuyu ilgisiz bir ayar kaydı (tema) açmaz; kullanıcı yeniden açabilir.</summary>
+    [Fact]
+    public void Save_AfterOutsideTurnOff_DoesNotReopen_UserCan()
+    {
+        var path = Path.Combine(_tmp, "ayarlar.json");
+        new JsonSettingsStore(path).Save(new AppSettings { InboxFolder = _in, InboxArchive = _ar });
+        var store = new JsonSettingsStore(path);
+        var s = store.Load();
+        Inbox.TurnOffFor(path, [Path.Combine(_in, "a.jpg")]);
+
+        s.Theme = "Koyu";
+        store.Save(s);
+        Assert.Null(s.InboxFolder);
+        Assert.Null(new JsonSettingsStore(path).Load().InboxFolder);
+        Assert.Equal("Koyu", new JsonSettingsStore(path).Load().Theme);
+
+        (s.InboxFolder, s.InboxArchive) = (_in, _ar);
+        store.Save(s);
+        store.Save(s);
+        Assert.Equal(_in, new JsonSettingsStore(path).Load().InboxFolder);
+    }
 }

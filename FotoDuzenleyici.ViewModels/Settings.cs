@@ -73,6 +73,8 @@ public sealed class AppSettings
 public sealed class JsonSettingsStore : ISettingsStore
 {
     readonly string _path;
+    /// <summary>Bu uygulamanın bildiği gelen kutusu: ilk okunan ya da son kaydedilen.</summary>
+    string? _inbox;
     public JsonSettingsStore(string path) => _path = path;
 
     public static string DefaultPath => Inbox.SettingsPath;
@@ -92,16 +94,29 @@ public sealed class JsonSettingsStore : ISettingsStore
             s.RecentClean.RemoveAll(r => r is null || r.Sources is null);
             if (s.LastBackup is not null && (s.LastBackup.Archive is null || s.LastBackup.Backup is null)) s.LastBackup = null;
             s.Theme ??= "Sistem";
+            _inbox ??= s.InboxFolder;
             return s;
         }
         catch (Exception) { LoadFailed = true; return new AppSettings(); }
     }
 
+    /// <summary>
+    /// Uygulama açıkken komut satırından Geri Al kutuyu dosyada kapattıysa (<see cref="Inbox.TurnOffFor"/>) ilgisiz bir
+    /// ayar kaydı onu yeniden açmaz; <paramref name="s"/> de kapatılır.
+    /// </summary>
     public void Save(AppSettings s)
     {
+        if (_inbox is not null && s.InboxFolder == _inbox && ClosedOnDisk()) (s.InboxFolder, s.InboxArchive) = (null, null);
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         var tmp = _path + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(s, new JsonSerializerOptions { WriteIndented = true }));
         File.Move(tmp, _path, overwrite: true);
+        _inbox = s.InboxFolder;
+    }
+
+    bool ClosedOnDisk()
+    {
+        try { return File.Exists(_path) && JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path)) is { InboxFolder: null }; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return false; }
     }
 }
