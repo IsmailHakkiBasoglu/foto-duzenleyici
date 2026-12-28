@@ -299,12 +299,12 @@ public sealed class Executor
         var all = final.Where(e => e.Resolved).ToList();
         // Taşıma bitmiş ama "Moved" satırı yazılamadan süreç durmuşsa (Planned/Started, kaynak yok, hedef var) o da geri alınır.
         var entries = all.Where(e => e.State is "Copied" or "Recycled" or "Moved" ||
-            (e.Move && e.State is "Planned" or "Started" && !File.Exists(e.Source) && File.Exists(e.Target)) ||
+            (e.Move && e.State is "Planned" or "Started" or Unverified && !File.Exists(e.Source) && File.Exists(e.Target)) ||
             // Kopya yerleşmiş, kaynak çöpe gitmiş ama sonucu yazılamamış; içerik aşağıda SHA-256 ile doğrulanır.
-            (!e.Move && e.State == "Started" && e.Sha256.Length > 0 && !File.Exists(e.Source) && File.Exists(e.Target))).ToList();
+            (!e.Move && e.State is "Started" or Unverified && e.Sha256.Length > 0 && !File.Exists(e.Source) && File.Exists(e.Target))).ToList();
         var res = new ExecuteResult(); int n = 0;
         res.NotFoundHere.AddRange(jf.Unresolved);
-        res.Skipped += final.Count(e => !e.Resolved && e.State is "Copied" or "Recycled" or "Moved");
+        res.Skipped += final.Count(e => !e.Resolved && e.State is "Copied" or "Recycled" or "Moved" or Unverified);
         // Yarım satır geri alınınca kapanır: sonra Devam et onu yeniden taşımasın.
         void Close(JournalEntry e)
         {
@@ -433,6 +433,12 @@ public sealed class Executor
     }
 
     /// <summary>
+    /// Vazgeçildi ama diski takılı olmadığı için taşınıp taşınmadığı bilinmiyor: iş yarım sayılmaz, disk gelince Geri Al
+    /// yine de doğrulayıp geri getirir.
+    /// </summary>
+    const string Unverified = "Unverified";
+
+    /// <summary>
     /// Vazgeçilen satırın gerçek durumu: süreç, dosya yerleştikten sonra ama sonucu yazılmadan durduysa iş bitmiştir;
     /// Skipped yazılırsa Geri Al o dosyayı bir daha bulamazdı.
     /// </summary>
@@ -446,8 +452,8 @@ public sealed class Executor
 
     /// <summary>
     /// Yarım işlemden vazgeç: kalan dosyalar Skipped olarak işaretlenir, dosyalara dokunulmaz. Kökü bu makinede
-    /// bulunamayan satırlar da işaretlenir (yolları günlükteki gibi yazılır); yalnız Started olanı açık kalır: dosya
-    /// taşınmış olabilir, kökü bağlanınca anlaşılır.
+    /// bulunamayan satırlar da işaretlenir (yolları günlükteki gibi yazılır); Started olanı
+    /// <see cref="Unverified"/> olur.
     /// </summary>
     public static void Abandon(string journalPath, Func<string, string?>? locate = null)
     {
@@ -457,9 +463,8 @@ public sealed class Executor
         using var jw = new Executor(journalPath).OpenJournal();
         foreach (var e in pending)
         {
-            if (!e.Resolved && e.State == "Started") continue;
             if (e.Resolved) DeleteTemp(e);
-            e.State = e.Resolved ? Settled(e) : "Skipped"; jw.WriteLine(jf.Serialize(e));
+            e.State = e.Resolved ? Settled(e) : e.State == "Started" ? Unverified : "Skipped"; jw.WriteLine(jf.Serialize(e));
         }
     }
 }
