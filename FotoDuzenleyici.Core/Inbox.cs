@@ -73,22 +73,38 @@ public static class Inbox
             .Where(i => i.Action is PlanAction.Move or PlanAction.Duplicate
                         && ready.TryGetValue(PathUtil.Normalize(i.File.Path), out var e) && Read(e.Path) == e)
             .ToList();
-        var others = TakeOverUnfinished(inbox, opt.DestinationRoot);
-        int waiting = items.RemoveAll(i => others.Contains(PathUtil.Normalize(i.File.Path)));
+        var real = PhysicalFiles();
+        var others = TakeOverUnfinished(inbox, opt.DestinationRoot, real);
+        int waiting = items.RemoveAll(i => others.Contains(real(i.File.Path)));
         if (items.Count == 0) return new InboxResult(0, 0, 0, 0, waiting, null, session.ScanErrors);
         var journal = Executor.NewJournalPath(opt.DestinationRoot, JournalPrefix, now);
-        var r = new Executor(journal, recycle, [inbox]).Run(items, recycleSource: true, ct: ct);
+        var r = new Executor(journal, recycle, [inbox])
+            .WithGuard(p => ready.TryGetValue(PathUtil.Normalize(p), out var e) && Read(e.Path) == e)
+            .Run(items, recycleSource: true, ct: ct);
         var done = Executor.FinalStates(journal).Where(e => e.State is "Copied" or "Recycled").ToList();
         int Placed(PlanAction a) => done.Count(e => e.Action == a.ToString());
         return new InboxResult(Placed(PlanAction.Move), Placed(PlanAction.Duplicate), r.Failed,
             done.Count(e => e.Error?.StartsWith(Executor.KeptNote, StringComparison.Ordinal) == true), waiting, journal, r.Errors);
     }
 
+    /// <summary>Dosyanın bağlantısız yolu (aynı klasöre iki yoldan bakılıyor olabilir); klasör başına bir kez çözülür.</summary>
+    static Func<string, string> PhysicalFiles()
+    {
+        var dirs = new Dictionary<string, string>();
+        return p =>
+        {
+            var full = PathUtil.Normalize(p);
+            var dir = System.IO.Path.GetDirectoryName(full)!;
+            if (!dirs.TryGetValue(dir, out var d)) dirs[dir] = d = PathUtil.Physical(dir);
+            return System.IO.Path.Combine(d, System.IO.Path.GetFileName(full));
+        };
+    }
+
     /// <summary>
     /// Yarıda kesilmiş gelen kutusu işini bu yerleştirme üstlenir: eski günlük kapanır, sonra Devam et diye önerilmez.
     /// Kullanıcının kendi yarım işine dokunulmaz; dönen küme o işlerin bekleyen kaynakları.
     /// </summary>
-    static HashSet<string> TakeOverUnfinished(string inbox, string archive)
+    static HashSet<string> TakeOverUnfinished(string inbox, string archive, Func<string, string> real)
     {
         var others = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (journal, remaining) in Executor.FindUnfinished(archive))
@@ -98,7 +114,7 @@ public static class Inbox
                 && pending.Count == remaining && pending.All(e => PathUtil.IsUnder(e.Source, inbox)))
                 Executor.Abandon(journal);
             else
-                foreach (var e in pending) others.Add(PathUtil.Normalize(e.Source));
+                foreach (var e in pending) others.Add(real(e.Source));
         }
         return others;
     }

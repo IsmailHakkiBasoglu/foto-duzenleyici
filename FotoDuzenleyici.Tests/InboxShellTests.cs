@@ -320,4 +320,61 @@ public class InboxShellTests : IDisposable
         await Poll(vm, _in);
         Assert.False(File.Exists(late));
     }
+
+    [Fact]
+    public async Task Tick_DialogOpen_Waits()
+    {
+        var a = Make("a.jpg", "A");
+        var vm = Configured();
+        var open = false;
+        vm.DialogOpen = () => open;
+        // Disk denetlenirken onay açılıyor.
+        _f.CanWrite = _ => open = true;
+        vm = new ShellViewModel(_f.Services) { DialogOpen = () => open };
+        await Poll(vm, _in);
+        Assert.True(File.Exists(a));
+        Assert.Null(vm.InboxText);
+
+        _f.CanWrite = null;
+        open = false;
+        vm = new ShellViewModel(_f.Services) { DialogOpen = () => open };
+        await Poll(vm, _in);
+        Assert.False(File.Exists(a));
+    }
+
+    [Fact]
+    public async Task Close_DuringDiskCheck_NothingStarts()
+    {
+        var a = Make("a.jpg", "A");
+        using var entered = new ManualResetEventSlim();
+        using var go = new ManualResetEventSlim();
+        _f.CanWrite = _ => { entered.Set(); go.Wait(TimeSpan.FromSeconds(10)); return true; };
+        var vm = Configured();
+        await vm.InboxTick(Inbox.Snapshot(_in), DateTime.UtcNow);
+        var run = vm.InboxTick(Inbox.Snapshot(_in), DateTime.UtcNow);
+        try
+        {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+            Assert.Equal(CloseDecision.WaitThenClose, vm.RequestClose());
+        }
+        finally { go.Set(); }
+        await run;
+        Assert.True(File.Exists(a));
+        Assert.Null(vm.InboxText);
+    }
+
+    [Fact]
+    public async Task Undo_SettingCannotBeSaved_DoesNotStart()
+    {
+        var a = Make("a.jpg", "A");
+        var vm = Configured();
+        await Poll(vm, _in);
+        _f.Settings.ThrowOnSave = true;
+        await vm.UndoInboxCommand.ExecuteAsync(null);
+        var flow = (OrganizeFlowViewModel)vm.CurrentPage;
+        await flow.ApplyTask!;
+        Assert.False(File.Exists(a));
+        Assert.Contains("geri alma başlamadı", flow.Apply!.ErrorMessage);
+        Assert.Equal(_in, vm.Settings.InboxFolder);
+    }
 }

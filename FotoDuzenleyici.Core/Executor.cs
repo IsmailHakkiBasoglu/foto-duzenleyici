@@ -62,13 +62,14 @@ public sealed class Executor
     Func<string, string?>? _locate;
 
     /// <summary>
-    /// Bu işin geçici dosyası. Ad günlüğün adından türer: devam ederken bulunur ama kullanıcının ya da başka bir işin aynı
-    /// biçimde adlandırılmış dosyasıyla karışmaz (geçici dosya silinebilen tek dosyadır).
+    /// Bu satırın geçici dosyası: ad günlük ve hedef adından türer (devam ederken bulunur; uzun adda sınırı aşmaz). Yalnız
+    /// günlükte Started olan satırınki silinir: başlanmamış satırın yanındaki aynı adlı dosya bu işin değildir.
     /// </summary>
-    internal static string TempPath(string path, string journalPath, string suffix = TempSuffix)
+    internal static string TempPath(string target, string journalPath)
     {
-        var name = System.Text.Encoding.UTF8.GetBytes(Path.GetFileName(journalPath));
-        return path + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(name))[..8].ToLowerInvariant() + suffix;
+        var key = System.Text.Encoding.UTF8.GetBytes(Path.GetFileName(journalPath) + "\n" + Path.GetFileName(target));
+        var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(key))[..16].ToLowerInvariant();
+        return Path.Combine(Path.GetDirectoryName(target)!, ".fd-" + id + TempSuffix);
     }
 
     /// <summary>Yeni işin günlüğü: aynı saniyede başka iş başladıysa ada sıra eklenir, iki iş tek günlükte birleşmez.</summary>
@@ -90,6 +91,10 @@ public sealed class Executor
     }
 
     /// <summary>Var olan günlüğün bu makinede bulunamayan kökü için sorulur (null: atlanır).</summary>
+    /// <summary>Her dosyaya başlamadan sorulur; false → dokunulmaz (gelen kutusu: onaylanan sürüm mü).</summary>
+    public Executor WithGuard(Func<string, bool> ready) { _ready = ready; return this; }
+    Func<string, bool>? _ready;
+
     public Executor WithLocate(Func<string, string?> locate) { _locate = locate; return this; }
 
     /// <summary>
@@ -171,9 +176,10 @@ public sealed class Executor
                 // Hash'i başlamadan günlüğe yaz: kaynak Geri Dönüşüm Kutusu'na gidip satır yazılamazsa hedef yine doğrulanabilsin.
                 // Taşımada içerik okunmaz: yeniden adlandırma içeriğe dokunmaz.
                 if (!entry.Move && entry.Sha256.Length == 0 && File.Exists(p.Source)) entry.Sha256 = DuplicateFinder.Hash(p.Source);
+                if (_ready?.Invoke(p.Source) == false) throw new IOException("Kaynak bu arada değişti; dokunulmadı");
                 entry.State = "Started";
                 jw.WriteLine(jf.Serialize(entry));
-                Process(entry);
+                Process(entry, resumed: p.State == "Started");
                 res.Done++;
                 if (entry.State == "Copied" && entry.Error is not null) res.Errors.Add($"{p.Source}: {entry.Error}");
             }
@@ -188,12 +194,12 @@ public sealed class Executor
     }
 
     /// <summary>Tek dosya. Önceki bir turda yarıda kalmışsa oradan tamamlar; State'i sonuca göre ayarlar.</summary>
-    void Process(JournalEntry e)
+    void Process(JournalEntry e, bool resumed)
     {
         if (e.Move) { ProcessMove(e); return; }
         var tmp = TempPath(e.Target, _journalPath);
         bool changed;
-        if (File.Exists(tmp)) File.Delete(tmp); // kopyalama ortasında kesilmiş, kaynak hâlâ yerinde
+        if (resumed && File.Exists(tmp)) File.Delete(tmp); // kopyalama ortasında kesilmiş, kaynak hâlâ yerinde
 
         if (File.Exists(e.Target))
         {
@@ -315,8 +321,7 @@ public sealed class Executor
                 }
                 var t = new FileInfo(e.Target);
                 Directory.CreateDirectory(Path.GetDirectoryName(e.Source)!);
-                var tmp = TempPath(e.Source, journalPath, ".geri_tmp");
-                if (File.Exists(tmp)) File.Delete(tmp); // önceki geri almadan kalmış
+                var tmp = Path.Combine(Path.GetDirectoryName(e.Source)!, $".fd-{Guid.NewGuid():N}.geri_tmp");
                 File.Copy(e.Target, tmp, false);
                 if (DuplicateFinder.Hash(tmp) != e.Sha256) { File.Delete(tmp); throw new IOException("Doğrulama başarısız"); }
                 File.SetCreationTime(tmp, t.CreationTime); File.SetLastWriteTime(tmp, t.LastWriteTime);
@@ -425,7 +430,8 @@ public sealed class Executor
 
     /// <summary>
     /// Yarım işlemden vazgeç: kalan dosyalar Skipped olarak işaretlenir, dosyalara dokunulmaz. Kökü bu makinede
-    /// bulunamayan satırlar da işaretlenir (yolları günlükteki gibi yazılır).
+    /// bulunamayan satırlar da işaretlenir (yolları günlükteki gibi yazılır); yalnız Started olanı açık kalır: dosya
+    /// taşınmış olabilir, kökü bağlanınca anlaşılır.
     /// </summary>
     public static void Abandon(string journalPath, Func<string, string?>? locate = null)
     {
@@ -435,7 +441,8 @@ public sealed class Executor
         using var jw = new Executor(journalPath).OpenJournal();
         foreach (var e in pending)
         {
-            if (e.Resolved && File.Exists(TempPath(e.Target, journalPath))) File.Delete(TempPath(e.Target, journalPath));
+            if (!e.Resolved && e.State == "Started") continue;
+            if (e.Resolved && e.State == "Started" && File.Exists(TempPath(e.Target, journalPath))) File.Delete(TempPath(e.Target, journalPath));
             e.State = e.Resolved ? Settled(e) : "Skipped"; jw.WriteLine(jf.Serialize(e));
         }
     }

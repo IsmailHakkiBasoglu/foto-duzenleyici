@@ -283,4 +283,48 @@ public class InboxTests : IDisposable
         Assert.Equal("YENI", File.ReadAllText(a));
         Assert.Contains(r.Errors, e => e.Contains(Executor.ChangedNote));
     }
+
+    /// <summary>İlk dosya kopyalanırken sıradaki yeniden yazılırsa yeni sürüm iki yoklamayı beklemeden taşınmaz.</summary>
+    [Fact]
+    public void Place_NextFileRewrittenDuringRun_NotTouched()
+    {
+        Make(_in, "a.jpg", "A");
+        Make(_in, "b.jpg", "BB");
+        string? other = null;
+        var r = Inbox.Place(_in, Inbox.Snapshot(_in), Opt, p =>
+        {
+            File.Delete(p);
+            if (other is null) File.WriteAllText(other = Path.Combine(_in, p.EndsWith("a.jpg") ? "b.jpg" : "a.jpg"), "YENI SURUM");
+        }, DateTime.Now);
+        Assert.Equal(1, r.Moved);
+        Assert.Equal(1, r.Failed);
+        Assert.Equal("YENI SURUM", File.ReadAllText(other!));
+    }
+
+    [Fact]
+    public void Place_UsersUnfinishedOrganize_SeenThroughLink_FilesWait()
+    {
+        var x = Make(_in, "x.jpg", "X");
+        var session = new OrganizeSession([_in], Opt);
+        session.Scan();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            new Executor(Path.Combine(_ar, "_Gunluk", "islem-1.jsonl")).Run(session.BuildPlan().Items, false, null, cts.Token));
+        var link = Path.Combine(_tmp, "bag");
+        try { Directory.CreateSymbolicLink(link, _in); } catch (IOException) { return; }
+
+        var r = Inbox.Place(link, Inbox.Snapshot(link), Opt, File.Delete, DateTime.Now);
+
+        Assert.Equal(1, r.Waiting);
+        Assert.True(File.Exists(x));
+    }
+
+    [Fact]
+    public void Place_VeryLongName_Works()
+    {
+        Make(_in, new string('u', 236) + ".jpg", "A");
+        Assert.Equal(1, Inbox.Place(_in, Inbox.Snapshot(_in), new PlanOptions { DestinationRoot = _ar, RenameWithDate = false },
+            File.Delete, DateTime.Now).Moved);
+    }
 }

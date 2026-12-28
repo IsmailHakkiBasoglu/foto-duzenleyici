@@ -24,6 +24,7 @@ public partial class ShellWindow : Window
             "Sürüm " + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?");
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellViewModel.Theme)) ApplyTheme(); };
         ApplyTheme();
+        vm.DialogOpen = () => UiWait.IsWaiting;
         _cardTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => PollCards());
         _inboxTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, (_, _) => PollInbox());
         Opened += (_, _) => { PollCards(); _cardTimer.Start(); _inboxTimer.Start(); };
@@ -41,8 +42,7 @@ public partial class ShellWindow : Window
         try
         {
             var now = await Task.Run(() => Inbox.Snapshot(folder));
-            // Geri Al onayı gibi bir diyalog açıkken başlamaz: evet denince iki iş çakışırdı.
-            if (!UiWait.IsWaiting) await _vm.InboxTick(now, DateTime.UtcNow);
+            await _vm.InboxTick(now, DateTime.UtcNow);
         }
         catch (Exception) { }
         finally { _inboxPolling = false; }
