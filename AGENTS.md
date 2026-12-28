@@ -13,7 +13,9 @@ uygulama internete bağlanmaz.
 - `FotoDuzenleyici.ViewModels`: ekran mantığı; arayüz kitaplığına bağlı değil, testli
 - `FotoDuzenleyici.Desktop`: güncel arayüz (Avalonia), iki sistemde
 - `FotoDuzenleyici.App`: eski arayüz (WPF); paketlenmez, `TEST_LISTESI.md` bitince kaldırılacak
-- `FotoDuzenleyici.Cli`: komut satırı (`fotoduzenle`); `--apply` verilmedikçe hiçbir dosyaya dokunmaz
+- `FotoDuzenleyici.Cli`: komut satırı (`fotoduzenle`). `--apply` yalnız Düzenle (`--root`) ve Temizle (`--clean`) planının
+  uygulanmasını denetler; verilmezse plan uygulanmaz. **`--undo`, `--resume` ve `--backup` ise `--apply` olmadan da hemen
+  çalışır ve dosyalara dokunur**; `--csv` rapor dosyası yazar.
 - `FotoDuzenleyici.Tests`: Core ve ViewModels testleri
 - `FotoDuzenleyici.Desktop.Tests`: arayüz testleri (Avalonia Headless)
 - `docs/superpowers/specs`: tasarımlar; `docs/superpowers/plans`: uygulama planları
@@ -59,6 +61,8 @@ açılışta tek tek denetler. Bir kez daha çalıştırınca geçmelidir; yine 
   `Executor`, `JournalFile`, `JournalRoots`, `RotationJournal`, `Discarder`, `CleanSession`, `ArchiveBackup`,
   `BackupManifest`, `RecycleBins`, `WindowsRecycleBin`, `MacTrash`, `PathUtil`. Liste tam değildir; ölçü, değişikliğin
   bu mantığa dokunmasıdır.
+- Codex incelemelerini **Türkçe** yazar: özet, bulgu başlıkları ve açıklamalar. Kod, dosya adları, komutlar ve `[P1]` gibi
+  önem etiketleri olduğu gibi kalır.
 - İnceleme bulguları körü körüne uygulanmaz: her biri koda bakılarak değerlendirilir, katılınmayanlar gerekçesiyle
   kullanıcıya yazılır.
 - İşi devretmeden önce `HANDOFF.md` güncellenir ve commit atılır. İşi devralan önce `HANDOFF.md`'yi ve `git status`'u okur.
