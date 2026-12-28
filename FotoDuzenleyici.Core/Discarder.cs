@@ -83,6 +83,13 @@ public static class Discarder
         return res;
     }
 
+    /// <summary>Kullanıcının gözden geçirdiği dosya hâlâ o mu (boyut ve yazılma anı). Yazılma anı bilinmiyorsa yalnız boyuta bakılır.</summary>
+    static bool Unchanged(MediaFile f)
+    {
+        var now = new FileInfo(f.Path);
+        return now.Exists && now.Length == f.Size && (f.Modified == default || now.LastWriteTime == f.Modified);
+    }
+
     static void RecyclePhase(List<DiscardStep> recycles, int total, ref int n, IRecycleBin bin, string logDir, string stamp,
         DiscardResult res, IProgress<(int done, int total, string current)>? progress, CancellationToken ct)
     {
@@ -100,6 +107,9 @@ public static class Discarder
             try
             {
                 if (!File.Exists(s.File.Path)) throw new FileNotFoundException("Dosya yerinde yok");
+                if (!Unchanged(s.File)) throw new IOException("Dosya gözden geçirildikten sonra değişmiş; atılmadı");
+                e.State = "Started"; // önce niyet: kesintide neyin gönderildiği kayıtta kalsın
+                jw.WriteLine(jf.Serialize(e));
                 if (!bin.Send(s.File.Path)) throw new IOException("Geri Dönüşüm Kutusu'na gönderilemedi");
                 e.State = "Recycled";
                 res.Done.Add(s);
@@ -131,7 +141,8 @@ public static class Discarder
             int offset = n;
             var inner = progress is null ? null
                 : new Progress(p => progress.Report((offset + p.done, total, p.current)));
-            er = new Executor(res.MoveJournal).Run(items, progress: inner, ct: ct, move: true);
+            var files = moves.ToDictionary(s => s.File.Path, s => s.File);
+            er = new Executor(res.MoveJournal).WithGuard(p => files.TryGetValue(p, out var f) && (!File.Exists(p) || Unchanged(f))).Run(items, progress: inner, ct: ct, move: true);
         }
         catch (OperationCanceledException)
         {

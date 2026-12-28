@@ -497,6 +497,10 @@ public sealed class ArchiveBackup
         }
     }
 
+    /// <summary>Adı <see cref="CopyVerified"/>'ın verdiği biçimde mi (32 hane + .part): klasörde duran başka dosya kullanıcınındır.</summary>
+    static bool IsOwnPart(string path) =>
+        Path.GetExtension(path) == ".part" && Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _);
+
     /// <summary>Uygulamanın kendi yarım kopyaları (<c>_Gecici</c>) ve yarım kalmış liste kaydı (.tmp).</summary>
     static void CleanLeftovers(string bak)
     {
@@ -504,7 +508,7 @@ public sealed class ArchiveBackup
         try
         {
             if (Directory.Exists(tmpDir))
-                foreach (var p in Directory.GetFiles(tmpDir)) TryDelete(p);
+                foreach (var p in Directory.GetFiles(tmpDir).Where(IsOwnPart)) TryDelete(p);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         TryDelete(Path.Combine(bak, BackupManifest.FileName + ".tmp"));
@@ -518,7 +522,7 @@ public sealed class ArchiveBackup
         {
             var tmpDir = Path.Combine(bak, TempFolder);
             if (Directory.Exists(tmpDir))
-                foreach (var p in Directory.GetFiles(tmpDir)) sum += new FileInfo(p).Length;
+                foreach (var p in Directory.GetFiles(tmpDir).Where(IsOwnPart)) sum += new FileInfo(p).Length;
             var tmpList = new FileInfo(Path.Combine(bak, BackupManifest.FileName + ".tmp"));
             if (tmpList.Exists) sum += tmpList.Length;
         }

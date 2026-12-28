@@ -74,4 +74,22 @@ public class LocateRootTests : IDisposable
         Assert.Contains(@"Bu bilgisayarda bulunamadı, atlandı: Q:\FdKamera", vm.Errors);
         Assert.True(File.Exists(P("B", "Arsiv", "2024-03", "a.pdf")));
     }
+
+    /// <summary>Kaynak disk takılı değilken yarım işten vazgeçildi: arşiv yeni işe açılır, disk gelince dosya yine geri alınır.</summary>
+    [Fact]
+    public async Task Abandon_StartedRow_RootMissing_NotAskedAgain_StillUndoable()
+    {
+        var journal = await OrganizeThenMove();
+        File.WriteAllLines(journal, File.ReadAllLines(journal)[..^1]); // b.pdf: çöpe gitti, sonucu yazılamadı
+        Assert.Single(Executor.FindUnfinished(P("B", "Arsiv")));
+
+        Executor.Abandon(journal);
+        Assert.Empty(Executor.FindUnfinished(P("B", "Arsiv")));
+
+        _f.Folders.Next.Enqueue(P("B", "Kamera"));
+        var vm = new ApplyStepViewModel(_f.Services, P("B", "Arsiv"));
+        await vm.UndoAsync(journal);
+        Assert.Equal(2, vm.Result!.Done);
+        Assert.Equal("BB", File.ReadAllText(P("B", "Kamera", "b.pdf")));
+    }
 }

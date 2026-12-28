@@ -284,6 +284,22 @@ kart olduğu gibi kalır. İkinci taramada aynı dosyalar arşivde kopya sayıl�
 - [ ] Windows
 - [ ] Mac
 
+## Gelen kutusu
+
+### 43. Kurma ve yerleştirme
+Ana ekran → Gelen kutusu yap… → boş bir deneme klasörü seç, onayla. İçine birkaç fotoğraf ve bir video kopyala.
+Beklenen: 10–20 saniye içinde bant "Gelen kutusundan … dosya arşive yerleşti"; dosyalar tarih klasörlerinde, gelen kutusu
+boş, asılları çöp kutusunda. Aynı fotoğrafı yeniden koyunca `_Tekrarlar`'a gider.
+- [ ] Windows
+- [ ] Mac
+
+### 44. Geri al ve kapatma
+Banttaki Geri al'a bas. Sonra gelen kutusunu yeniden kur, arşiv klasörünün adını geçici olarak değiştirip yeni dosya koy.
+Beklenen: dosyalar gelen kutusuna döner ve orada kalır, gelen kutusu kapanır. Arşiv yokken "arşiv bulunamadı" denir, yeni
+klasör yaratılmaz; adı geri verilince dosya yerleşir.
+- [ ] Windows
+- [ ] Mac
+
 ## Diskler ve iki makine
 
 ### 36. Yazılamayan disk (Mac)

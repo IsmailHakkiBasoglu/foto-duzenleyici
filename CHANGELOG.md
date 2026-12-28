@@ -7,6 +7,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Gelen kutusu:** Ana ekranda bir klasör gelen kutusu yapılır; uygulama açıkken oraya gelen fotoğraf ve videolar
+  kendiliğinden arşivin tarih klasörlerine yerleşir, arşivde olanlar `_Tekrarlar`'a gider. Yazılması süren dosya
+  beklenir. Sonuç üstteki bantta: **Arşivi aç**, **Geri al**. Geri alınca ya da dosyalar çöpe gönderilemiyorsa gelen
+  kutusu kapanır; arşiv diski takılı değilse bekler. Kapatınca süren yerleştirme de durur.
 - **Kart takılınca içe aktar:** uygulama açıkken fotoğraf makinesi kartı (kökünde `DCIM` olan disk) takılınca
   pencerenin üstünde "… takıldı · İçe aktar" bandı çıkar. İçe aktar, kartı kaynak ve son arşivi hedef alan Düzenle'yi
   açar; karttaki dosyaları çöp kutusuna atma bu akışta kapalı başlar. Telefonlar disk olarak görünmediği için henüz yok.
@@ -83,6 +87,17 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürüm numa
 
 ### Kaldırıldı
 - **Klasik görünüm** (eski pencere) ve `--klasik` seçeneği: oradaki bütün incelemeler yeni arayüzde var.
+
+### Düzeltildi
+- **Veri güvenliği:** Yedekle, yedekteki `_Gecici` klasöründe yalnız kendi yarım kopyalarını temizler. Ayıkla, gözden
+  geçirildikten sonra değişen dosyayı atmaz. Döndürme önce günlüğe yazılır, yazılamazsa dosyaya dokunulmaz. Komut
+  satırında `--csv` var olan dosyanın üzerine yazmaz, yeni rapora sıra ekler (`plan-2.csv`); `--undo` ve `--resume`, klasörü bulunamayan dosya kaldıysa
+  çıkış kodu 2 döner.
+- Uygula ve Geri Al, adı geçici kopyanınkine benzeyen (`….kopya_tmp`, `….geri_tmp`) ve o işe ait olmayan bir dosyayı
+  silebiliyordu.
+- Dosya kopyalanırken başka bir uygulama kaynağı değiştirirse yeni hâli çöpe gitmez, yerinde kalır.
+- Çökmeyle yarım kalan işten vazgeçilince, taşınmış ama sonucu yazılamamış dosya Geri Al'dan düşmez.
+- Aynı saniyede başlayan iki iş tek günlükte birleşmez.
 
 ## [0.7.0] - 2026-11-19
 

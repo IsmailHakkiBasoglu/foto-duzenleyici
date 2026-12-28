@@ -23,6 +23,21 @@ public static class PathUtil
             || d.EndsWith(Path.DirectorySeparatorChar) && p.StartsWith(d, StringComparison.OrdinalIgnoreCase); // kök: "/" ya da "D:\"
     }
 
+    /// <summary>Bağlantıları (symlink, junction) izlenmiş gerçek yol; çözülemeyen parça olduğu gibi kalır.</summary>
+    public static string Physical(string path)
+    {
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var up = Path.GetDirectoryName(full);
+        if (up is null) return full;
+        var p = Path.Combine(Physical(up), Path.GetFileName(full));
+        try
+        {
+            // Hedefin kendi üst klasörleri de bağlantı olabilir (Mac'te /var → /private/var).
+            return Directory.ResolveLinkTarget(p, returnFinalTarget: true) is { } t ? Physical(t.FullName) : p;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return p; }
+    }
+
     /// <summary>Tam yol; Windows'ta <c>/</c> → <c>\</c> (Unix'te <c>\</c> geçerli bir ad karakteridir, dokunulmaz); sondaki ayırıcı kırpılır.</summary>
     public static string Normalize(string p) =>
         Path.TrimEndingDirectorySeparator(Path.GetFullPath(OperatingSystem.IsWindows() ? p.Replace('/', '\\') : p));

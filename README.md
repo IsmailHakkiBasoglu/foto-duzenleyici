@@ -17,6 +17,10 @@ _Tekrarlar\       (birebir aynı içerikli kopyalar)
 Uygulama açıkken fotoğraf makinesi kartı takılınca pencerenin üstünde **İçe aktar** çıkar: kartı kaynak, son arşivi
 hedef alan bir Düzenle başlar. Arşivde zaten olanlar yeniden kopyalanmaz, karttaki dosyalar yerinde kalır.
 
+Ana ekrandaki **Gelen kutusu yap…** bir klasörü (İndirilenler, telefonun eşitlendiği klasör) gelen kutusu yapar: uygulama
+açıkken oraya gelen fotoğraf ve videolar sormadan arşive yerleşir. Bir kez onaylanır, tek tıkla kapatılır; her yerleştirme
+Geri Al ile döner (geri alınca gelen kutusu kapanır).
+
 ## Kurulum
 
 **Windows:** [Releases](../../releases) sayfasından iki biçimden birini indir. .NET veya başka bir şey kurmana gerek yok.

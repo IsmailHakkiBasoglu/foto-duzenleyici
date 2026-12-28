@@ -86,7 +86,7 @@ public static class CatalogReader
                     lock (scratch.Errors) scratch.Errors.Add($"{path}: {ex.Message}");
                     // Klasör adlarında okunamayan dosya da sayılır: tablo bugünkü sayımla aynı kalsın.
                     if (folder is not null)
-                        f = new MediaFile { Path = path, Size = Timeline.Length(path, scratch), Kind = FileClassifier.Classify(path) };
+                        f = new MediaFile { Path = path, Size = Timeline.Length(path, scratch), Modified = File.GetLastWriteTime(path), Kind = FileClassifier.Classify(path) };
                 }
                 if (f is not null)
                 {

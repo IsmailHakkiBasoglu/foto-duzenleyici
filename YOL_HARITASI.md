@@ -75,7 +75,8 @@ Tasarım: `docs/superpowers/specs/2026-12-01-windows-mac-design.md`
 - 🔄 SD kart veya telefon takılınca "içe aktar": ✅ disk olarak bağlanan kart ve makineler (uygulama açıkken bant,
   İçe aktar → kaynağı kart olan Düzenle; tasarım `docs/superpowers/specs/2026-12-09-kart-ice-aktar-design.md`);
   ⬜ telefonlar (Windows'ta MTP, Mac'te ImageCaptureCore: disk olarak görünmezler)
-- ⬜ Gelen kutusu klasörünü izleyip yeni dosyaları otomatik yerleştirme
+- ✅ Gelen kutusu klasörünü izleyip yeni dosyaları otomatik yerleştirme (uygulama açıkken; tasarım
+  `docs/superpowers/specs/2026-12-11-gelen-kutusu-design.md`)
 - ✅ Arşivi ikinci bir diske yedekleme ve yedeği hash ile doğrulama (çekirdek, komut satırı ve yeni
   arayüzde Yedekle ekranı, 0.5.0)
 - ✅ **Temizle:** bir klasördeki kopya, benzer ve kusurlu kareleri tarih klasörüne taşımadan, yerinde

@@ -52,7 +52,7 @@ public sealed class OrganizeJob : IScanJob
     public bool IsPreferred(MediaFile f) => DuplicateKeeper.IsOrganized(f, Opt);
     public Plan BuildPlan(IReadOnlyDictionary<MediaFile, MediaFile>? similarOf, IReadOnlySet<MediaFile>? flawed,
         IReadOnlySet<MediaFile>? keepDuplicates) => Session.BuildPlan(similarOf, flawed, keepDuplicates);
-    public string NewJournalPath(DateTime now) => Path.Combine(Opt.DestinationRoot, "_Gunluk", $"islem-{now:yyyyMMdd-HHmmss}.jsonl");
+    public string NewJournalPath(DateTime now) => Executor.NewJournalPath(Opt.DestinationRoot, "islem", now);
     public List<(string Journal, int Remaining)> FindUnfinished() => Executor.FindUnfinishedIn(Path.Combine(Opt.DestinationRoot, "_Gunluk"));
 }
 

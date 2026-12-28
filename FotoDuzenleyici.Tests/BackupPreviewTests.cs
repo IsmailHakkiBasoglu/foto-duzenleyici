@@ -43,7 +43,7 @@ public class BackupPreviewTests : IDisposable
         Arc("a.jpg", new string('a', 500));
         var tmp = Path.Combine(_bak, ArchiveBackup.TempFolder);
         Directory.CreateDirectory(tmp);
-        File.WriteAllBytes(Path.Combine(tmp, "eski.part"), new byte[2000]);
+        File.WriteAllBytes(Path.Combine(tmp, "0123456789abcdef0123456789abcdef.part"), new byte[2000]);
         var b = new ArchiveBackup { FreeSpace = _ => 100 };
 
         var p = b.Preview(_arc, _bak, Opt);

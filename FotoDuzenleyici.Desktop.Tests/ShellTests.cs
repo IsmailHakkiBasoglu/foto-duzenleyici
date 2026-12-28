@@ -71,6 +71,42 @@ public class ShellTests
     }
 
     [AvaloniaFact]
+    public void InboxPanel_SetUp_ThenBanner_AfterPlacing()
+    {
+        var tmp = Directory.CreateTempSubdirectory("fd_gelen_").FullName;
+        try
+        {
+            var inbox = Path.Combine(tmp, "gelen"); var archive = Path.Combine(tmp, "arsiv");
+            Directory.CreateDirectory(inbox); Directory.CreateDirectory(archive);
+            File.WriteAllText(Path.Combine(inbox, "a.jpg"), "A");
+            File.SetLastWriteTime(Path.Combine(inbox, "a.jpg"), new DateTime(2024, 7, 3));
+            _f.Recycle = p => File.Delete(p);
+            _f.Folders.Next.Enqueue(inbox);
+            _f.Folders.Next.Enqueue(archive);
+            var w = NewShell();
+            var vm = (ShellViewModel)w.DataContext!;
+
+            Ui.Click(Ui.All<Button>(w).Single(b => b.Name == "InboxSetUp"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Ui.All<Button>(w).Single(b => b.Name == "InboxOff").IsVisible);
+
+            var banner = w.FindControl<Border>("InboxBanner")!;
+            Assert.False(banner.IsVisible);
+            _ = vm.InboxTick(FotoDuzenleyici.Core.Inbox.Snapshot(inbox), DateTime.UtcNow);
+            var run = vm.InboxTick(FotoDuzenleyici.Core.Inbox.Snapshot(inbox), DateTime.UtcNow);
+            var until = DateTime.UtcNow.AddSeconds(30);
+            while (!run.IsCompleted && DateTime.UtcNow < until) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(10); }
+            Assert.True(run.IsCompleted);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(banner.IsVisible);
+            Assert.Equal("Gelen kutusundan 1 dosya arşive yerleşti", w.FindControl<TextBlock>("InboxMessage")!.Text);
+            Assert.True(w.FindControl<Button>("InboxUndo")!.IsVisible);
+            Snap.Save(w, "gelen-kutusu");
+        }
+        finally { Directory.Delete(tmp, true); }
+    }
+
+    [AvaloniaFact]
     public void Theme_Koyu_SetsDarkVariant()
     {
         var w = NewShell();

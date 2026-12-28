@@ -152,4 +152,31 @@ public class ReadOnlyDiskTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(p));
         Assert.Null(v.JournalPath);
     }
+
+    /// <summary>Gelen kutusu yerleşirken atma ve döndürme başlamaz: aynı dosyada iki iş çakışmasın.</summary>
+    [Fact]
+    public async Task InboxBusy_BlocksDiscardAndRotate()
+    {
+        var p = Path.Combine(_tmp, "x.jpg");
+        var taken = new DateTime(2026, 8, 14, 10, 0, 0);
+        File.WriteAllBytes(p, TestMedia.Jpeg("FUJIFILM", taken, model: "X-T5", orientation: 1));
+        var before = File.ReadAllBytes(p);
+        var f = new MediaFile { Path = p, Size = before.Length, Kind = FileKind.Photo, Taken = taken, DateSource = DateSource.Exif, Orientation = 1 };
+        var items = new List<MonthPhoto> { new(f, Array.Empty<MediaFile>(), false) };
+        var services = _f.Services;
+        var marks = new MarkSession(services, _tmp, _tmp + "_log", () => items);
+        var v = new ViewerViewModel(services, _f.Settings.Stored, items, items[0], marks, _tmp, _ => MediaDetails.Empty, () => taken);
+        marks.Refresh();
+        items[0].Marked = true;
+        marks.OpenReviewCommand.Execute(null);
+        services.Busy = "dolu";
+
+        v.RotateRightCommand.Execute(null);
+        await marks.DiscardCommand.ExecuteAsync(null);
+
+        Assert.Equal("dolu", v.RotateError);
+        Assert.Equal("dolu", marks.ResultMessage);
+        Assert.Equal(before, File.ReadAllBytes(p));
+        Assert.Empty(marks.Discarded);
+    }
 }
