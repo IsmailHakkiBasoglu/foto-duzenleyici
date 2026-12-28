@@ -4,10 +4,10 @@
 
 ## Şu an (2026-12-28)
 
-- `ajan-kurallari` (worktree `../foto-duzenleyici-ajan-kurallari`): ortak kurallar. Push edilmedi, PR yok.
-- `gelen-kutusu` (ana klasör `foto-duzenleyici`): gelen kutusu özelliği commit edildi. Push edilmedi, PR yok.
+- `ajan-kurallari` (worktree `../foto-duzenleyici-ajan-kurallari`): ortak kurallar. Push edildi, PR'ı açık.
+- `gelen-kutusu` (ana klasör `foto-duzenleyici`): gelen kutusu özelliği commit edildi. Push edildi, PR'ı açık.
 - `veri-guvenligi` (worktree `../foto-duzenleyici-veri-guvenligi`, `gelen-kutusu`nun üstünde): beş veri güvenliği
-  düzeltmesi. Push edilmedi, PR yok. `gelen-kutusu`ndan sonra birleşir.
+  düzeltmesi. Push edildi, PR'ı açık. `gelen-kutusu`ndan sonra birleşir.
 
 ## Bitti
 
@@ -21,7 +21,8 @@
 ## Sıradaki adım
 
 1. Codex iki dala da "hazır" dedi (açık P0/P1 yok).
-2. Kullanıcı onaylarsa üç dal push edilir, PR açılır; birleştirme kullanıcının. Windows testi CI'da ilk kez koşacak.
+2. Üç PR da `main`'e açık; CI (Windows testi ilk kez) geçince kullanıcı birleştirir: önce `gelen-kutusu`, sonra
+   `veri-guvenligi`. Squash ile birleşirse `veri-guvenligi` yeni `main`'in üstüne taşınır (yalnız kendi üç commit'i).
 3. `main`'de önceden var olan: Temizle, korunan kopya plandan sonra aynı boyutta başka içerikle değişirse eşini yine
    ayıklar (`Executor.ProcessMove` yalnız boyuta bakar).
 4. Değerlendirmenin kalanı: küçük arayüz düzeltmeleri, WPF'nin kaldırılması (`TEST_LISTESI.md` bitince), kalıcı katalog.
