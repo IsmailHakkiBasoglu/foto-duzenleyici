@@ -8,13 +8,20 @@ namespace FotoDuzenleyici.Desktop.Shell;
 /// </summary>
 public static class UiWait
 {
+    static int _open;
+
+    /// <summary>Bir diyalog açık: zamanlayıcılar dönmeye devam eder ama kendiliğinden iş başlatmamalı.</summary>
+    public static bool IsWaiting => _open > 0;
+
     public static T Run<T>(Task<T> task)
     {
         if (!task.IsCompleted)
         {
             var frame = new DispatcherFrame();
             task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
-            Dispatcher.UIThread.PushFrame(frame);
+            _open++;
+            try { Dispatcher.UIThread.PushFrame(frame); }
+            finally { _open--; }
         }
         return task.GetAwaiter().GetResult();
     }

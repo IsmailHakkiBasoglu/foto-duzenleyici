@@ -183,6 +183,8 @@ public sealed partial class OrganizeFlowViewModel : ObservableObject, ILongRunni
 
     /// <summary>Bitti ekranındaki Yedekle: bu işin arşiviyle Yedekle sayfası açılır. Temizle'de yok.</summary>
     public event Action<string>? BackupRequested;
+    /// <summary>Geri alma başlıyor: dosyaların döneceği yollar.</summary>
+    public event Action<IReadOnlyList<string>>? UndoStarting;
 
     [RelayCommand]
     void BackupFromDone()
@@ -213,6 +215,7 @@ public sealed partial class OrganizeFlowViewModel : ObservableObject, ILongRunni
     {
         var a = new ApplyStepViewModel(_s, archive) { OnProgressForTest = OnApplyProgressForTest };
         a.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ApplyStepViewModel.IsRunning)) OnPropertyChanged(nameof(NavigationLocked)); };
+        a.UndoStarting += j => UndoStarting?.Invoke(j);
         Apply = a;
         Confirm = null;
         Review = null;

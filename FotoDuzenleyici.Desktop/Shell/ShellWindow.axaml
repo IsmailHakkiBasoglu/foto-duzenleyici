@@ -6,7 +6,7 @@
         Title="Foto Düzenleyici" Width="1180" Height="800" MinWidth="900" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Icon="avares://FotoDuzenleyici.Desktop/Assets/app.ico">
-    <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
         <!-- Sağ üst: akışın dışında kalan işler -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,12,6" Spacing="4">
             <Button Name="HomeButton" Classes="subtle" Command="{Binding GoHomeCommand}">
@@ -65,6 +65,26 @@
             </DockPanel>
         </Border>
 
-        <ContentControl Grid.Row="3" Content="{Binding CurrentPage}" Focusable="False" />
+        <!-- Gelen kutusu: yerleştirme sürerken ve bitince; Geri al o işin günlüğünü geri alır -->
+        <Border Name="InboxBanner" Grid.Row="3" Margin="20,0,20,8" Classes="Panel" Padding="12,8"
+                IsVisible="{Binding InboxText, Converter={StaticResource Has}}">
+            <DockPanel>
+                <Button Name="InboxClose" DockPanel.Dock="Right" Classes="subtle" Command="{Binding DismissInboxCommand}" ToolTip.Tip="Kapat"
+                        VerticalAlignment="Center" IsVisible="{Binding InboxDone}">
+                    <PathIcon Data="{StaticResource Dismiss16}" Width="12" Height="12" />
+                </Button>
+                <Button Name="InboxUndo" DockPanel.Dock="Right" Content="Geri al" Margin="0,0,8,0" VerticalAlignment="Center"
+                        Command="{Binding UndoInboxCommand}" IsVisible="{Binding InboxDone}" />
+                <Button Name="InboxOpen" DockPanel.Dock="Right" Content="Arşivi aç" Margin="0,0,8,0" VerticalAlignment="Center"
+                        Command="{Binding OpenInboxArchiveCommand}" IsVisible="{Binding InboxDone}" />
+                <ProgressBar DockPanel.Dock="Right" IsIndeterminate="True" Width="120" Margin="0,0,8,0" VerticalAlignment="Center"
+                             IsVisible="{Binding InboxBusy}" />
+                <PathIcon Data="{StaticResource FolderArrowRight24}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock Name="InboxMessage" Text="{Binding InboxText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Row="4" Content="{Binding CurrentPage}" Focusable="False" />
     </Grid>
 </Window>

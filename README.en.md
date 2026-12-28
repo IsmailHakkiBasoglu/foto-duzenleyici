@@ -20,6 +20,10 @@ When a camera card is inserted while the app is open, an **Import** bar appears 
 organize run with the card as source and the last archive as destination. Files already in the archive are not copied
 again, and the files on the card stay where they are.
 
+**Gelen kutusu yap…** ("Make an inbox") on the home screen turns a folder (Downloads, the folder your phone syncs to) into
+an inbox: while the app is open, photos and videos arriving there are filed into the archive without asking. You confirm
+once and can turn it off with one click; every run can be undone (undoing turns the inbox off).
+
 ## Installation
 
 **Windows:** download one of the two packages from the [Releases](../../releases) page. You don't need .NET or anything else.

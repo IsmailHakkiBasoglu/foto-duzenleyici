@@ -114,6 +114,11 @@ public sealed class JournalRoots
     /// <summary>Kök bu makinede <c>locate</c> ile bulunduysa true: dosyanın beklenen dosya olduğu ayrıca doğrulanmalı.</summary>
     public bool WasRelocated(string stored) => TrySplit(stored, out var id, out _) && _relocated.Contains(id);
 
+    /// <summary>Günlükteki yolun (kodlanmış ya da eski mutlak) dosya adı; kökün bulunması gerekmez.</summary>
+    public static string NameOf(string stored) => TrySplit(stored, out _, out var rel)
+        ? rel[(rel.LastIndexOf('/') + 1)..]
+        : stored[(stored.LastIndexOfAny(['/', '\\']) + 1)..];
+
     static bool TrySplit(string stored, out string id, out string rel)
     {
         id = rel = "";

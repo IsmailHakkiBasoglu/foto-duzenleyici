@@ -24,9 +24,28 @@ public partial class ShellWindow : Window
             "Sürüm " + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?");
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ShellViewModel.Theme)) ApplyTheme(); };
         ApplyTheme();
+        vm.DialogOpen = () => UiWait.IsWaiting;
         _cardTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => PollCards());
-        Opened += (_, _) => { PollCards(); _cardTimer.Start(); };
-        Closed += (_, _) => _cardTimer.Stop();
+        _inboxTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background, (_, _) => PollInbox());
+        Opened += (_, _) => { PollCards(); _cardTimer.Start(); _inboxTimer.Start(); };
+        Closed += (_, _) => { _cardTimer.Stop(); _inboxTimer.Stop(); };
+    }
+
+    readonly DispatcherTimer _inboxTimer;
+    bool _inboxPolling;
+
+    /// <summary>Gelen kutusu iş parçacığında listelenir; yerleştirme bitmeden yeni yoklama başlamaz.</summary>
+    async void PollInbox()
+    {
+        if (_inboxPolling || _vm.Settings.InboxFolder is not { } folder) return;
+        _inboxPolling = true;
+        try
+        {
+            var now = await Task.Run(() => Inbox.Snapshot(folder));
+            await _vm.InboxTick(now, DateTime.UtcNow);
+        }
+        catch (Exception) { }
+        finally { _inboxPolling = false; }
     }
 
     readonly DispatcherTimer _cardTimer;

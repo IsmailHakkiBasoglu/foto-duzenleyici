@@ -79,9 +79,17 @@ public sealed partial class ApplyStepViewModel : ObservableObject
         Execute(ApplyMode.Resume, journal, [JournalRoots.HomeOf(journal)], journal,
             (prog, ct, locate) => new Executor(journal, _s.Recycle).WithLocate(locate).Resume(prog, ct));
 
+    /// <summary>Geri alma başlıyor: dosyaların döneceği yollar (kökler sorulduktan sonra). Kabuk gelen kutusunu kapatabilir.</summary>
+    public event Action<IReadOnlyList<string>>? UndoStarting;
+
     public Task UndoAsync(string journal) =>
         Execute(ApplyMode.Undo, journal, [JournalRoots.HomeOf(journal)], journal,
-            (prog, ct, locate) => Executor.Undo(journal, prog, ct, _s.Recycle, locate));
+            (prog, ct, locate) => Executor.Undo(journal, prog, ct, _s.Recycle, locate),
+            async locate =>
+            {
+                if (UndoStarting is null || !File.Exists(journal)) return;
+                UndoStarting(await Task.Run(() => Executor.FinalStates(journal, locate).Select(e => e.Source).ToList()));
+            });
 
     /// <summary>
     /// Günlüğün bu bilgisayarda bulunamayan köklerini kullanıcıya sorar (arayüz iş parçacığında, iş başlamadan).
@@ -101,7 +109,8 @@ public sealed partial class ApplyStepViewModel : ObservableObject
     public const string NotFoundPrefix = "Bu bilgisayarda bulunamadı, atlandı: ";
 
     async Task Execute(ApplyMode mode, string journal, IEnumerable<string> mustWrite, string? existingJournal,
-        Func<IProgress<(int, int, string)>, CancellationToken, Func<string, string?>, ExecuteResult> work)
+        Func<IProgress<(int, int, string)>, CancellationToken, Func<string, string?>, ExecuteResult> work,
+        Func<Func<string, string?>, Task>? before = null)
     {
         if (IsRunning) return;
         Mode = mode; Journal = journal;
@@ -121,6 +130,7 @@ public sealed partial class ApplyStepViewModel : ObservableObject
         });
         try
         {
+            if (before is not null) await before(locate);
             var hook = OnProgressForTest;
             IProgress<(int, int, string)> report = hook is null ? prog : new Tap(prog, hook);
             var r = await Task.Run(() => work(report, ct, locate));
