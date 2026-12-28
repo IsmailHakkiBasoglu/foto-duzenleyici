@@ -271,7 +271,8 @@ public sealed class Executor
     static void ProcessMove(JournalEntry e)
     {
         if (!File.Exists(e.Source) && File.Exists(e.Target)) { e.State = "Moved"; return; } // önceki turda taşınmış
-        if (e.Relocated && e.Size is { } size && File.Exists(e.Source) && new FileInfo(e.Source).Length != size)
+        // Yarım iş sürdürülürken: dosya bu arada değiştirilmiş ya da kök yanlış klasör olabilir.
+        if (e.Size is { } size && File.Exists(e.Source) && new FileInfo(e.Source).Length != size)
             throw new IOException("Kaynak beklenen dosya değil; taşınmadı");
         // Plan ile uygulama arasında korunan kopya kaybolduysa ya da değiştiyse son kopya ayıklanmasın.
         if (!string.IsNullOrEmpty(e.Keeper))

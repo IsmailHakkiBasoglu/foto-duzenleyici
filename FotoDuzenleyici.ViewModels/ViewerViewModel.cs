@@ -336,21 +336,19 @@ public sealed partial class ViewerViewModel : ObservableObject
         }
         // Önce günlük: kesinti olsa da değişiklik Geri Al'dan ve yedekten kaçmasın.
         var journal = JournalPath ?? RotationJournal.NewPath(_root, _now());
-        try
-        {
-            RotationJournal.Append(journal, new RotationEntry(f.Path, check.Offset, from, to, DateTime.UtcNow));
-        }
+        string? err;
+        try { err = RotationJournal.Write(journal, new RotationEntry(f.Path, check.Offset, from, to, DateTime.UtcNow)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             RotateError = "Günlüğe yazılamadığı için döndürülmedi: " + ex.Message;
             return;
         }
-        JournalPath = journal;
-        if (OrientationWriter.Write(f.Path, from, to) is { } err)
+        if (err is not null)
         {
             RotateError = err;
             return;
         }
+        JournalPath = journal;
         RotateError = null;
         f.Orientation = to;
         InfoRows = InfoLines.Build(f, _details);

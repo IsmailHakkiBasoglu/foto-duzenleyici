@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace FotoDuzenleyici.Core;
 
 /// <summary>Bir döndürme: <paramref name="Offset"/> yön değerinin dosyadaki konumu, <paramref name="Time"/> UTC.</summary>
-public sealed record RotationEntry(string Path, long Offset, int From, int To, DateTime Time);
+/// <param name="Cancelled">true: aynı dosyanın bir önceki satırı uygulanamadı, yok sayılır.</param>
+public sealed record RotationEntry(string Path, long Offset, int From, int To, DateTime Time, bool Cancelled = false);
 
 /// <param name="Skipped">"ad.jpg: neden" metinleri.</param>
 public sealed record RotationUndoResult(int Undone, IReadOnlyList<string> Skipped);
@@ -12,8 +13,8 @@ public sealed record RotationUndoResult(int Undone, IReadOnlyList<string> Skippe
 /// Görüntüleyicideki döndürmelerin günlüğü (<c>_Gunluk\Dondur-*.jsonl</c>, satır başına bir JSON). Geri Al satırları
 /// sondan başa gezer; dosyanın yönü hâlâ günlükteki "to" ise "from" yazılır, değilse dosya atlanır.
 /// Yol, günlüğün arşivine göre göreli ve <c>/</c> ile yazılır (arşiv başka makinede, başka yolda da çalışsın);
-/// eski satırlardaki mutlak yollar da okunur. Satır dosyaya yazmadan önce eklenir; yazılamamış döndürmenin satırında dosyanın
-/// yönü "to" olmadığından Geri Al onu atlar. Bellekteki <see cref="RotationEntry.Path"/> mutlaktır.
+/// eski satırlardaki mutlak yollar da okunur. Satır dosyaya yazmadan önce eklenir;
+/// yazılamayan döndürmenin satırı <see cref="Write"/> ile iptal edilir. Bellekteki <see cref="RotationEntry.Path"/> mutlaktır.
 /// </summary>
 public static class RotationJournal
 {
@@ -35,6 +36,21 @@ public static class RotationJournal
         File.AppendAllText(journal, JsonSerializer.Serialize(e with { Path = stored }, Json) + "\n");
     }
 
+    /// <summary>
+    /// Önce günlük, sonra dosya. Dosya yazılamazsa satır iptal edilir: yoksa aynı döndürme sonradan başka programda
+    /// yapılınca Geri Al onu bozardı. Günlük yazılamazsa istisna atar, dosyaya dokunulmaz.
+    /// </summary>
+    /// <returns>null: döndürüldü; değilse neden döndürülmediği.</returns>
+    public static string? Write(string journal, RotationEntry e)
+    {
+        Append(journal, e);
+        var err = OrientationWriter.Write(e.Path, e.From, e.To);
+        if (err is null || OrientationWriter.Check(e.Path) is { Ok: true } c && c.Current == e.To) return err;
+        try { Append(journal, e with { Cancelled = true }); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return err;
+    }
+
     /// <summary>Günlük satırları; yolu bu makinede çözülemeyen satır günlükteki yoluyla döner (Geri Al onu atlar).</summary>
     public static IReadOnlyList<RotationEntry> Read(string journal) =>
         Lines(journal).Select(x => x.Path is null ? x.Line : x.Line with { Path = x.Path }).ToList();
@@ -49,7 +65,10 @@ public static class RotationJournal
             try
             {
                 if (JsonSerializer.Deserialize<RotationEntry>(line, Json) is { Path: { Length: > 0 }, Offset: > 0 } e)
-                    list.Add((e, Resolve(journal, e.Path)));
+                {
+                    if (!e.Cancelled) list.Add((e, Resolve(journal, e.Path)));
+                    else if (list.FindLastIndex(x => x.Item1.Path == e.Path) is >= 0 and var i) list.RemoveAt(i);
+                }
             }
             catch (JsonException) { }
         }
@@ -106,9 +125,9 @@ public static class RotationJournal
                 continue;
             }
             reverse ??= FreePath(Path.GetDirectoryName(journal)!, now ?? DateTime.Now);
-            try { Append(reverse, new RotationEntry(e.Path, e.Offset, e.To, e.From, DateTime.UtcNow)); }
+            string? err;
+            try { err = Write(reverse, new RotationEntry(e.Path, e.Offset, e.To, e.From, DateTime.UtcNow)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped.Add($"{name}: günlüğe yazılamadığı için geri alınmadı ({ex.Message})"); continue; }
-            var err = OrientationWriter.Write(e.Path, e.To, e.From);
             if (err is not null) { skipped.Add($"{name}: {err}"); continue; }
             undone++;
         }

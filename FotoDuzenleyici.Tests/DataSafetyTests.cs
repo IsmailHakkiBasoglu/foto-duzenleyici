@@ -86,4 +86,39 @@ public class DataSafetyTests : IDisposable
         Assert.Single(r.Skipped);
         Assert.Equal(before, File.ReadAllBytes(p));
     }
+
+    /// <summary>Yazılamayan döndürmenin satırı iptal: aynı döndürme başka programda yapılırsa Geri Al ona dokunmaz.</summary>
+    [Fact]
+    public void RotationWrite_Fails_LineCancelled_LaterOutsideRotationKept()
+    {
+        var p = P("x.jpg");
+        File.WriteAllBytes(p, TestMedia.Jpeg("FUJIFILM", new DateTime(2026, 8, 14), model: "X-T5", orientation: 3));
+        var j = RotationJournal.NewPath(_root, new DateTime(2026, 8, 14));
+        var off = OrientationWriter.Check(p).Offset;
+
+        Assert.NotNull(RotationJournal.Write(j, new RotationEntry(p, off, 1, 6, DateTime.UtcNow))); // yön 1 değil: yazılmaz
+        Assert.Null(OrientationWriter.Write(p, 3, 6)); // başka program
+
+        Assert.Empty(RotationJournal.Read(j));
+        Assert.Equal(0, RotationJournal.Undo(j).Undone);
+        Assert.Equal(6, OrientationWriter.Check(p).Current);
+    }
+
+    [Fact]
+    public void ResumeMove_FileReplacedMeanwhile_NotMoved()
+    {
+        File.WriteAllText(P("a.jpg"), "ESKI");
+        var target = Path.Combine(_root, CleanSession.RejectsFolder, Discarder.SubFolder, "a.jpg");
+        var journal = Path.Combine(_root, CleanSession.RejectsFolder, "_Gunluk", "ayikla-1.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        File.WriteAllText(journal, System.Text.Json.JsonSerializer.Serialize(new JournalEntry
+            { Source = P("a.jpg"), Target = target, Action = "Discard", State = "Planned", Move = true, Size = 4 }) + "\n");
+        File.WriteAllText(P("a.jpg"), "YENI SURUM");
+
+        var r = new Executor(journal).Resume();
+
+        Assert.Equal(1, r.Failed);
+        Assert.Equal("YENI SURUM", File.ReadAllText(P("a.jpg")));
+        Assert.False(File.Exists(target));
+    }
 }
