@@ -358,4 +358,49 @@ public class InboxTests : IDisposable
         Assert.True(File.Exists(a));
         Assert.Empty(ArchiveFiles());
     }
+
+    /// <summary>Düzenle yarım kaldıktan sonra disk başka yoldan bağlandı: günlükteki kök bulunamasa da bekleyen dosya tanınır.</summary>
+    [Fact]
+    public void Place_UsersUnfinishedOrganize_RootMovedElsewhere_FilesWait()
+    {
+        var old = Path.Combine(_tmp, "eski-yol");
+        Make(old, "x.jpg", "X");
+        var session = new OrganizeSession([old], Opt);
+        session.Scan();
+        var journal = Path.Combine(_ar, "_Gunluk", "islem-1.jsonl");
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() => new Executor(journal, roots: [old]).Run(session.BuildPlan().Items, true, null, cts.Token));
+        Directory.Delete(_in);
+        Directory.Move(old, _in);
+        Make(_in, "a.jpg", "AAA");
+        Make(_in, Path.Combine("alt", "x.jpg"), "BASKA BOY"); // adı aynı, dosya başka
+
+        var r = Place();
+
+        Assert.Equal(2, r.Moved);
+        Assert.Equal(1, r.Waiting);
+        Assert.True(File.Exists(Path.Combine(_in, "x.jpg")));
+    }
+
+    /// <summary>Günlük satırı bozulmuş ya da elle değiştirilmişse adı uygulamanın vermediği dosya silinmez.</summary>
+    [Theory]
+    [InlineData("tatil.jpg")]
+    [InlineData(".fd-tatil.kopya_tmp")]
+    public void Abandon_TempNameNotOurs_FileSurvives(string name)
+    {
+        var x = Make(_in, "x.jpg", "X");
+        var session = new OrganizeSession([_in], Opt);
+        session.Scan();
+        var item = session.BuildPlan().Items.Single();
+        var journal = Path.Combine(_ar, "_Gunluk", "islem-1.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        File.WriteAllText(journal, System.Text.Json.JsonSerializer.Serialize(new JournalEntry
+            { Source = x, Target = item.TargetPath!, Action = "Move", State = "Started", Temp = name }) + "\n");
+        var mine = Make(Path.GetDirectoryName(item.TargetPath!)!, name, "KULLANICININ");
+
+        Executor.Abandon(journal);
+
+        Assert.True(File.Exists(mine));
+    }
 }

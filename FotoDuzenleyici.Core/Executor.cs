@@ -53,7 +53,7 @@ public sealed class ExecuteResult
 /// </summary>
 public sealed class Executor
 {
-    const string TempSuffix = ".kopya_tmp";
+    const string TempPrefix = ".fd-", TempSuffix = ".kopya_tmp";
     /// <summary>Uyarı: kopya tamam ama kaynak çöpe gidemedi (satır başarısız sayılmaz).</summary>
     public const string KeptNote = "Kopyalandı; kaynak çöpe gönderilemediği için yerinde bırakıldı: ";
     /// <summary>Uyarı: kaynak kopyalanırken değişti; arşivde önceki hâli var, yenisi yerinde duruyor.</summary>
@@ -65,14 +65,19 @@ public sealed class Executor
 
     /// <summary>
     /// Yarım kalmış kopya. Ad rastgeledir ve kopyalamadan önce Started satırıyla yazılır: günlükte adı olmayan dosya bu
-    /// işin değildir, silinmez.
+    /// işin değildir, silinmez. Ad uygulamanın verdiği biçimde değilse (bozuk ya da elle değiştirilmiş günlük) de silinmez.
     /// </summary>
     static void DeleteTemp(JournalEntry e)
     {
-        if (e.Temp is not { Length: > 0 } name || name != Path.GetFileName(name)) return;
+        if (e.Temp is not { } name || !IsTempName(name)) return;
         var tmp = Path.Combine(Path.GetDirectoryName(e.Target)!, name);
         if (File.Exists(tmp)) File.Delete(tmp);
     }
+
+    static bool IsTempName(string name) =>
+        name.StartsWith(TempPrefix, StringComparison.Ordinal) && name.EndsWith(TempSuffix, StringComparison.Ordinal)
+        && name.Length > TempPrefix.Length + TempSuffix.Length
+        && Guid.TryParseExact(name[TempPrefix.Length..^TempSuffix.Length], "N", out _);
 
     /// <summary>Yeni işin günlüğü: aynı saniyede başka iş başladıysa ada sıra eklenir, iki iş tek günlükte birleşmez.</summary>
     public static string NewJournalPath(string archive, string prefix, DateTime now)
@@ -180,7 +185,7 @@ public sealed class Executor
                 if (!entry.Move && entry.Sha256.Length == 0 && File.Exists(p.Source)) entry.Sha256 = DuplicateFinder.Hash(p.Source);
                 if (_ready?.Invoke(p.Source) == false) throw new IOException("Kaynak bu arada değişti; dokunulmadı");
                 DeleteTemp(entry); // önceki turda kopyalama ortasında kesilmiş, kaynak hâlâ yerinde
-                entry.Temp = entry.Move ? null : $".fd-{Guid.NewGuid():N}{TempSuffix}";
+                entry.Temp = entry.Move ? null : $"{TempPrefix}{Guid.NewGuid():N}{TempSuffix}";
                 entry.State = "Started";
                 jw.WriteLine(jf.Serialize(entry));
                 Process(entry);
@@ -412,6 +417,11 @@ public sealed class Executor
     /// <summary>Plana alınmış ama sonucu yazılmamış dosyalar.</summary>
     public static List<JournalEntry> Pending(string path, Func<string, string?>? locate = null) =>
         FinalStates(path, locate).Where(e => e.State is "Planned" or "Started").ToList();
+
+    /// <summary>Kökü bu makinede bulunamayan bekleyen dosyaların adı ve boyutu (eski günlükte boyut yok: null).</summary>
+    internal static List<(string Name, long? Size)> PendingNotFound(string path) =>
+        JournalFile.Load(path, null).Final().Where(e => !e.Resolved && e.State is "Planned" or "Started")
+            .Select(e => (JournalRoots.NameOf(e.Source), e.Size)).ToList();
 
     /// <summary>Günlüğün bu makinede bulunamayan kökleri (soru sorulmadan).</summary>
     public static IReadOnlyList<string> UnresolvedRoots(string journalPath) => JournalFile.Load(journalPath, null).Askable;

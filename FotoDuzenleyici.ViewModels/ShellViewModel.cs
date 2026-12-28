@@ -321,7 +321,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (_settings.InboxFolder is not { } folder) return;
         var inbox = PathUtil.Physical(folder);
-        if (!returning.Any(p => PathUtil.IsUnder(p, folder) || PathUtil.IsUnder(p, inbox))) return;
+        if (!returning.Any(p => PathUtil.IsUnder(p, folder) || PathUtil.IsUnder(PathUtil.Physical(p), inbox))) return;
         var archive = _settings.InboxArchive;
         (_settings.InboxFolder, _settings.InboxArchive) = (null, null);
         try { _s.Settings.Save(_settings); }

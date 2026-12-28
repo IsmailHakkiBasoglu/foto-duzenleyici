@@ -377,4 +377,24 @@ public class InboxShellTests : IDisposable
         Assert.Contains("geri alma başlamadı", flow.Apply!.ErrorMessage);
         Assert.Equal(_in, vm.Settings.InboxFolder);
     }
+
+    /// <summary>Kutu bir bağlantıdan, geri alınan iş aynı klasöre giden başka bir bağlantıdan: yine kapanır.</summary>
+    [Fact]
+    public async Task Undo_JournalThroughAnotherLink_TurnsInboxOff()
+    {
+        var (l1, l2) = (Path.Combine(_tmp, "bag1"), Path.Combine(_tmp, "bag2"));
+        try { Directory.CreateSymbolicLink(l1, _in); Directory.CreateSymbolicLink(l2, _in); } catch (IOException) { return; }
+        Make("a.jpg", "A");
+        var r = Inbox.Place(l1, Inbox.Snapshot(l1), new PlanOptions { DestinationRoot = _ar }, p => File.Delete(p), DateTime.Now);
+        Assert.Equal(1, r.Moved);
+        var vm = Configured();
+        _f.Settings.Stored.InboxFolder = l2;
+        vm = new ShellViewModel(_f.Services);
+        _f.Files.Journal = r.Journal;
+
+        await vm.UndoCommand.ExecuteAsync(null);
+        await ((OrganizeFlowViewModel)vm.CurrentPage).ApplyTask!;
+
+        Assert.Null(_f.Settings.Stored.InboxFolder);
+    }
 }

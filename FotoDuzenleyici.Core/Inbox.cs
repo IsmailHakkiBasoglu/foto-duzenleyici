@@ -74,8 +74,9 @@ public static class Inbox
                         && ready.TryGetValue(PathUtil.Normalize(i.File.Path), out var e) && Read(e.Path) == e)
             .ToList();
         var real = PhysicalFiles();
-        var others = TakeOverUnfinished(inbox, opt.DestinationRoot, real);
-        int waiting = items.RemoveAll(i => others.Contains(real(i.File.Path)));
+        var (others, lost) = TakeOverUnfinished(inbox, opt.DestinationRoot, real);
+        int waiting = items.RemoveAll(i => others.Contains(real(i.File.Path))
+            || lost.Any(l => (l.Size ?? i.File.Size) == i.File.Size && l.Name.Equals(i.File.FileName, StringComparison.OrdinalIgnoreCase)));
         if (items.Count == 0) return new InboxResult(0, 0, 0, 0, waiting, null, session.ScanErrors);
         var journal = Executor.NewJournalPath(opt.DestinationRoot, JournalPrefix, now);
         var r = new Executor(journal, recycle, [inbox])
@@ -103,10 +104,12 @@ public static class Inbox
     /// <summary>
     /// Yarıda kesilmiş gelen kutusu işini bu yerleştirme üstlenir: eski günlük kapanır, sonra Devam et diye önerilmez.
     /// Kullanıcının kendi yarım işine dokunulmaz; dönen küme o işlerin bekleyen kaynakları.
+    /// Kökü bulunamayanlar (disk başka yoldan bağlanmış olabilir) ad ve boyutla döner: aynısı gelen kutusundaysa bekler.
     /// </summary>
-    static HashSet<string> TakeOverUnfinished(string inbox, string archive, Func<string, string> real)
+    static (HashSet<string> Paths, List<(string Name, long? Size)> Lost) TakeOverUnfinished(string inbox, string archive, Func<string, string> real)
     {
         var others = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lost = new List<(string Name, long? Size)>();
         foreach (var (journal, remaining) in Executor.FindUnfinished(archive))
         {
             var pending = Executor.Pending(journal);
@@ -114,8 +117,11 @@ public static class Inbox
                 && pending.Count == remaining && pending.All(e => PathUtil.IsUnder(e.Source, inbox)))
                 Executor.Abandon(journal);
             else
+            {
                 foreach (var e in pending) others.Add(real(e.Source));
+                lost.AddRange(Executor.PendingNotFound(journal));
+            }
         }
-        return others;
+        return (others, lost);
     }
 }

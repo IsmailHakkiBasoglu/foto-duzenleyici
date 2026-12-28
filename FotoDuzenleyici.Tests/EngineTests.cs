@@ -300,14 +300,14 @@ public class EngineTests : IDisposable
         var cts = new CancellationTokenSource(); cts.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => new Executor(journal).Run(items, false, null, cts.Token));
         var first = items[0];
-        MarkStarted(journal, first.File.Path, ".fd-yarim.kopya_tmp");
+        MarkStarted(journal, first.File.Path, ".fd-0123456789abcdef0123456789abcdef.kopya_tmp");
         Directory.CreateDirectory(first.TargetDir);
-        File.WriteAllText(Path.Combine(first.TargetDir, ".fd-yarim.kopya_tmp"), "YARI"); // kopyalama ortasında kesilmiş
+        File.WriteAllText(Path.Combine(first.TargetDir, ".fd-0123456789abcdef0123456789abcdef.kopya_tmp"), "YARI"); // kopyalama ortasında kesilmiş
         File.WriteAllText(first.TargetPath + ".kopya_tmp", "KULLANICININ"); // bu işin değil: dokunulmaz
 
         var r = new Executor(journal).Resume();
         Assert.Equal(3, r.Done); Assert.Equal(0, r.Failed);
-        Assert.False(File.Exists(Path.Combine(first.TargetDir, ".fd-yarim.kopya_tmp")));
+        Assert.False(File.Exists(Path.Combine(first.TargetDir, ".fd-0123456789abcdef0123456789abcdef.kopya_tmp")));
         Assert.Equal("KULLANICININ", File.ReadAllText(first.TargetPath + ".kopya_tmp"));
         Assert.Equal(File.ReadAllText(first.File.Path), File.ReadAllText(first.TargetPath));
     }
