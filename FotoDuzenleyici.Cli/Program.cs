@@ -142,7 +142,7 @@ if (undo != null)
     try
     {
         if (Inbox.TurnOffFor(Inbox.SettingsPath, Executor.FinalStates(undo).Select(e => e.Source)) is { } off)
-            Console.WriteLine($"Gelen kutusu kapatıldı ({off}): geri alınan dosyalar yeniden arşive yerleşmesin. Foto Düzenleyici açıksa kapatıp yeniden aç.");
+            Console.WriteLine($"Gelen kutusu kapatıldı ({off}): geri alınan dosyalar yeniden arşive yerleşmesin.");
     }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {

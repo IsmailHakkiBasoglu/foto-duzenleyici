@@ -388,8 +388,15 @@ public sealed partial class ShellViewModel : ObservableObject
         using var cts = _inboxCts = new CancellationTokenSource();
         var ct = cts.Token;
         // Yavaş disk pencereyi dondurmasın.
-        var (exists, readOnly) = await Task.Run(() => (Directory.Exists(archive), _s.ReadOnlyError([archive, folder])));
+        var (exists, readOnly, turnedOff) = await Task.Run(() =>
+            (Directory.Exists(archive), _s.ReadOnlyError([archive, folder]), TurnedOffOutside(folder)));
         if (ct.IsCancellationRequested || !InboxMayRun || _settings.InboxFolder != folder || _settings.InboxArchive != archive) return; // bu arada başka iş başladı
+        if (turnedOff)
+        {
+            TurnOffInbox();
+            ErrorMessage ??= "Gelen kutusu komut satırından Geri Al ile kapatıldı: geri alınan dosyalar yeniden arşive yerleşmesin. Ana ekrandan yeniden açabilirsin.";
+            return;
+        }
         // Çıkarılmış disk ya da taşınmış klasör: boş bir arşiv yaratılmaz, geri gelince sürer.
         if (!exists)
         {
@@ -450,6 +457,13 @@ public sealed partial class ShellViewModel : ObservableObject
             _inboxStop = null;
             InboxBusy = false;
         }
+    }
+
+    /// <summary>Uygulama açıkken komut satırından Geri Al ayar dosyasında kutuyu kapattı (<see cref="Inbox.TurnOffFor"/>).</summary>
+    bool TurnedOffOutside(string folder)
+    {
+        var stored = _s.Settings.Load();
+        return !_s.Settings.LoadFailed && stored.InboxFolder != folder;
     }
 
     static string InboxSummary(InboxResult r)

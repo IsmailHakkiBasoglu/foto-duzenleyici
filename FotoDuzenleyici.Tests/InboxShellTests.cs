@@ -441,4 +441,22 @@ public class InboxShellTests : IDisposable
         Assert.Contains("1 dosya", vm.InboxText);
         Assert.Empty(Executor.FindUnfinished(_ar));
     }
+
+    /// <summary>Uygulama açıkken komut satırından Geri Al: bellekteki eski ayarla yeniden yerleştirilmez.</summary>
+    [Fact]
+    public async Task Tick_TurnedOffInSettingsFile_NotPlaced()
+    {
+        var a = Make("a.jpg", "A");
+        var path = Path.Combine(_tmp, "ayarlar.json");
+        var store = new JsonSettingsStore(path);
+        store.Save(new AppSettings { InboxFolder = _in, InboxArchive = _ar });
+        var vm = new ShellViewModel(_f.Services with { Settings = store });
+        Assert.Equal(_in, Inbox.TurnOffFor(path, [a]));
+
+        await Poll(vm, _in);
+
+        Assert.True(File.Exists(a));
+        Assert.False(((HomeViewModel)vm.CurrentPage).HasInbox);
+        Assert.Contains("komut satırından", vm.ErrorMessage);
+    }
 }
