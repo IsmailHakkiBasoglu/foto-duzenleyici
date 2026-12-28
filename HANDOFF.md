@@ -20,9 +20,11 @@
 
 ## Sıradaki adım
 
-1. Codex'in bütün fark üzerindeki son kararı (`git diff main...veri-guvenligi`).
+1. Codex iki dala da "hazır" dedi (açık P0/P1 yok).
 2. Kullanıcı onaylarsa üç dal push edilir, PR açılır; birleştirme kullanıcının. Windows testi CI'da ilk kez koşacak.
-3. Değerlendirmenin kalanı: küçük arayüz düzeltmeleri, WPF'nin kaldırılması (`TEST_LISTESI.md` bitince), kalıcı katalog.
+3. `main`'de önceden var olan: Temizle, korunan kopya plandan sonra aynı boyutta başka içerikle değişirse eşini yine
+   ayıklar (`Executor.ProcessMove` yalnız boyuta bakar).
+4. Değerlendirmenin kalanı: küçük arayüz düzeltmeleri, WPF'nin kaldırılması (`TEST_LISTESI.md` bitince), kalıcı katalog.
 
 ## Açık sorular
 
