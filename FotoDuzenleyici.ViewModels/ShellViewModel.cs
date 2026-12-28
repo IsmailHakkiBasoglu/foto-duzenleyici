@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FotoDuzenleyici.Core;
 
 namespace FotoDuzenleyici.ViewModels;
 
@@ -61,6 +62,8 @@ public sealed partial class ShellViewModel : ObservableObject
         h.SelectedFolderCleared += () => _startFolder = null;
         h.BackupRequested += () => StartBackup(null);
         h.TimelineRequested += StartTimeline;
+        h.InboxSetupRequested += SetUpInbox;
+        h.InboxOffRequested += TurnOffInbox;
         return h;
     }
 
@@ -75,10 +78,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     void StartClean(RecentPair? p)
     {
+        if (InboxBlocks()) return;
         _startFolder = null;
         Catalogs.Invalidate();
         var f = new OrganizeFlowViewModel(_s, _settings, FlowKind.Clean);
         if (p is not null) f.Folders.Load(p);
+        f.UndoStarting += ReleaseInbox;
         CurrentPage = f;
     }
 
@@ -86,6 +91,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     void StartOrganize(RecentPair? p, bool fromCard)
     {
+        if (InboxBlocks()) return;
         _startFolder = null;
         Catalogs.Invalidate();
         var f = NewOrganize(fromCard);
@@ -98,13 +104,14 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         var f = new OrganizeFlowViewModel(_s, _settings) { FromCard = fromCard };
         f.BackupRequested += StartBackup;
+        f.UndoStarting += ReleaseInbox;
         return f;
     }
 
     /// <param name="archive">Düzenle'nin Bitti ekranından: o işin arşivi; null → son kullanılan.</param>
     public void StartBackup(string? archive)
     {
-        if (Locked || !MayLeave()) return;
+        if (Locked || InboxBlocks() || !MayLeave()) return;
         Flow?.FlushReviews();
         CurrentPage = new BackupFlowViewModel(_s, _settings, archive);
     }
@@ -120,11 +127,18 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     async Task Undo()
     {
-        if (Locked || !MayLeave()) return;
+        if (Locked || InboxBlocks() || !MayLeave()) return;
         var initial = _settings.Recent.FirstOrDefault()?.Archive is { } a ? Path.Combine(a, "_Gunluk")
             : _settings.LastTimelineFolder is { } t ? Path.Combine(t, "_Gunluk") : null;
         var journal = _s.Files.OpenJournal(initial);
         if (journal is null) return;
+        await UndoJournal(journal);
+    }
+
+    /// <summary>Seçilen ya da gelen kutusu bandının günlüğünü geri alır (onay sorulur).</summary>
+    /// <param name="started">Onaylandı, geri alma başlıyor.</param>
+    async Task UndoJournal(string journal, Action? started = null)
+    {
         if (_s.ReadOnlyError([JournalRoots.HomeOf(journal)]) is { } ro) { ErrorMessage = ro; return; }
         if (RotationJournal.IsRotationJournal(journal)) { UndoRotations(journal); return; }
         if (!_s.Dialogs.Confirm("Geri Al", ApplyStepViewModel.UndoText(journal)))
@@ -133,6 +147,7 @@ public sealed partial class ShellViewModel : ObservableObject
         Catalogs.Invalidate();
         try { if (Executor.Pending(journal).Count > 0) Executor.Abandon(journal); }
         catch (Exception ex) { ErrorMessage = ex.Message; return; }
+        started?.Invoke();
         var f = NewOrganize();
         CurrentPage = f;
         try { await f.StartUndo(journal); }
@@ -164,6 +179,7 @@ public sealed partial class ShellViewModel : ObservableObject
     void OpenClassic()
     {
         if (Locked) { ErrorMessage = "İşlem sürerken Klasik görünüm açılamaz; bitmesini bekle ya da durdur."; return; }
+        if (InboxBlocks()) return;
         ClassicStart? start = null;
         // Klasik pencerede Temizle yok: Temizle akışından boş açılır.
         if (Flow?.Folders is { CanScan: true, Kind: FlowKind.Organize } fo)
@@ -205,7 +221,7 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     void ImportCard()
     {
-        if (Card is not { } c || Locked || !MayLeave()) return;
+        if (Card is not { } c || Locked || InboxBlocks() || !MayLeave()) return;
         Flow?.FlushReviews();
         DismissCard();
         StartOrganize(new RecentPair(new() { c.Root }, _settings.Recent.FirstOrDefault()?.Archive ?? "", DateTime.Now), fromCard: true);
@@ -220,6 +236,14 @@ public sealed partial class ShellViewModel : ObservableObject
     /// </summary>
     public CloseDecision RequestClose()
     {
+        // Gelen kutusu yerleşiyorsa sormadan durdurulur: o anki dosya biter, kalanı günlükten "Devam et" ile sürer.
+        if (_inboxRun is { IsCompleted: false })
+        {
+            if (_waitingToClose) return CloseDecision.Stay;
+            _inboxCts?.Cancel();
+            _waitingToClose = true;
+            return CloseDecision.WaitThenClose;
+        }
         if (Long is not { MustConfirmClose: true } p)
         {
             if (!MayLeave()) return CloseDecision.Stay;
@@ -237,7 +261,202 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     /// <summary>Sürmekte olan uygulama / geri alma / yedekleme işi; yoksa null.</summary>
-    public Task? RunningTask => Long is { MustConfirmClose: true } p ? p.RunningTask : null;
+    public Task? RunningTask => _inboxRun is { IsCompleted: false } i ? i
+        : Long is { MustConfirmClose: true } p ? p.RunningTask : null;
+
+    // ---- Gelen kutusu ----
+
+    readonly InboxWatcher _inbox = new();
+    Task? _inboxRun;
+    CancellationTokenSource? _inboxCts;
+
+    /// <summary>Gelen kutusu bandı: sürerken ya da bitince; null → gizli.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InboxDone))]
+    private string? inboxText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InboxDone))]
+    private bool inboxBusy;
+
+    /// <summary>Son yerleştirmenin günlüğü (Geri al).</summary>
+    [ObservableProperty] private string? inboxJournal;
+
+    /// <summary>Bitti bandı: Arşivi aç / Geri al düğmeleri.</summary>
+    public bool InboxDone => InboxText is not null && !InboxBusy;
+
+    const string InboxBusyMessage = "Gelen kutusu arşive yerleştiriliyor; bitince yeniden dene.";
+
+    partial void OnInboxBusyChanged(bool value) => _s.Busy = value ? InboxBusyMessage : null;
+
+    bool InboxBlocks()
+    {
+        if (!InboxBusy) return false;
+        ErrorMessage = InboxBusyMessage;
+        return true;
+    }
+
+    void SetUpInbox()
+    {
+        if (Locked) return;
+        var folder = _s.Folders.PickFolder("Gelen kutusu klasörünü seç");
+        if (folder is null) return;
+        var archive = _settings.Recent.FirstOrDefault()?.Archive is { Length: > 0 } a && Directory.Exists(a) ? a
+            : _s.Folders.PickFolder("Fotoğraflar hangi arşive yerleşsin?");
+        if (archive is null) return;
+        if (Inbox.Problem(folder, archive) is { } problem) { ErrorMessage = problem; return; }
+        if (!_s.Dialogs.Confirm("Gelen kutusu",
+                $"Uygulama açıkken bu klasördeki fotoğraf ve videolar sormadan arşive yerleşir:\n{folder}\n→ {archive}\n\n" +
+                "Şu anda içinde olanlar ve alt klasörleri de buna dahil; PDF ve öbür dosyalara dokunulmaz.\n\n" +
+                "Arşivde zaten olanlar _Tekrarlar'a gider, gelen kutusundakiler Geri Dönüşüm Kutusu'na. " +
+                "Her yerleştirme Geri Al ile geri alınabilir. Açılsın mı?"))
+            return;
+        _settings.InboxFolder = folder;
+        _settings.InboxArchive = archive;
+        SaveInboxSetting();
+    }
+
+    /// <summary>Geri alınan dosyalar gelen kutusuna dönüyorsa kutu kapanır; yoksa birkaç saniye sonra yeniden yerleşirlerdi.</summary>
+    void ReleaseInbox(IReadOnlyList<string> returning)
+    {
+        if (_settings.InboxFolder is not { } folder) return;
+        var inbox = PathUtil.Physical(folder);
+        if (!returning.Any(p => PathUtil.IsUnder(p, folder) || PathUtil.IsUnder(p, inbox))) return;
+        ErrorMessage = null;
+        TurnOffInbox();
+        ErrorMessage ??= "Gelen kutusu kapatıldı: geri alınan dosyalar yeniden arşive yerleşmesin. Ana ekrandan yeniden açabilirsin.";
+    }
+
+    void TurnOffInbox()
+    {
+        _settings.InboxFolder = null;
+        _settings.InboxArchive = null;
+        SaveInboxSetting();
+    }
+
+    void SaveInboxSetting()
+    {
+        _inbox.Reset();
+        try { _s.Settings.Save(_settings); }
+        catch (Exception ex) { ErrorMessage = "Ayarlar kaydedilemedi: " + ex.Message; }
+        if (CurrentPage is HomeViewModel) CurrentPage = NewHome();
+    }
+
+    /// <summary>
+    /// Pencere gelen kutusunu yokladıkça çağırır. Yalnız Ana ekran ya da Zaman çizelgesi açıkken ve iş yokken; liste
+    /// oturmuşsa (bkz. <see cref="InboxWatcher"/>) yerleştirir. Dönen görev yerleştirme bitince tamamlanır.
+    /// </summary>
+    public Task InboxTick(IReadOnlyList<InboxEntry> snapshot, DateTime utcNow)
+    {
+        if (_settings.InboxFolder is not { } folder || _settings.InboxArchive is not { } archive) return Task.CompletedTask;
+        if (!InboxMayRun) return Task.CompletedTask;
+        if (!_inbox.ShouldPlace(snapshot, utcNow)) return Task.CompletedTask;
+        return _inboxRun = PlaceInbox(folder, archive, snapshot);
+    }
+
+    /// <summary>Zaman çizelgesinde atma sürerken (<see cref="Locked"/>) başlamaz.</summary>
+    bool InboxMayRun => !InboxBusy && !Locked && CurrentPage is (HomeViewModel or TimelineViewModel);
+
+    /// <summary>Arşiv yok iletisi gösterildi; arşiv geri gelene kadar yinelenmez.</summary>
+    bool _inboxArchiveMissing;
+
+    /// <summary>Banttaki işin arşivi: ayar bu arada değişmiş olabilir.</summary>
+    string? _inboxDoneArchive;
+
+    /// <param name="settled">Yazılması bitmiş dosyalar: yalnız bunlar yerleşir, sonradan gelenler sonraki yoklamaya kalır.</param>
+    async Task PlaceInbox(string folder, string archive, IReadOnlyList<InboxEntry> settled)
+    {
+        // Yavaş disk pencereyi dondurmasın.
+        var (exists, readOnly) = await Task.Run(() => (Directory.Exists(archive), _s.ReadOnlyError([archive, folder])));
+        if (!InboxMayRun || _settings.InboxFolder != folder || _settings.InboxArchive != archive) return; // bu arada başka iş başladı
+        // Çıkarılmış disk ya da taşınmış klasör: boş bir arşiv yaratılmaz, geri gelince sürer.
+        if (!exists)
+        {
+            if (!_inboxArchiveMissing) ErrorMessage = "Gelen kutusu bekliyor, arşiv bulunamadı: " + archive;
+            _inboxArchiveMissing = true;
+            return;
+        }
+        _inboxArchiveMissing = false;
+        if (readOnly is not null)
+        {
+            ErrorMessage = readOnly;
+            _inbox.Placed(settled);
+            return;
+        }
+        var opt = new PlanOptions
+        {
+            DestinationRoot = Path.GetFullPath(archive),
+            SourceFolder = _settings.SourceFolder,
+            RenameWithDate = _settings.RenameWithDate,
+            AppendSourceToName = _settings.AppendSourceToName,
+            SeparateRawFolder = _settings.SeparateRawFolder,
+        };
+        InboxBusy = true;
+        InboxText = "Gelen kutusu arşive yerleştiriliyor…";
+        InboxJournal = null;
+        _inboxDoneArchive = archive;
+        _inboxCts = new CancellationTokenSource();
+        var ct = _inboxCts.Token;
+        try
+        {
+            var r = await Task.Run(() => Inbox.Place(folder, settled, opt, _s.Recycle, DateTime.Now, ct));
+            _inbox.Placed(settled); // aynı hâliyle kalan dosya (kilitli, bekleyen) değişmedikçe denenmez
+            Catalogs.Invalidate();
+            InboxJournal = r.Journal;
+            InboxText = r.Journal is null ? null : InboxSummary(r);
+            if (r.Waiting > 0)
+                ErrorMessage = $"Gelen kutusundaki {r.Waiting:N0} dosya yarım kalmış bir Düzenle işine ait, dokunulmadı. Düzenle'de o işi sürdür ya da bırak.";
+            if (r.Kept > 0)
+            {
+                // Kaynağı kalan dosya her yeni dosyada kopya sayılıp _Tekrarlar'a bir daha düşerdi.
+                ErrorMessage = null;
+                TurnOffInbox();
+                ErrorMessage ??= $"Gelen kutusu kapatıldı: {r.Kept:N0} dosya arşive kopyalandı ama çöpe gönderilemedi, gelen kutusunda duruyor.";
+            }
+        }
+        catch (OperationCanceledException) { InboxText = null; }
+        catch (Exception ex)
+        {
+            InboxText = null;
+            ErrorMessage = "Gelen kutusu yerleştirilemedi: " + ex.Message;
+            _inbox.Placed(settled);
+        }
+        finally
+        {
+            InboxBusy = false;
+            _inboxCts = null;
+        }
+    }
+
+    static string InboxSummary(InboxResult r)
+    {
+        var text = $"Gelen kutusundan {r.Moved:N0} dosya arşive yerleşti";
+        if (r.Duplicates > 0) text += $" · {r.Duplicates:N0} kopya _Tekrarlar'a";
+        if (r.Failed > 0) text += $" · {r.Failed:N0} dosya taşınamadı, gelen kutusunda kaldı";
+        return text;
+    }
+
+    [RelayCommand]
+    void DismissInbox()
+    {
+        if (InboxBusy) return;
+        InboxText = null;
+        InboxJournal = null;
+    }
+
+    [RelayCommand]
+    void OpenInboxArchive()
+    {
+        if (_inboxDoneArchive is { } a) _s.Shell.OpenFolder(a);
+    }
+
+    [RelayCommand]
+    async Task UndoInbox()
+    {
+        if (InboxJournal is not { } j || Locked || InboxBusy || !MayLeave()) return;
+        Flow?.FlushReviews();
+        await UndoJournal(j, DismissInbox);
+    }
 }
 
 public enum CloseDecision { Close, Stay, WaitThenClose }

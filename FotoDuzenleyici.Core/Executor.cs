@@ -54,10 +54,31 @@ public sealed class Executor
     const string TempSuffix = ".kopya_tmp";
     /// <summary>Uyarı: kopya tamam ama kaynak çöpe gidemedi (satır başarısız sayılmaz).</summary>
     public const string KeptNote = "Kopyalandı; kaynak çöpe gönderilemediği için yerinde bırakıldı: ";
+    /// <summary>Uyarı: kaynak kopyalanırken değişti; arşivde önceki hâli var, yenisi yerinde duruyor.</summary>
+    public const string ChangedNote = "Kopyalandı; kaynak bu arada değiştiği için yerinde bırakıldı";
     readonly string _journalPath;
     readonly Action<string> _recycle;
     readonly IEnumerable<string>? _roots;
     Func<string, string?>? _locate;
+
+    /// <summary>
+    /// Bu işin geçici dosyası. Ad günlüğün adından türer: devam ederken bulunur ama kullanıcının ya da başka bir işin aynı
+    /// biçimde adlandırılmış dosyasıyla karışmaz (geçici dosya silinebilen tek dosyadır).
+    /// </summary>
+    internal static string TempPath(string path, string journalPath, string suffix = TempSuffix)
+    {
+        var name = System.Text.Encoding.UTF8.GetBytes(Path.GetFileName(journalPath));
+        return path + "." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(name))[..8].ToLowerInvariant() + suffix;
+    }
+
+    /// <summary>Yeni işin günlüğü: aynı saniyede başka iş başladıysa ada sıra eklenir, iki iş tek günlükte birleşmez.</summary>
+    public static string NewJournalPath(string archive, string prefix, DateTime now)
+    {
+        var stem = Path.Combine(archive, "_Gunluk", $"{prefix}-{now:yyyyMMdd-HHmmss}");
+        var p = stem + ".jsonl";
+        for (int i = 2; File.Exists(p); i++) p = $"{stem}-{i}.jsonl";
+        return p;
+    }
 
     /// <param name="recycle">Kaynağı kaldırma adımı; verilmezse bu sistemin çöp kutusu (testler başka klasör verir).</param>
     /// <param name="roots">Yeni günlüğün kökleri (Düzenle: kaynak klasörleri; Temizle: bütün kökler). Arşiv her zaman kök 0'dır.</param>
@@ -154,7 +175,7 @@ public sealed class Executor
                 jw.WriteLine(jf.Serialize(entry));
                 Process(entry);
                 res.Done++;
-                if (entry.Error?.StartsWith(KeptNote, StringComparison.Ordinal) == true) res.Errors.Add($"{p.Source}: {entry.Error}");
+                if (entry.State == "Copied" && entry.Error is not null) res.Errors.Add($"{p.Source}: {entry.Error}");
             }
             catch (Exception ex)
             {
@@ -170,7 +191,8 @@ public sealed class Executor
     void Process(JournalEntry e)
     {
         if (e.Move) { ProcessMove(e); return; }
-        var tmp = e.Target + TempSuffix;
+        var tmp = TempPath(e.Target, _journalPath);
+        bool changed;
         if (File.Exists(tmp)) File.Delete(tmp); // kopyalama ortasında kesilmiş, kaynak hâlâ yerinde
 
         if (File.Exists(e.Target))
@@ -179,6 +201,7 @@ public sealed class Executor
             if (e.Sha256.Length == 0 || DuplicateFinder.Hash(e.Target) != e.Sha256)
                 throw new IOException("Hedef zaten var, üzerine yazılmaz");
             if (!File.Exists(e.Source)) { e.State = "Recycled"; return; }
+            changed = !e.KeepSource && DuplicateFinder.Hash(e.Source) != e.Sha256;
         }
         else
         {
@@ -186,6 +209,7 @@ public sealed class Executor
             Directory.CreateDirectory(Path.GetDirectoryName(e.Target)!);
 
             var srcInfo = new FileInfo(e.Source);
+            var (length, written) = (srcInfo.Length, srcInfo.LastWriteTimeUtc); // kopyalamadan önceki hâli
             File.Copy(e.Source, tmp, overwrite: false);
 
             // Doğrulama: boyut + tam hash
@@ -202,9 +226,18 @@ public sealed class Executor
             var dstInfo = new FileInfo(e.Target);
             if (dstInfo.LastWriteTime != srcInfo.LastWriteTime || dstInfo.CreationTime != srcInfo.CreationTime)
                 throw new IOException("Zaman damgası korunamadı; kaynak silinmedi");
+            var after = new FileInfo(e.Source);
+            changed = after.Exists && (after.Length != length || after.LastWriteTimeUtc != written);
         }
 
         e.State = "Copied";
+        if (!e.KeepSource && changed)
+        {
+            // Çöpe gidecek olan artık arşivlenen içerik değil: yeni hâli yerinde kalır.
+            e.KeepSource = true;
+            e.Error = ChangedNote;
+            return;
+        }
         if (!e.KeepSource)
         {
             try { _recycle(e.Source); }
@@ -282,7 +315,7 @@ public sealed class Executor
                 }
                 var t = new FileInfo(e.Target);
                 Directory.CreateDirectory(Path.GetDirectoryName(e.Source)!);
-                var tmp = e.Source + ".geri_tmp";
+                var tmp = TempPath(e.Source, journalPath, ".geri_tmp");
                 if (File.Exists(tmp)) File.Delete(tmp); // önceki geri almadan kalmış
                 File.Copy(e.Target, tmp, false);
                 if (DuplicateFinder.Hash(tmp) != e.Sha256) { File.Delete(tmp); throw new IOException("Doğrulama başarısız"); }
@@ -379,6 +412,18 @@ public sealed class Executor
     }
 
     /// <summary>
+    /// Vazgeçilen satırın gerçek durumu: süreç, dosya yerleştikten sonra ama sonucu yazılmadan durduysa iş bitmiştir;
+    /// Skipped yazılırsa Geri Al o dosyayı bir daha bulamazdı.
+    /// </summary>
+    static string Settled(JournalEntry e)
+    {
+        if (!File.Exists(e.Target)) return "Skipped";
+        if (e.Move) return File.Exists(e.Source) ? "Skipped" : "Moved";
+        if (e.State != "Started" || e.Sha256.Length == 0 || DuplicateFinder.Hash(e.Target) != e.Sha256) return "Skipped";
+        return File.Exists(e.Source) ? "Copied" : "Recycled";
+    }
+
+    /// <summary>
     /// Yarım işlemden vazgeç: kalan dosyalar Skipped olarak işaretlenir, dosyalara dokunulmaz. Kökü bu makinede
     /// bulunamayan satırlar da işaretlenir (yolları günlükteki gibi yazılır).
     /// </summary>
@@ -390,8 +435,8 @@ public sealed class Executor
         using var jw = new Executor(journalPath).OpenJournal();
         foreach (var e in pending)
         {
-            if (e.Resolved && File.Exists(e.Target + TempSuffix)) File.Delete(e.Target + TempSuffix);
-            e.State = "Skipped"; jw.WriteLine(jf.Serialize(e));
+            if (e.Resolved && File.Exists(TempPath(e.Target, journalPath))) File.Delete(TempPath(e.Target, journalPath));
+            e.State = e.Resolved ? Settled(e) : "Skipped"; jw.WriteLine(jf.Serialize(e));
         }
     }
 }

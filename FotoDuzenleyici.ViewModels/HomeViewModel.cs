@@ -12,6 +12,11 @@ public sealed partial class HomeViewModel : ObservableObject
         LastOrganize = Recent.FirstOrDefault();
         LastClean = settings.RecentClean.FirstOrDefault();
         LastBackup = settings.LastBackup;
+        if (settings.InboxFolder is { } inbox && settings.InboxArchive is { } archive)
+        {
+            InboxFolder = inbox;
+            InboxArchive = archive;
+        }
         this.selectedFolder = selectedFolder;
     }
 
@@ -74,4 +79,18 @@ public sealed partial class HomeViewModel : ObservableObject
 
     [RelayCommand]
     void StartTimeline() => TimelineRequested?.Invoke();
+
+    /// <summary>Gelen kutusu açıksa klasörü ve arşivi; kapalıysa null.</summary>
+    public string? InboxFolder { get; }
+    public string? InboxArchive { get; }
+    public bool HasInbox => InboxFolder is not null;
+
+    public event Action? InboxSetupRequested;
+    public event Action? InboxOffRequested;
+
+    [RelayCommand]
+    void SetUpInbox() => InboxSetupRequested?.Invoke();
+
+    [RelayCommand]
+    void TurnOffInbox() => InboxOffRequested?.Invoke();
 }

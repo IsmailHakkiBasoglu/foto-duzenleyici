@@ -274,11 +274,13 @@ public class EngineTests : IDisposable
         Assert.ThrowsAny<OperationCanceledException>(() => new Executor(journal).Run(items, false, null, cts.Token));
         var first = items[0];
         Directory.CreateDirectory(first.TargetDir);
-        File.WriteAllText(first.TargetPath + ".kopya_tmp", "YARI"); // kopyalama ortasında kesilmiş
+        File.WriteAllText(Executor.TempPath(first.TargetPath, journal), "YARI"); // kopyalama ortasında kesilmiş
+        File.WriteAllText(first.TargetPath + ".kopya_tmp", "KULLANICININ"); // bu işin değil: dokunulmaz
 
         var r = new Executor(journal).Resume();
         Assert.Equal(3, r.Done); Assert.Equal(0, r.Failed);
-        Assert.False(File.Exists(first.TargetPath + ".kopya_tmp"));
+        Assert.False(File.Exists(Executor.TempPath(first.TargetPath, journal)));
+        Assert.Equal("KULLANICININ", File.ReadAllText(first.TargetPath + ".kopya_tmp"));
         Assert.Equal(File.ReadAllText(first.File.Path), File.ReadAllText(first.TargetPath));
     }
 

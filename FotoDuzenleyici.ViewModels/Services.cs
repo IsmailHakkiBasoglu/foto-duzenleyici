@@ -66,6 +66,9 @@ public sealed record Services(IFolderPicker Folders, IFilePicker Files, IDialogs
 
     public bool Writable(string dir) => (CanWrite ?? PathUtil.CanWrite)(dir);
 
+    /// <summary>Gelen kutusu yerleşirken dolu: atma ve döndürme başlamaz, iletisi gösterilir.</summary>
+    public string? Busy { get; set; }
+
     /// <summary>Yazılamayan ilk klasör için ileti; hepsine yazılabiliyorsa null.</summary>
     public string? ReadOnlyError(IEnumerable<string> dirs) =>
         dirs.FirstOrDefault(d => !Writable(d)) is { } bad ? $"{ReadOnlyMessage}: {bad}" : null;

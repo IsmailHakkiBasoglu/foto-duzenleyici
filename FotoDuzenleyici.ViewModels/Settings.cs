@@ -38,6 +38,9 @@ public sealed class AppSettings
     public bool FindSimilar { get; set; } = true;
     /// <summary>Taramada bulanık / karanlık kareleri işaretle.</summary>
     public bool MarkFlawed { get; set; } = true;
+    /// <summary>Gelen kutusu: uygulama açıkken içine düşen fotoğraf ve videolar <see cref="InboxArchive"/>'e yerleşir. null → kapalı.</summary>
+    public string? InboxFolder { get; set; }
+    public string? InboxArchive { get; set; }
 
     /// <summary>Çifti başa ekler. Aynı kaynak kümesi + arşiv (sıra, sondaki ayıraç ve harf büyüklüğü fark etmez) tek kayıttır.</summary>
     public void AddRecent(IEnumerable<string> sources, string archive, DateTime now)

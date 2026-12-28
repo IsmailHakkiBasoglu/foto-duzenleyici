@@ -313,6 +313,7 @@ public sealed partial class ViewerViewModel : ObservableObject
     void Rotate(OrientOp op)
     {
         if (Current is not { } c) return;
+        if (_s.Busy is { } busy) { RotateError = busy; return; }
         UpdateRotate();
         if (!CanRotate)
         {

@@ -341,7 +341,7 @@ if (apply)
     if (noHash) { Console.WriteLine("--apply ile --no-hash birlikte kullanılamaz"); return 1; }
     foreach (var (j, left) in Executor.FindUnfinished(Path.GetFullPath(dest)))
         Console.WriteLine($"Uyarı: yarım kalan işlem ({left} dosya): --resume \"{j}\"");
-    var journal = Path.Combine(Path.GetFullPath(dest), "_Gunluk", $"islem-{DateTime.Now:yyyyMMdd-HHmmss}.jsonl");
+    var journal = Executor.NewJournalPath(Path.GetFullPath(dest), "islem", DateTime.Now);
     var r = new Executor(journal).Run(plan.Items, recycleSource: !keepSource);
     Console.WriteLine($"\n== Uygulandı ==\nBaşarılı: {r.Done}  Hatalı: {r.Failed}\nGünlük: {journal}");
     r.Errors.ForEach(Console.WriteLine);
