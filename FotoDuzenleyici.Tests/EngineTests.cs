@@ -267,25 +267,26 @@ public class EngineTests : IDisposable
     }
 
     /// <summary>Süreç bu dosyanın ortasında durmuş gibi: Planned satırının Started hâli günlüğe eklenir.</summary>
-    static void MarkStarted(string journal, string source)
+    static void MarkStarted(string journal, string source, string? temp = null)
     {
         var line = File.ReadLines(journal).First(l => l.Contains(Path.GetFileName(source)) && l.Contains("\"Planned\""));
-        File.AppendAllText(journal, line.Replace("\"Planned\"", "\"Started\"") + Environment.NewLine);
+        File.AppendAllText(journal, line.Replace("\"Planned\"", "\"Started\"").Replace("\"Temp\":null", $"\"Temp\":\"{temp}\"") + Environment.NewLine);
     }
 
-    /// <summary>Hiç başlanmamış satırın yanında duran aynı adlı dosya bu işin değildir: vazgeçince de devam edince de silinmez.</summary>
+    /// <summary>Günlükte adı geçmeyen geçici görünümlü dosya bu işin değildir: devam edince de vazgeçince de silinmez.</summary>
     [Fact]
-    public void PlannedOnly_FileAtTempPath_NeverDeleted()
+    public void UnrecordedTempLikeFile_NeverDeleted()
     {
         var (items, journal) = PlanThree();
         var cts = new CancellationTokenSource(); cts.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => new Executor(journal).Run(items, false, null, cts.Token));
-        var tmp = Executor.TempPath(items[0].TargetPath, journal);
+        MarkStarted(journal, items[0].File.Path); // günlükte geçici adı yok
+        var tmp = items[0].TargetPath + ".kopya_tmp";
         Directory.CreateDirectory(items[0].TargetDir);
         File.WriteAllText(tmp, "KULLANICININ");
 
         var r = new Executor(journal).Resume();
-        Assert.Equal(1, r.Failed);
+        Assert.Equal(0, r.Failed);
         Executor.Abandon(journal);
 
         Assert.Equal("KULLANICININ", File.ReadAllText(tmp));
@@ -299,14 +300,14 @@ public class EngineTests : IDisposable
         var cts = new CancellationTokenSource(); cts.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => new Executor(journal).Run(items, false, null, cts.Token));
         var first = items[0];
-        MarkStarted(journal, first.File.Path);
+        MarkStarted(journal, first.File.Path, ".fd-yarim.kopya_tmp");
         Directory.CreateDirectory(first.TargetDir);
-        File.WriteAllText(Executor.TempPath(first.TargetPath, journal), "YARI"); // kopyalama ortasında kesilmiş
+        File.WriteAllText(Path.Combine(first.TargetDir, ".fd-yarim.kopya_tmp"), "YARI"); // kopyalama ortasında kesilmiş
         File.WriteAllText(first.TargetPath + ".kopya_tmp", "KULLANICININ"); // bu işin değil: dokunulmaz
 
         var r = new Executor(journal).Resume();
         Assert.Equal(3, r.Done); Assert.Equal(0, r.Failed);
-        Assert.False(File.Exists(Executor.TempPath(first.TargetPath, journal)));
+        Assert.False(File.Exists(Path.Combine(first.TargetDir, ".fd-yarim.kopya_tmp")));
         Assert.Equal("KULLANICININ", File.ReadAllText(first.TargetPath + ".kopya_tmp"));
         Assert.Equal(File.ReadAllText(first.File.Path), File.ReadAllText(first.TargetPath));
     }

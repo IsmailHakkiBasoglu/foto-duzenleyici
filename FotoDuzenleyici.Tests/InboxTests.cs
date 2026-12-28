@@ -327,4 +327,20 @@ public class InboxTests : IDisposable
         Assert.Equal(1, Inbox.Place(_in, Inbox.Snapshot(_in), new PlanOptions { DestinationRoot = _ar, RenameWithDate = false },
             File.Delete, DateTime.Now).Moved);
     }
+
+    /// <summary>Aynı çökme, ama vazgeçilmeden doğrudan Geri Al: dosya yine döner.</summary>
+    [Fact]
+    public void Undo_AfterCrash_StartedFile_Returns()
+    {
+        var a = Make(_in, "a.jpg", "A");
+        var j = Place().Journal!;
+        File.WriteAllLines(j, File.ReadAllLines(j)[..^1]);
+        Assert.False(File.Exists(a));
+
+        var r = Executor.Undo(j, recycle: File.Delete);
+
+        Assert.Equal(1, r.Done);
+        Assert.Equal("A", File.ReadAllText(a));
+        Assert.Empty(ArchiveFiles());
+    }
 }

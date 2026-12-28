@@ -21,6 +21,8 @@ public sealed class JournalEntry
     /// <summary>Taşınan bir kopyanın korunan eşi: taşımadan hemen önce hâlâ yerinde mi diye bakılır.</summary>
     public string? Keeper { get; set; }
     public string? Error { get; set; }
+    /// <summary>Hedefin yanındaki geçici kopyanın adı (Started satırında); eski günlükte yok.</summary>
+    public string? Temp { get; set; }
     /// <summary>Plana alınırken kaynağın boyutu; eski günlükte yok. Kök başka yerde bulunduysa dosyanın o dosya olduğunu doğrular.</summary>
     public long? Size { get; set; }
 
@@ -62,14 +64,14 @@ public sealed class Executor
     Func<string, string?>? _locate;
 
     /// <summary>
-    /// Bu satırın geçici dosyası: ad günlük ve hedef adından türer (devam ederken bulunur; uzun adda sınırı aşmaz). Yalnız
-    /// günlükte Started olan satırınki silinir: başlanmamış satırın yanındaki aynı adlı dosya bu işin değildir.
+    /// Yarım kalmış kopya. Ad rastgeledir ve kopyalamadan önce Started satırıyla yazılır: günlükte adı olmayan dosya bu
+    /// işin değildir, silinmez.
     /// </summary>
-    internal static string TempPath(string target, string journalPath)
+    static void DeleteTemp(JournalEntry e)
     {
-        var key = System.Text.Encoding.UTF8.GetBytes(Path.GetFileName(journalPath) + "\n" + Path.GetFileName(target));
-        var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(key))[..16].ToLowerInvariant();
-        return Path.Combine(Path.GetDirectoryName(target)!, ".fd-" + id + TempSuffix);
+        if (e.Temp is not { Length: > 0 } name || name != Path.GetFileName(name)) return;
+        var tmp = Path.Combine(Path.GetDirectoryName(e.Target)!, name);
+        if (File.Exists(tmp)) File.Delete(tmp);
     }
 
     /// <summary>Yeni işin günlüğü: aynı saniyede başka iş başladıysa ada sıra eklenir, iki iş tek günlükte birleşmez.</summary>
@@ -177,9 +179,11 @@ public sealed class Executor
                 // Taşımada içerik okunmaz: yeniden adlandırma içeriğe dokunmaz.
                 if (!entry.Move && entry.Sha256.Length == 0 && File.Exists(p.Source)) entry.Sha256 = DuplicateFinder.Hash(p.Source);
                 if (_ready?.Invoke(p.Source) == false) throw new IOException("Kaynak bu arada değişti; dokunulmadı");
+                DeleteTemp(entry); // önceki turda kopyalama ortasında kesilmiş, kaynak hâlâ yerinde
+                entry.Temp = entry.Move ? null : $".fd-{Guid.NewGuid():N}{TempSuffix}";
                 entry.State = "Started";
                 jw.WriteLine(jf.Serialize(entry));
-                Process(entry, resumed: p.State == "Started");
+                Process(entry);
                 res.Done++;
                 if (entry.State == "Copied" && entry.Error is not null) res.Errors.Add($"{p.Source}: {entry.Error}");
             }
@@ -194,12 +198,11 @@ public sealed class Executor
     }
 
     /// <summary>Tek dosya. Önceki bir turda yarıda kalmışsa oradan tamamlar; State'i sonuca göre ayarlar.</summary>
-    void Process(JournalEntry e, bool resumed)
+    void Process(JournalEntry e)
     {
         if (e.Move) { ProcessMove(e); return; }
-        var tmp = TempPath(e.Target, _journalPath);
+        var tmp = Path.Combine(Path.GetDirectoryName(e.Target)!, e.Temp!);
         bool changed;
-        if (resumed && File.Exists(tmp)) File.Delete(tmp); // kopyalama ortasında kesilmiş, kaynak hâlâ yerinde
 
         if (File.Exists(e.Target))
         {
@@ -296,7 +299,9 @@ public sealed class Executor
         var all = final.Where(e => e.Resolved).ToList();
         // Taşıma bitmiş ama "Moved" satırı yazılamadan süreç durmuşsa (Planned/Started, kaynak yok, hedef var) o da geri alınır.
         var entries = all.Where(e => e.State is "Copied" or "Recycled" or "Moved" ||
-            (e.Move && e.State is "Planned" or "Started" && !File.Exists(e.Source) && File.Exists(e.Target))).ToList();
+            (e.Move && e.State is "Planned" or "Started" && !File.Exists(e.Source) && File.Exists(e.Target)) ||
+            // Kopya yerleşmiş, kaynak çöpe gitmiş ama sonucu yazılamamış; içerik aşağıda SHA-256 ile doğrulanır.
+            (!e.Move && e.State == "Started" && e.Sha256.Length > 0 && !File.Exists(e.Source) && File.Exists(e.Target))).ToList();
         var res = new ExecuteResult(); int n = 0;
         res.NotFoundHere.AddRange(jf.Unresolved);
         res.Skipped += final.Count(e => !e.Resolved && e.State is "Copied" or "Recycled" or "Moved");
@@ -442,7 +447,7 @@ public sealed class Executor
         foreach (var e in pending)
         {
             if (!e.Resolved && e.State == "Started") continue;
-            if (e.Resolved && e.State == "Started" && File.Exists(TempPath(e.Target, journalPath))) File.Delete(TempPath(e.Target, journalPath));
+            if (e.Resolved) DeleteTemp(e);
             e.State = e.Resolved ? Settled(e) : "Skipped"; jw.WriteLine(jf.Serialize(e));
         }
     }
