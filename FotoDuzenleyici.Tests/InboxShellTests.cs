@@ -397,4 +397,24 @@ public class InboxShellTests : IDisposable
 
         Assert.Null(_f.Settings.Stored.InboxFolder);
     }
+
+    /// <summary>Bekleyen dosyanın yarım işinden vazgeçilince dosya değişmeden de yerleşir.</summary>
+    [Fact]
+    public async Task Waiting_JobAbandoned_PlacedAfterReturningHome()
+    {
+        var a = Make("a.jpg", "A");
+        var journal = Path.Combine(_ar, "_Gunluk", "islem-1.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        File.WriteAllText(journal, System.Text.Json.JsonSerializer.Serialize(new JournalEntry
+            { Source = a, Target = Path.Combine(_ar, "2024", "a.jpg"), Action = "Move", State = "Planned" }) + "\n");
+        var vm = Configured();
+        await Poll(vm, _in);
+        Assert.True(File.Exists(a));
+
+        Executor.Abandon(journal);
+        vm.GoHomeCommand.Execute(null);
+        await Poll(vm, _in);
+
+        Assert.False(File.Exists(a));
+    }
 }

@@ -122,6 +122,8 @@ public sealed partial class ShellViewModel : ObservableObject
         if (Locked || !MayLeave()) return;
         Flow?.FlushReviews();
         CurrentPage = NewHome();
+        // Bekleyenlerin yarım işi bu arada sürdürülmüş ya da bırakılmış olabilir: bir kez daha denenir.
+        if (_inboxWaiting) { _inboxWaiting = false; _inbox.Reset(); }
     }
 
     [RelayCommand]
@@ -371,6 +373,9 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Arşiv yok iletisi gösterildi; arşiv geri gelene kadar yinelenmez.</summary>
     bool _inboxArchiveMissing;
 
+    /// <summary>Son yerleştirmede yarım bir Düzenle işini bekleyen dosya kaldı.</summary>
+    bool _inboxWaiting;
+
     /// <summary>Banttaki işin arşivi: ayar bu arada değişmiş olabilir.</summary>
     string? _inboxDoneArchive;
 
@@ -419,6 +424,7 @@ public sealed partial class ShellViewModel : ObservableObject
             if (r.Journal is not null && CurrentPage is TimelineViewModel { Month: null, Viewer: null, GalleryMarks: null or { HasMarked: false }, Folder: { } shown } tl
                 && PathUtil.IsUnder(archive, shown))
                 tl.RecountCommand.Execute(null); // açık sayım eskidi
+            _inboxWaiting = r.Waiting > 0;
             if (r.Waiting > 0)
                 ErrorMessage = $"Gelen kutusundaki {r.Waiting:N0} dosya yarım kalmış bir Düzenle işine ait, dokunulmadı. Düzenle'de o işi sürdür ya da bırak.";
             if (r.Kept > 0)

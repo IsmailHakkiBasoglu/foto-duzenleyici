@@ -403,4 +403,32 @@ public class InboxTests : IDisposable
 
         Assert.True(File.Exists(mine));
     }
+
+    /// <summary>Başlıksız eski günlük: mutlak yol diski yokken de çözülmüş sayılır, bekleyen dosya yine tanınır.</summary>
+    [Fact]
+    public void Place_OldJournalWithoutHeader_SourceElsewhere_FileWaits()
+    {
+        var x = Make(_in, "x.jpg", "X");
+        var journal = Path.Combine(_ar, "_Gunluk", "islem-1.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(journal)!);
+        File.WriteAllText(journal, System.Text.Json.JsonSerializer.Serialize(new JournalEntry
+            { Source = Path.Combine(_tmp, "eski-kart", "x.jpg"), Target = Path.Combine(_ar, "2024", "x.jpg"), Action = "Move", State = "Planned" }) + "\n");
+
+        var r = Place();
+
+        Assert.Equal((0, 1), (r.Moved, r.Waiting));
+        Assert.True(File.Exists(x));
+    }
+
+    [Fact]
+    public void Place_ArchiveMissing_NotCreated_SourceKept()
+    {
+        var x = Make(_in, "x.jpg", "X");
+        Directory.Delete(_ar);
+
+        Assert.Throws<DirectoryNotFoundException>(() => Place());
+
+        Assert.False(Directory.Exists(_ar));
+        Assert.True(File.Exists(x));
+    }
 }

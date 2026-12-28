@@ -78,6 +78,8 @@ public static class Inbox
         int waiting = items.RemoveAll(i => others.Contains(real(i.File.Path))
             || lost.Any(l => (l.Size ?? i.File.Size) == i.File.Size && l.Name.Equals(i.File.FileName, StringComparison.OrdinalIgnoreCase)));
         if (items.Count == 0) return new InboxResult(0, 0, 0, 0, waiting, null, session.ScanErrors);
+        // Tarama uzun sürer: bu arada çıkarılan ya da adı değişen arşivin yerine boş bir arşiv yaratılmaz.
+        if (!Directory.Exists(opt.DestinationRoot)) throw new DirectoryNotFoundException("Arşiv bulunamadı: " + opt.DestinationRoot);
         var journal = Executor.NewJournalPath(opt.DestinationRoot, JournalPrefix, now);
         var r = new Executor(journal, recycle, [inbox])
             .WithGuard(p => ready.TryGetValue(PathUtil.Normalize(p), out var e) && Read(e.Path) == e)

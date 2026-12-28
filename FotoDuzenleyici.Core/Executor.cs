@@ -418,9 +418,12 @@ public sealed class Executor
     public static List<JournalEntry> Pending(string path, Func<string, string?>? locate = null) =>
         FinalStates(path, locate).Where(e => e.State is "Planned" or "Started").ToList();
 
-    /// <summary>Kökü bu makinede bulunamayan bekleyen dosyaların adı ve boyutu (eski günlükte boyut yok: null).</summary>
+    /// <summary>
+    /// Günlükteki yerinde bulunamayan bekleyen dosyaların adı ve boyutu (eski günlükte boyut yok: null). Kökü çözülmüş
+    /// görünen satıra da bakılır: eski günlükteki mutlak yol, diski takılı olmasa da çözülmüş sayılır.
+    /// </summary>
     internal static List<(string Name, long? Size)> PendingNotFound(string path) =>
-        JournalFile.Load(path, null).Final().Where(e => !e.Resolved && e.State is "Planned" or "Started")
+        JournalFile.Load(path, null).Final().Where(e => e.State is "Planned" or "Started" && (!e.Resolved || !File.Exists(e.Source)))
             .Select(e => (JournalRoots.NameOf(e.Source), e.Size)).ToList();
 
     /// <summary>Günlüğün bu makinede bulunamayan kökleri (soru sorulmadan).</summary>
