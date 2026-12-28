@@ -68,7 +68,7 @@ if (cleanRoots.Count > 0)
         var cCsv = Path.ChangeExtension(csv, null) + "-temizlik.csv";
         var sb = new StringBuilder("Eylem;Kaynak;Hedef;Korunan\n");
         foreach (var i in cplan.Items) sb.AppendLine($"{i.Action};{i.File.Path};{i.TargetPath};{i.DuplicateOf?.Path}");
-        if (!WriteReport(cCsv, sb)) return 1;
+        cCsv = PlanCsv.WriteReport(cCsv, sb.ToString());
         Console.WriteLine($"CSV: {cCsv}");
     }
     foreach (var (j, left) in cs.FindUnfinished())
@@ -110,7 +110,7 @@ if (verifyBackup != null)
         var vCsv = Path.ChangeExtension(csv, null) + "-dogrulama.csv";
         var sb = new StringBuilder("Durum;Dosya\n");
         foreach (var (e, s) in v.Problems) sb.AppendLine($"{(s == VerifyStatus.Missing ? "Eksik" : "Bozuk")};{e.Path}");
-        if (!WriteReport(vCsv, sb)) return 1;
+        vCsv = PlanCsv.WriteReport(vCsv, sb.ToString());
         Console.WriteLine($"CSV: {vCsv}");
     }
     return v.Problems.Count == 0 ? 0 : 1;
@@ -132,7 +132,7 @@ if (backup != null)
             int k = e.IndexOf(": ", StringComparison.Ordinal);
             sb.AppendLine(k < 0 ? $"Hata;;{e}" : $"Hata;{e[..k]};{e[(k + 2)..]}");
         }
-        if (!WriteReport(bCsv, sb)) return 1;
+        bCsv = PlanCsv.WriteReport(bCsv, sb.ToString());
         Console.WriteLine($"CSV: {bCsv}");
     }
     return r.Errors.Count == 0 ? 0 : 2;
@@ -257,7 +257,7 @@ else
                 sb.AppendLine($"{Name(g.Kind)};{no};{(m == g.Suggested ? "★" : "")};{m.Path};{m.Size};" +
                               $"{m.Width}x{m.Height};{m.Taken:yyyy-MM-dd HH:mm:ss}{(m.SubSec is null ? "" : "." + m.SubSec)};{m.Model}");
         }
-        if (!WriteReport(simCsv, sb)) return 1;
+        simCsv = PlanCsv.WriteReport(simCsv, sb.ToString());
         Console.WriteLine($"Benzer grupları CSV: {simCsv}");
     }
 }
@@ -288,7 +288,7 @@ if (quality)
         foreach (var (f, s) in scores.OrderBy(kv => kv.Key.Path, StringComparer.OrdinalIgnoreCase).Select(kv => (kv.Key, kv.Value)))
             sb.AppendLine($"{f.Path};{s.Sharpness:0.##};{s.MeanLuma:0.#};{s.DarkFraction:0.###};{(s.Flat ? 1 : 0)};" +
                           $"{f.Taken:yyyy-MM-dd HH:mm:ss};{f.Model};{f.Width}");
-        if (!WriteReport(qCsv, sb)) return 1;
+        qCsv = PlanCsv.WriteReport(qCsv, sb.ToString());
         Console.WriteLine($"Kalite CSV: {qCsv}");
     }
 
@@ -310,7 +310,7 @@ if (quality)
             var s = scores[r.File];
             sb.AppendLine($"{r.Path};{r.Flaw};{s.Sharpness:0.##};{s.MeanLuma:0.#};{s.DarkFraction:0.###};{r.File.Taken:yyyy-MM-dd HH:mm:ss}");
         }
-        if (!WriteReport(fCsv, sb)) return 1;
+        fCsv = PlanCsv.WriteReport(fCsv, sb.ToString());
         Console.WriteLine($"Kusurlu CSV: {fCsv}");
     }
 }
@@ -342,7 +342,7 @@ if (csv != null)
     var sb = new StringBuilder("Eylem;Kaynak;Hedef;TarihKaynagi;Kamera;Not\n");
     foreach (var i in plan.Items)
         sb.AppendLine($"{i.Action};{i.File.Path};{i.TargetPath};{i.File.DateSource};{i.File.Source};{i.Note}");
-    if (!WriteReport(csv, sb)) return 1;
+    csv = PlanCsv.WriteReport(csv, sb.ToString());
     Console.WriteLine($"\nCSV: {csv}");
 }
 
@@ -358,10 +358,3 @@ if (apply)
     return r.Failed == 0 ? 0 : 2;
 }
 return 0;
-
-static bool WriteReport(string path, StringBuilder sb)
-{
-    if (PlanCsv.TryWriteReport(path, sb.ToString())) return true;
-    Console.WriteLine($"CSV yazılmadı: {path} zaten var ve bu raporun eskisi değil. --csv için başka bir ad ver.");
-    return false;
-}

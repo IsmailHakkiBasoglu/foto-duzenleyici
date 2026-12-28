@@ -11,20 +11,24 @@ public class DataSafetyTests : IDisposable
     string P(string n) => Path.Combine(_root, n);
 
     [Fact]
-    public void Report_ExistingOtherFile_NotOverwritten()
+    public void Report_NeverOverwrites_NumbersName()
     {
-        File.WriteAllText(P("foto.jpg"), "FOTO");
-        Assert.False(PlanCsv.TryWriteReport(P("foto.jpg"), "A;B\n1;2\n"));
-        Assert.Equal("FOTO", File.ReadAllText(P("foto.jpg")));
+        File.WriteAllText(P("r.csv"), "A;B\n1;2;notum\n");
+        Assert.Equal(P("r-2.csv"), PlanCsv.WriteReport(P("r.csv"), "A;B\n5;6\n"));
+        Assert.Equal(P("r-3.csv"), PlanCsv.WriteReport(P("r.csv"), "A;B\n7;8\n"));
+        Assert.Equal(P("yeni.csv"), PlanCsv.WriteReport(P("yeni.csv"), "A;B\n"));
+        Assert.Equal("A;B\n1;2;notum\n", File.ReadAllText(P("r.csv")));
+        Assert.Equal("A;B\n5;6\n", File.ReadAllText(P("r-2.csv")));
     }
 
     [Fact]
-    public void Report_NewOrOwnReport_Written()
+    public void Discard_ModifiedUnknown_SizeStillChecked()
     {
-        Assert.True(PlanCsv.TryWriteReport(P("r.csv"), "A;B\n1;2\n3;4\n"));
-        Assert.True(PlanCsv.TryWriteReport(P("r.csv"), "A;B\n5;6\n"));
-        Assert.Equal("A;B\n5;6\n", File.ReadAllText(P("r.csv")));
-        Assert.False(PlanCsv.TryWriteReport(P("r.csv"), "Baska;Baslik\n"));
+        File.WriteAllText(P("a.jpg"), "YENI SURUM");
+        var bin = new FakeBin();
+        var r = Discarder.Run(Discarder.Plan([new MediaFile { Path = P("a.jpg"), Size = 1 }], _root, bin), _root, bin, P("log"));
+        Assert.Empty(bin.Sent);
+        Assert.Single(r.Failed);
     }
 
     [Theory]

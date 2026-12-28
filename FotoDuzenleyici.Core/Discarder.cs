@@ -83,12 +83,11 @@ public static class Discarder
         return res;
     }
 
-    /// <summary>Kullanıcının gözden geçirdiği dosya hâlâ o mu (boyut ve yazılma anı). Modified yoksa bilinmiyor sayılır.</summary>
+    /// <summary>Kullanıcının gözden geçirdiği dosya hâlâ o mu (boyut ve yazılma anı). Yazılma anı bilinmiyorsa yalnız boyuta bakılır.</summary>
     static bool Unchanged(MediaFile f)
     {
-        if (f.Modified == default) return true;
         var now = new FileInfo(f.Path);
-        return now.Exists && now.Length == f.Size && now.LastWriteTime == f.Modified;
+        return now.Exists && now.Length == f.Size && (f.Modified == default || now.LastWriteTime == f.Modified);
     }
 
     static void RecyclePhase(List<DiscardStep> recycles, int total, ref int n, IRecycleBin bin, string logDir, string stamp,
@@ -143,7 +142,7 @@ public static class Discarder
             var inner = progress is null ? null
                 : new Progress(p => progress.Report((offset + p.done, total, p.current)));
             var files = moves.ToDictionary(s => s.File.Path, s => s.File);
-            er = new Executor(res.MoveJournal).WithGuard(p => !files.TryGetValue(p, out var f) || !File.Exists(p) || Unchanged(f)).Run(items, progress: inner, ct: ct, move: true);
+            er = new Executor(res.MoveJournal).WithGuard(p => files.TryGetValue(p, out var f) && (!File.Exists(p) || Unchanged(f))).Run(items, progress: inner, ct: ct, move: true);
         }
         catch (OperationCanceledException)
         {

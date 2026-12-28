@@ -328,6 +328,12 @@ public sealed partial class ViewerViewModel : ObservableObject
             RotateError = check.Reason;
             return;
         }
+        if (check.Current != from)
+        {
+            // Günlüğe yazılsaydı Geri Al, başka programın yaptığı döndürmeyi bozardı.
+            RotateError = "Fotoğrafın yönü başka bir programda değişmiş; klasörü yeniden aç";
+            return;
+        }
         // Önce günlük: kesinti olsa da değişiklik Geri Al'dan ve yedekten kaçmasın.
         var journal = JournalPath ?? RotationJournal.NewPath(_root, _now());
         try

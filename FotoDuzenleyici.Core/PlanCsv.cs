@@ -6,25 +6,23 @@ namespace FotoDuzenleyici.Core;
 public static class PlanCsv
 {
     /// <summary>
-    /// Komut satırı raporu. Var olan dosyanın üzerine yalnız o da aynı başlıklı bir raporsa yazılır (aynı komut yinelenebilsin);
-    /// yanlış yazılmış bir yol fotoğrafı ya da günlüğü ezmesin.
+    /// Komut satırı raporu. Var olan hiçbir dosyanın üzerine yazılmaz (eski rapora not eklenmiş olabilir): ad doluysa
+    /// -2, -3… eklenir.
     /// </summary>
-    /// <returns>false: orada başka bir dosya var, dokunulmadı.</returns>
-    public static bool TryWriteReport(string path, string content)
+    /// <returns>Yazılan dosya.</returns>
+    public static string WriteReport(string path, string content)
     {
-        var bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(content)).ToArray();
-        if (File.Exists(path))
+        var stem = Path.Combine(Path.GetDirectoryName(path) ?? "", Path.GetFileNameWithoutExtension(path));
+        for (int i = 1; ; i++)
         {
-            var header = bytes.AsSpan(0, Array.IndexOf(bytes, (byte)'\n') + 1);
-            var start = new byte[header.Length];
-            using (var fs = File.OpenRead(path))
-                if (fs.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) < start.Length || !header.SequenceEqual(start)) return false;
-            File.WriteAllBytes(path, bytes);
-            return true;
+            var p = i == 1 ? path : $"{stem}-{i}{Path.GetExtension(path)}";
+            if (Path.Exists(p)) continue;
+            FileStream fs;
+            try { fs = new FileStream(p, FileMode.CreateNew, FileAccess.Write); }
+            catch (IOException) when (Path.Exists(p)) { continue; } // bu arada başkası açtı
+            using (var w = new StreamWriter(fs, new UTF8Encoding(true))) w.Write(content);
+            return p;
         }
-        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
-        file.Write(bytes);
-        return true;
     }
 
     public static void Write(Plan plan, string path)

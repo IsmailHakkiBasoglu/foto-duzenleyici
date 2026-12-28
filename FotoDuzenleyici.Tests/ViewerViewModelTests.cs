@@ -354,4 +354,19 @@ public class ViewerViewModelTests : IDisposable
         Assert.Equal(1, vm.MarkedCount);
         Assert.Same(vm.Photos[1], vm.Current);
     }
+
+    /// <summary>Başka programda döndürülmüş dosya: günlüğe satır düşmez, Geri Al o döndürmeyi bozmaz.</summary>
+    [Fact]
+    public void Rotate_ChangedElsewhere_NotTouched_NoJournal()
+    {
+        var v = Viewer(Photos(1));
+        var f = v.Current!.File;
+        Assert.Null(OrientationWriter.Write(f.Path, 1, 6));
+
+        v.RotateRightCommand.Execute(null);
+
+        Assert.Contains("başka bir programda", v.RotateError);
+        Assert.Null(v.JournalPath);
+        Assert.Equal(6, OrientationWriter.Check(f.Path).Current);
+    }
 }
