@@ -2,31 +2,30 @@
 
 İşi devreden doldurur, devralan önce bunu okur. Kurallar: `AGENTS.md`.
 
-## Şu an
+## Şu an (2026-12-28)
 
-Claude Code + Codex ortak çalışma düzeni kuruldu (2026-12-28). Branch `ajan-kurallari`, worktree
-`../foto-duzenleyici-ajan-kurallari`. Push edilmedi, PR yok.
+- `ajan-kurallari` (worktree `../foto-duzenleyici-ajan-kurallari`): ortak kurallar. Push edilmedi, PR yok.
+- `gelen-kutusu` (ana klasör `foto-duzenleyici`): gelen kutusu özelliği commit edildi. Push edilmedi, PR yok.
 
 ## Bitti
 
-- Node, Codex CLI ve `codex@openai-codex` eklentisi kuruldu; Codex girişi ChatGPT hesabıyla, review gate kapalı.
-- `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` yazıldı.
-- Codex incelemesi yapıldı (tek bulgu, P2: `--apply` komut satırını salt okunur yapmıyor); `AGENTS.md` ve iki README
-  düzeltildi. Düzeltmeden sonra yeniden inceletilmedi.
+- Gelen kutusu: kod, testler, README, CHANGELOG, yol haritası, `TEST_LISTESI.md` 43–44.
+- Codex incelemesi birkaç tur sürdü; bulunan P0/P1'ler düzeltildi. `Executor` da değişti: geçici dosya adı günlükte (`Temp`),
+  kopyalanırken değişen kaynak çöpe gitmez, çökmede yarım kalan satır Geri Al ile döner, `Unverified` durumu.
+- Bütün projenin ilk değerlendirmesi yapıldı (Codex: kod ve mimari; Claude: tasarım ve ürün). Uygulanmadı.
 
 ## Sıradaki adım
 
-1. Kullanıcı onaylarsa `ajan-kurallari` push edilir ve PR açılır; birleştirme kullanıcının.
-2. Birleşince `gelen-kutusu` branch'i güncel `main`'i alır, kurallar oraya da ulaşır.
-3. `gelen-kutusu` işi sürer. Kodu ve tasarımı (`docs/superpowers/specs/2026-12-11-gelen-kutusu-design.md`) ana klasörde
-   (`foto-duzenleyici`) **commit edilmemiş** duruyor: silinmemeli, üzerine yazılmamalı. Günlük / taşıma mantığına
-   dokunuyorsa birleşmeden önce adversarial review'dan geçer.
+1. `gelen-kutusu` için Codex'in son kararı (`git diff main...gelen-kutusu`): son commit'in incelemesi bitmemişti.
+2. Kullanıcı onaylarsa iki dal push edilir, PR açılır; birleştirme kullanıcının. Windows testi CI'da ilk kez koşacak.
+3. Değerlendirme bulguları, kullanıcının seçtiği sırayla. Kodda doğrulanan veri güvenliği maddeleri:
+   - Yedekleme, yedekteki `_Gecici` klasöründe duran kullanıcı dosyasını siler (`ArchiveBackup.CleanLeftovers`).
+   - Döndürmenin kurtarma yolu `<ad>.fd-geri` dosyasının üzerine yazar; döndürme günlüğe sonradan yazılır.
+   - `--csv` var olan dosyanın üzerine sormadan yazar (`Cli/Program.cs`).
+   - Ayıkla, gözden geçirmeden sonra değişen dosyayı denetlemeden çöpe gönderir (`Discarder`).
+   - `--undo` / `--resume` bulunamayan kökte de 0 döner.
 
 ## Açık sorular
 
-- `/codex:review` Türkçe yazma kuralına uyuyor mu? Henüz denenmedi.
-- Yerel `main`, `origin/main`'den bir commit geride; güncellenene kadar incelemede `--base origin/main` kullanılmalı.
-
-## Son commit
-
-`1f49e7d` Belgeler: README'de --apply'ın sınırı düzeltildi (bu notun commit'inden önceki)
+- Gelen kutusu PDF almaz ve Geri Al onu kapatır: Claude'un kararları, kullanıcı henüz onaylamadı.
+- WPF kaldırılmadan önce `app.ico` ortak bir yere taşınmalı (Desktop ve kurucu onu kullanıyor).
