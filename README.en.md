@@ -141,7 +141,7 @@ uninstalls the installed Foto Düzenleyici).
 - `FotoDuzenleyici.ViewModels` – screen logic (no WPF, tested): home screen and Organize flow
 - `FotoDuzenleyici.Desktop` – user interface (Avalonia), Windows and macOS
 - `FotoDuzenleyici.App` – the old WPF interface; no longer packaged, to be removed once the new one has been tried on both systems
-- `FotoDuzenleyici.Cli` – command-line tool (`fotoduzenle.exe`); touches no files unless `--apply` is given, undoes with `--undo <journal>`
+- `FotoDuzenleyici.Cli` – command-line tool (`fotoduzenle.exe`); organize and clean plans are not applied unless `--apply` is given; `--undo <journal>`, `--resume <journal>` and `--backup <folder>` run right away, without `--apply`
 - `FotoDuzenleyici.Tests` – unit tests
 
 ## Plans and changes (in Turkish)
