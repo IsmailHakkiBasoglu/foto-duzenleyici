@@ -6,24 +6,23 @@
 
 - `ajan-kurallari` (worktree `../foto-duzenleyici-ajan-kurallari`): ortak kurallar. Push edilmedi, PR yok.
 - `gelen-kutusu` (ana klasör `foto-duzenleyici`): gelen kutusu özelliği commit edildi. Push edilmedi, PR yok.
+- `veri-guvenligi` (worktree `../foto-duzenleyici-veri-guvenligi`, `gelen-kutusu`nun üstünde): beş veri güvenliği
+  düzeltmesi. Push edilmedi, PR yok. `gelen-kutusu`ndan sonra birleşir.
 
 ## Bitti
 
 - Gelen kutusu: kod, testler, README, CHANGELOG, yol haritası, `TEST_LISTESI.md` 43–44.
-- Codex incelemesi birkaç tur sürdü; bulunan P0/P1'ler düzeltildi. `Executor` da değişti: geçici dosya adı günlükte (`Temp`),
-  kopyalanırken değişen kaynak çöpe gitmez, çökmede yarım kalan satır Geri Al ile döner, `Unverified` durumu.
-- Bütün projenin ilk değerlendirmesi yapıldı (Codex: kod ve mimari; Claude: tasarım ve ürün). Uygulanmadı.
+- Veri güvenliği: `_Gecici` temizliği, döndürme (önce günlük, yazılamazsa iptal satırı), `--csv` üzerine yazmaz, Ayıkla
+  değişen dosyayı atmaz, `--undo` / `--resume` çıkış kodu.
+- Codex birkaç tur inceledi; geçerli P0/P1'ler testleriyle düzeltildi. Bilerek kabul edilenler: kopyalanırken içeriği
+  değişip boyutu ve tarihi aynı kalan dosya; yedeğin `_Gecici` klasöründe başka programın 32 haneli adlı `.part` dosyası.
+- Bütün projenin ilk değerlendirmesi yapıldı (Codex: kod ve mimari; Claude: tasarım ve ürün).
 
 ## Sıradaki adım
 
-1. `gelen-kutusu` için Codex'in son kararı (`git diff main...gelen-kutusu`): son commit'in incelemesi bitmemişti.
-2. Kullanıcı onaylarsa iki dal push edilir, PR açılır; birleştirme kullanıcının. Windows testi CI'da ilk kez koşacak.
-3. Değerlendirme bulguları, kullanıcının seçtiği sırayla. Kodda doğrulanan veri güvenliği maddeleri:
-   - Yedekleme, yedekteki `_Gecici` klasöründe duran kullanıcı dosyasını siler (`ArchiveBackup.CleanLeftovers`).
-   - Döndürmenin kurtarma yolu `<ad>.fd-geri` dosyasının üzerine yazar; döndürme günlüğe sonradan yazılır.
-   - `--csv` var olan dosyanın üzerine sormadan yazar (`Cli/Program.cs`).
-   - Ayıkla, gözden geçirmeden sonra değişen dosyayı denetlemeden çöpe gönderir (`Discarder`).
-   - `--undo` / `--resume` bulunamayan kökte de 0 döner.
+1. Codex'in bütün fark üzerindeki son kararı (`git diff main...veri-guvenligi`).
+2. Kullanıcı onaylarsa üç dal push edilir, PR açılır; birleştirme kullanıcının. Windows testi CI'da ilk kez koşacak.
+3. Değerlendirmenin kalanı: küçük arayüz düzeltmeleri, WPF'nin kaldırılması (`TEST_LISTESI.md` bitince), kalıcı katalog.
 
 ## Açık sorular
 
